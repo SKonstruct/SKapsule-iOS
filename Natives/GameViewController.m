@@ -665,10 +665,10 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         return self.surfaceView.contentScaleFactor;
     CGFloat gameWidth = self.lastDrawableSize.width;
     if (self.gfxOffscreen) {
-        // The drawable is native-sized; the game believes it is the scene's size (the full size with Sharp HUD or the shader effects).
+        // The drawable is native-sized; the game believes it is the scene's size (the full size with Sharp HUD).
         int gameW, gameH;
         SKGfxGameSize((int)self.lastDrawableSize.width, (int)self.lastDrawableSize.height,
-                      (float)self.layoutRenderScale, SKGfxSharpHud(), SKGfxShaderEffects(), &gameW, &gameH);
+                      (float)self.layoutRenderScale, SKGfxSharpHud(), &gameW, &gameH);
         gameWidth = gameW;
     }
     return gameWidth / width;

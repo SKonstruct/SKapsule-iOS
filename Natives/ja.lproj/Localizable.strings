@@ -278,6 +278,7 @@
 "Sharpening: %ld%%" = "シャープ化: %ld%%";
 
 "Sharp HUD" = "シャープHUD";
+"Unlock lower resolutions" = "低い解像度を解放";
 
 "Shader effects (experimental)" = "シェーダー効果 (実験的機能)";
 

@@ -278,6 +278,7 @@
 "Sharpening: %ld%%" = "锐化：%ld%%";
 
 "Sharp HUD" = "清晰HUD";
+"Unlock lower resolutions" = "解锁更低分辨率";
 
 "Shader effects (experimental)" = "着色器特效（实验性）";
 

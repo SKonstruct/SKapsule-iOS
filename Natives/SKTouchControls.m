@@ -1,4 +1,5 @@
 #import "SKTouchControls.h"
+#import "SKGfxSettings.h"
 
 // 0.6, not 0.5: at half scale a 1080p-tall device renders a 540 px surface and SK's
 // own UI stops laying out -- character select never appears. 578 px worked, 540 did
@@ -248,7 +249,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     // Clamp rather than trust: a layout written before renderScale existed decodes as 0,
     // which would size the framebuffer to 1x1.
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
-    layout.renderScale = MIN(MAX(renderScale, SKMinRenderScale), SKMaxRenderScale);
+    layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     return layout;
 }
 

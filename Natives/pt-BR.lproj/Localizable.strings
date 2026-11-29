@@ -278,6 +278,7 @@
 "Sharpening: %ld%%" = "Nitidez: %ld%%";
 
 "Sharp HUD" = "HUD nítido";
+"Unlock lower resolutions" = "Liberar resoluções mais baixas";
 
 "Shader effects (experimental)" = "Efeitos de shader (experimental)";
 

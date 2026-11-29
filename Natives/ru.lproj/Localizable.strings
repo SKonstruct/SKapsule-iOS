@@ -278,6 +278,7 @@
 "Sharpening: %ld%%" = "Резкость: %ld%%";
 
 "Sharp HUD" = "Четкий интерфейс";
+"Unlock lower resolutions" = "Разблокировать низкие разрешения";
 
 "Shader effects (experimental)" = "Шейдерные эффекты (эксперим.)";
 

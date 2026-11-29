@@ -424,7 +424,7 @@ usually belongs in the other.
   Every appearance change re-asserts `sk_gamepad_set_virtual_active(controlsEnabled)`, or a
   latched `Strafe` toggle has no reset path. Right stick presses axis 5 and holds the last
   aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe (R3) has one owner,
-  `sStrafeLatched || sStrafeStickHeld` (the Strafe button's latch, and the left stick while its `holdFacing` is set, the
+  `sStrafeLatched || sStrafeFacingLocked` (the Strafe button's latch, and a lock held whenever the controls are on and the left stick's `holdFacing` is set, the
   inverted "Auto rotate player": inverted so a layout saved before it keeps it on; Android's `StrafeInput`). `SKStrafeReassert()` re-presses a latched Strafe
   after a cursor tap that reaches the game: the game drops it after menu taps (pet or gear changes) while the state we
   report never changed. Unverified in a level.

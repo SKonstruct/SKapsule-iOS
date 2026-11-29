@@ -34,6 +34,21 @@ static inline void SKGfxSetSharpenPercent(int percent) {
                                              forKey:@"gfx_sharpen_percent"];
 }
 
+/// The Resolution slider normally stops at 60%, the floor the game's UI is known to lay out at (below roughly 578 px
+/// of surface height it does not, unless Sharp HUD keeps the HUD at full size). This lets it go to 30%.
+static inline BOOL SKGfxUnlockLowResolutions(void) {
+    return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_unlock_low_res"];
+}
+
+static inline void SKGfxSetUnlockLowResolutions(BOOL on) {
+    [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_unlock_low_res"];
+}
+
+/// The slider's floor (as Android's TouchControlManager.minRenderScale).
+static inline float SKGfxMinRenderScale(BOOL unlocked) {
+    return unlocked ? 0.3f : 0.6f;
+}
+
 static inline BOOL SKGfxSharpHud(void) {
     return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_sharp_hud"];
 }
@@ -73,9 +88,10 @@ static inline int SKGfxScaled(int size, float scale) {
 }
 
 /// The size the game should believe its window is, for a native drawable of w x h with the offscreen
-/// path on: the scene's, or the full size with Sharp HUD or the shader effects (which keep the HUD out of the effects).
-static inline void SKGfxGameSize(int w, int h, float scale, BOOL sharpHud, BOOL shaderEffects, int *gameW, int *gameH) {
-    if ((sharpHud && SKGfxSharpHudApplies(scale)) || shaderEffects) {
+/// path on: the full size with Sharp HUD (its own full-size layer), otherwise the scene's. The shader effects never
+/// change it (skgfx.h, "the size rule").
+static inline void SKGfxGameSize(int w, int h, float scale, BOOL sharpHud, int *gameW, int *gameH) {
+    if (sharpHud && SKGfxSharpHudApplies(scale)) {
         *gameW = w;
         *gameH = h;
     } else {

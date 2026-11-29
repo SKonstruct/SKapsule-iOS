@@ -399,11 +399,11 @@ static const float kPlayerEstimateMult = 1.4f;
     [stackView addArrangedSubview:btnCheckUpdates];
     self.checkUpdatesButton = btnCheckUpdates;
 
-    UIButton *btnGitHub = [self createSidebarButtonWithTitle:@"GitHub" iconName:@"link" action:@selector(onGitHub)];
+    UIButton *btnGitHub = [self createSidebarButtonWithTitle:@"GitHub" iconName:@"asset:GitHubMark" action:@selector(onGitHub)];
     [stackView addArrangedSubview:btnGitHub];
 
     UIButton *btnDiscord = [self createSidebarButtonWithTitle:@"Discord"
-                                                     iconName:@"bubble.left.and.bubble.right"
+                                                     iconName:@"asset:DiscordMark"
                                                        action:@selector(onDiscord)];
     [stackView addArrangedSubview:btnDiscord];
 
@@ -849,7 +849,11 @@ static const float kPlayerEstimateMult = 1.4f;
     btn.titleLabel.font = [UIFont systemFontOfSize:16];
     btn.contentEdgeInsets = UIEdgeInsetsMake(12, 8, 12, 8);
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
-    [btn setImage:[UIImage systemImageNamed:iconName] forState:UIControlStateNormal];
+    // "asset:Name" is a brand mark from the asset catalog (GitHub, Discord); anything else is an SF Symbol.
+    UIImage *icon = [iconName hasPrefix:@"asset:"]
+        ? [[UIImage imageNamed:[iconName substringFromIndex:6]] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+        : [UIImage systemImageNamed:iconName];
+    [btn setImage:icon forState:UIControlStateNormal];
     btn.tintColor = UIColor.whiteColor;
     btn.imageEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 8);
     btn.titleEdgeInsets = UIEdgeInsetsMake(0, 8, 0, 0);

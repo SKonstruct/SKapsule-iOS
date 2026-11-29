@@ -23,15 +23,15 @@ int main(void) {
         CHECK(!SKGfxUsesOffscreen(1.0f, 0, NO, NO), "and nothing asked for is still the old path");
 
         int w = 0, h = 0;
-        SKGfxGameSize(2556, 1179, 0.6f, NO, NO, &w, &h);
+        SKGfxGameSize(2556, 1179, 0.6f, NO, &w, &h);
         CHECK(w == 1534 && h == 707, "the game is told the scene size");
-        SKGfxGameSize(2556, 1179, 0.6f, YES, NO, &w, &h);
+        SKGfxGameSize(2556, 1179, 0.6f, YES, &w, &h);
         CHECK(w == 2556 && h == 1179, "Sharp HUD lays the game out at the full size");
-        SKGfxGameSize(2556, 1179, 1.0f, NO, NO, &w, &h);
+        SKGfxGameSize(2556, 1179, 1.0f, NO, &w, &h);
         CHECK(w == 2556 && h == 1179, "full resolution is full size");
-        SKGfxGameSize(2556, 1179, 0.6f, NO, YES, &w, &h);
-        CHECK(w == 2556 && h == 1179, "the shader effects lay the game out at the full size, whatever the scale");
+        // The shader effects take no part: the HUD still follows the Resolution slider with them on.
 
+        CHECK(SKGfxMinRenderScale(NO) == 0.6f && SKGfxMinRenderScale(YES) == 0.3f, "the slider floor is 60%, or 30% unlocked");
         CHECK(SKGfxScaled(1, 0.25f) == 1, "never zero");
         CHECK(SKGfxScaled(5, 0.5f) == 3, "half rounds up");
         CHECK(SKGfxScaled(963, 0.6f) == 578, "matches the Android rounding");

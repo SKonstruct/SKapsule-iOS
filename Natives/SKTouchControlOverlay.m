@@ -31,21 +31,22 @@ static const CGFloat kJoystickTravel = 0.6f;
 /// attack fires where it was aimed rather than at centre.
 static const NSTimeInterval kAimHold = 0.2;
 
-/// The game's Strafe input (R3), held by the Strafe button's latch and by the left stick while its "Auto rotate
-/// player" is off. One owner for the button, so neither can release what the other still holds.
+/// The game's Strafe input (R3), held by the Strafe button's latch and, while "Auto rotate player" is off, for as long
+/// as the controls are on: with Strafe held the game never turns the player towards the left stick, so only the right
+/// stick turns them. One owner for the button, so neither can release what the other still holds.
 static const int kStrafeButton = 10;
 static BOOL sStrafeLatched = NO;
-static BOOL sStrafeStickHeld = NO;
+static BOOL sStrafeFacingLocked = NO;
 static NSInteger sStrafeGeneration = 0;
 
 static void SKStrafePush(void) {
-    sk_gamepad_set_button(kStrafeButton, sStrafeLatched || sStrafeStickHeld);
+    sk_gamepad_set_button(kStrafeButton, sStrafeLatched || sStrafeFacingLocked);
 }
 
 /// The game stops treating Strafe as held after a menu interaction (changing a pet or gear), but the state we
 /// report never changed, so it sees no new press. Releasing for a moment and holding again gives it one.
 void SKStrafeReassert(void) {
-    if (!sStrafeLatched) return;
+    if (!(sStrafeLatched || sStrafeFacingLocked)) return;
     NSInteger generation = ++sStrafeGeneration;
     sk_gamepad_set_button(kStrafeButton, NO);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -456,10 +457,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self placeBase:[touches.anyObject locationInView:self]];
     // Right stick doubles as attack: holding it charges, a tap fires.
     if (self.isRightStick) sk_gamepad_set_axis(5, 1.0f);
-    if (self.node.type == SKControlTypeJoystickLeft && self.node.holdFacing) {
-        sStrafeStickHeld = YES;
-        SKStrafePush();
-    }
     [self updateForTouch:touches.anyObject];
 }
 
@@ -475,10 +472,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _knob = _base;
     [self setNeedsDisplay];
 
-    if (sStrafeStickHeld && self.node.type == SKControlTypeJoystickLeft) {
-        sStrafeStickHeld = NO;
-        SKStrafePush();
-    }
     if (self.isRightStick) {
         sk_gamepad_set_axis(5, -1.0f);
         // Keep reporting the aim briefly so the released attack goes where it was pointed.
@@ -506,10 +499,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)releaseInput {
     _dragging = NO;
     _aimGeneration++;
-    if (sStrafeStickHeld && self.node.type == SKControlTypeJoystickLeft) {
-        sStrafeStickHeld = NO;
-        SKStrafePush();
-    }
     [self zeroAxes];
     if (self.isRightStick) sk_gamepad_set_axis(5, -1.0f);
     _base = [self middle];
@@ -547,6 +536,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     UISlider *_sharpenSlider;
     UILabel *_sharpenLabel;
     UISwitch *_hudSwitch;
+    UISwitch *_unlockSwitch;
     UIView *_nodeSection;
     UILabel *_nodeTitle;
     UISwitch *_visibleSwitch;
@@ -617,8 +607,11 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     }
 
     // The tab strip sits at the top centre; everything else keeps clear of it.
+    // Centred, but clear of the game's chrome row (its right edge is the keyboard button's: kChromeKeyboardX plus half
+    // a 44 pt button, then a gap).
     CGFloat tabsWidth = MIN(210.0f, width - 180.0f);
-    _tabs.frame = CGRectMake((width - tabsWidth) * 0.5f, 10, tabsWidth, 32);
+    CGFloat tabsLeft = MAX((width - tabsWidth) * 0.5f, width * 0.4068f + 22.0f + 12.0f);
+    _tabs.frame = CGRectMake(MIN(tabsLeft, width - tabsWidth - 150.0f), 10, tabsWidth, 32);
     CGFloat top = CGRectGetMaxY(_tabs.frame) + 10;
 
     // The panel's height comes from its stack's constraints; sizeToFit would return the
@@ -713,6 +706,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     // SK only reads the virtual pad while it reports as connected, so this gate is what
     // actually disables the controls rather than merely hiding them.
     sk_gamepad_set_virtual_active(_layout.controlsEnabled);
+    [self syncFacingLock];
 
     if ([self.delegate respondsToSelector:@selector(touchOverlayDidChangeAppearance:)]) {
         [self.delegate touchOverlayDidChangeAppearance:self];
@@ -913,7 +907,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     _resolutionSlider = [UISlider new];
     _resolutionSlider.minimumTrackTintColor = SKThemeColor();
-    _resolutionSlider.minimumValue = SKMinRenderScale;
+    _resolutionSlider.minimumValue = SKGfxMinRenderScale(SKGfxUnlockLowResolutions());
     _resolutionSlider.maximumValue = SKMaxRenderScale;
     _resolutionSlider.value = _layout.renderScale;
     // Applied on release rather than per-step: each one rebuilds the drawable and makes SK
@@ -956,6 +950,11 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [_sharpenSlider addTarget:self
                        action:@selector(onSharpenCommitted)
              forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
+
+    _unlockSwitch = [UISwitch new];
+    _unlockSwitch.onTintColor = SKThemeColor();
+    _unlockSwitch.on = SKGfxUnlockLowResolutions();
+    [_unlockSwitch addTarget:self action:@selector(onUnlockChanged) forControlEvents:UIControlEventValueChanged];
 
     _hudSwitch = [UISwitch new];
     _hudSwitch.onTintColor = SKThemeColor();
@@ -1034,13 +1033,14 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self rowWithLabel:@"Show Controls" control:_enableSwitch],
         [self rowWithLabel:@"Show Combat Buttons" control:_actionBarSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
+        [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Unlock lower resolutions", nil) control:_unlockSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Sharp HUD", nil) control:_hudSwitch],
         [self sliderBlockWithLabel:_opacityLabel slider:_opacitySlider reset:@selector(onOpacityReset)],
         [self sliderBlockWithLabel:_resolutionLabel slider:_resolutionSlider reset:@selector(onResolutionReset)],
-        [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
-        [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
-        [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
         [self sliderBlockWithLabel:_sharpenLabel slider:_sharpenSlider reset:@selector(onSharpenReset)],
-        [self rowWithLabel:NSLocalizedString(@"Sharp HUD", nil) control:_hudSwitch],
         actions,
     ]];
     stack.axis = UILayoutConstraintAxisVertical;
@@ -1136,6 +1136,19 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self applyAppearance];
 }
 
+/// "Unlock lower resolutions" changed: the slider's range changes with it. Locking again lifts a scale below the floor
+/// back up to it and tells the game; otherwise the scale stays and only the range moves.
+- (void)onUnlockChanged {
+    SKGfxSetUnlockLowResolutions(_unlockSwitch.on);
+    float floor = SKGfxMinRenderScale(_unlockSwitch.on);
+    CGFloat before = _layout.renderScale;
+    _resolutionSlider.minimumValue = floor;
+    if (_layout.renderScale < floor) _layout.renderScale = floor;
+    _resolutionSlider.value = _layout.renderScale;
+    [self refreshGfxPanel];
+    if (_layout.renderScale != before) [self onResolutionCommitted];
+}
+
 - (void)onResolutionReset {
     CGFloat before = _layout.renderScale;
     _resolutionSlider.value = [SKTouchLayout defaultLayout].renderScale;
@@ -1144,8 +1157,19 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     if (_resolutionSlider.value != before) [self onResolutionCommitted];
 }
 
+/// "Auto rotate player" off on the left stick: Strafe is held while the controls are on, so only the right stick turns the player.
+- (void)syncFacingLock {
+    BOOL lock = NO;
+    for (SKControlNode *node in _layout.nodes) {
+        if (node.type == SKControlTypeJoystickLeft && node.holdFacing) lock = YES;
+    }
+    sStrafeFacingLocked = lock && _layout.controlsEnabled;
+    SKStrafePush();
+}
+
 - (void)onAutoRotateChanged {
     _selected.node.autoRotate = _autoRotateSwitch.on;
+    [self syncFacingLock];
 }
 
 - (void)onScaleReset {
@@ -1160,7 +1184,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)onResolutionCommitted {
-    _layout.renderScale = MIN(MAX(_resolutionSlider.value, SKMinRenderScale), SKMaxRenderScale);
+    _layout.renderScale = MIN(MAX(_resolutionSlider.value, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     [_layout save];
     [self.delegate touchOverlay:self didChangeRenderScale:_layout.renderScale];
 }

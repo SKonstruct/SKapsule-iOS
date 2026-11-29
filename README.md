@@ -129,13 +129,13 @@ Guard code when asked; the password is only used to sign in and is never saved. 
 
 **Controls.** On-screen touch controls appear in game. To rearrange them, tap ⚙ in game or
 **Edit Controls** in the sidebar: drag controls around, show or hide each one, and change
-their size, their opacity and the render resolution. The left stick has **Auto rotate player**: off, it holds Strafe
-while you move, so the player no longer turns towards where it moves. In game, the eye beside ⚙ turns **Show Controls** on and off, and the sword (shield while hidden) turns **Show Combat Buttons** on and off. **Layouts…** in the same panel keeps named
+their size, their opacity and the render resolution. The left stick has **Auto rotate player**: off, it never turns
+the player; only the right stick does. In game, the eye beside ⚙ turns **Show Controls** on and off, and the sword (shield while hidden) turns **Show Combat Buttons** on and off. **Layouts…** in the same panel keeps named
 presets and exports or imports a layout as a `.json` file, which also works with SKapsule for Android.
 Bluetooth controllers and keyboards are supported, and so are mice and trackpads on iPad (less tested).
 
 **Graphics.** The settings panel (⚙ in game) also has **Show FPS counter** (on by default),
-**Sharpening** (0 to 100%, off by default) and **Sharp HUD** (off by default). Sharpening
+**Sharpening** (0 to 100%, off by default) and **Sharp HUD** (off by default). **Unlock lower resolutions** lets Resolution go down to 30% (60% otherwise); the game's UI needs Sharp HUD below about 578 px of surface height. Sharpening
 and Sharp HUD draw the game off-screen first; Sharp HUD needs Resolution below 100% and draws the HUD at
 the screen's full resolution, so the HUD comes out smaller. **Shader effects** (sidebar, experimental, off by default)
 add ambient occlusion, bloom and colour grading to the 3D scene, never the HUD; they need OpenGL ES 3 and are lighter
