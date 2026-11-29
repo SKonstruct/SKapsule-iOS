@@ -17,7 +17,7 @@ version: the Release workflow publishes that section as the release notes.
   edges**, **Show FPS counter**, **Show mouse cursor**, **Sharpening** and **Sharp HUD** are there and no longer repeated in the sidebar.
 - **Shader effects** (experimental, off by default; sidebar > **Shader effects**): ambient occlusion, bloom and colour grading on
   the 3D scene, never on the HUD, from skgfx. They need OpenGL ES 3 (or the depth-texture extensions) and do nothing on a
-  device without them. Lighter than on desktop (8 occlusion samples, a quarter-size bloom); not yet measured on a phone.
+  device without them. Lighter than on desktop (6 occlusion samples, a 5-tap blur, a quarter-size bloom); not yet measured on a phone.
 - **Languages.** The app has string files for Arabic, German, Spanish, Estonian, French, Italian, Japanese, Polish,
   Brazilian Portuguese, Russian and Simplified and Traditional Chinese; pick one in iOS Settings > SKapsule > Language
   (text not translated yet shows in English). The interface text now goes through `NSLocalizedString`.

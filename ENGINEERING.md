@@ -266,6 +266,30 @@ settings are in `SKGfxSettings.h` (Android: `GfxSettings.kt`), tested by `make t
   thermals, in-world Sharp HUD (needs a login), a device run at all. The simulator's login scene shows opaque
   black shards with or without this pass (same with the pre-merge gl4es), so that is the simulator, not a regression.
 
+#### Shader effects (`skgfx_set_fx`, "Shader effects" switch, off by default)
+
+Ambient occlusion (6 samples, half size, depth-aware 5-tap blur), a quarter-size bloom and a grade, all in `skgfx.c`
+(GLSL ES 1.00). Needs ES 3 or `OES_depth_texture` + `OES_packed_depth_stencil`; otherwise it logs "shader effects off"
+and the scene is untouched. The `FX_*` look constants equal the desktop schema defaults (`SkGfxMobileDefaultsTest`).
+
+- **Size contract:** `hud_effective` and `skgfx_believed_size` depend only on Resolution and Sharp HUD. Effects never
+  force a HUD layer; without one they run at the HUD start and the result is drawn into the scene, so the HUD lands on
+  top of the graded picture. Do not let the switch change the size the game is told.
+- **Never feed the graded picture back.** The game does not redraw every pixel each frame (loading screens, areas it
+  leaves alone), so the scene's colour is the next frame's starting point. Writing the grade back used to compound it
+  frame after frame into black and saturated red/green/blue blobs. `fx_in_scene` snapshots the raw scene into `fx_raw`
+  first and `skgfx_present` copies it back after presenting. Keep that pairing in any change to the write-back.
+- **Depth texture format:** on ES 3 the packed depth-stencil texture must use the sized `GL_DEPTH24_STENCIL8`
+  (`g.fx_es3`); the unsized `GL_DEPTH_STENCIL_OES` is only valid on the ES 2 extension path. The wrong one gives
+  FBO status `0x8cd6` and effects silently off, which an emulator may not show.
+- **Verified** (iOS 27.0 simulator, Wasteworks depth 1, stable over 40 s; Android emulator, Arcade solo through the
+  Clockworks): chain runs, no blobs, no black. **Not measured:** GPU cost on a device (`SKGFX_TIME=1`), thermals.
+- **Simulator:** the app reads its preferences from its container plist. Terminate it, `plutil -replace
+  gfx_shader_effects -bool YES <container>/Library/Preferences/com.skonstruct.skapsule.plist` (container from `xcrun
+  simctl get_app_container booted com.skonstruct.skapsule data`), then `make sim-run`; `simctl spawn defaults` does not
+  reach it. To find which stage misbehaves, temporarily return one stage texture (scene, AO, bloom) from `run_fx` and
+  read the screenshot. `sim-run` resumes the account's last expedition, so quit the Android game first.
+
 ### JVM flags — `Natives/JavaLauncher.m`
 
 Checked against KnightLauncher's "Load recommended settings" (G1, `-XX:+DisableExplicitGC`, 2048 MB on
