@@ -66,6 +66,8 @@
 "Downloading Mods" = "جارٍ تنزيل التعديلات";
 
 "Edit Controls" = "تعديل عناصر التحكم";
+"Graphics Settings" = "إعدادات الرسوميات";
+"Reset to default" = "إعادة التعيين إلى الافتراضي";
 
 "Edit Server" = "تعديل الخادم";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "الحدة: %ld%%";
 
-"Sharp HUD (experimental)" = "واجهة مستخدم واضحة (تجريبي)";
+"Sharp HUD" = "واجهة مستخدم واضحة";
+
+"Shader effects (experimental)" = "مؤثرات التظليل (تجريبي)";
 
 
 

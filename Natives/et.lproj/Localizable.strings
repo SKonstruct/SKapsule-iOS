@@ -66,6 +66,8 @@
 "Downloading Mods" = "Modide allalaadimine";
 
 "Edit Controls" = "Muuda juhtnuppe";
+"Graphics Settings" = "Graafikaseaded";
+"Reset to default" = "Lähtesta vaikeväärtusele";
 
 "Edit Server" = "Muuda serverit";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "Teravustamine: %ld%%";
 
-"Sharp HUD (experimental)" = "Terav HUD (eksperimentaalne)";
+"Sharp HUD" = "Terav HUD";
+
+"Shader effects (experimental)" = "Varjundiefektid (eksperimentaalne)";
 
 
 

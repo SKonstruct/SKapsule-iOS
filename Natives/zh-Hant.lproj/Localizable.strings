@@ -66,6 +66,8 @@
 "Downloading Mods" = "正在下載模組";
 
 "Edit Controls" = "編輯控制";
+"Graphics Settings" = "圖形設定";
+"Reset to default" = "恢復預設值";
 
 "Edit Server" = "編輯伺服器";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "銳化：%ld%%";
 
-"Sharp HUD (experimental)" = "清晰HUD（實驗性）";
+"Sharp HUD" = "清晰HUD";
+
+"Shader effects (experimental)" = "著色器特效（實驗性）";
 
 
 

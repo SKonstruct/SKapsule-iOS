@@ -66,6 +66,8 @@
 "Downloading Mods" = "Загрузка модов";
 
 "Edit Controls" = "Настройка управления";
+"Graphics Settings" = "Настройки графики";
+"Reset to default" = "Сбросить по умолчанию";
 
 "Edit Server" = "Изменить сервер";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "Резкость: %ld%%";
 
-"Sharp HUD (experimental)" = "Четкий интерфейс (эксперим.)";
+"Sharp HUD" = "Четкий интерфейс";
+
+"Shader effects (experimental)" = "Шейдерные эффекты (эксперим.)";
 
 
 

@@ -10,7 +10,7 @@
 ///     "nodes": [ { "id": "btn_esc", "xPercent": 0.06, "yPercent": 0.1, "scale": 1.0, "visible": true } ] }
 ///
 /// Only the arrangement is shared: position, size and visibility of each known node, the global
-/// opacity and "Show Buttons". Not `renderScale` (a per-device setting) or `controlsEnabled`, and
+/// opacity and "Show Combat Buttons". Not `renderScale` (a per-device setting) or `controlsEnabled`, and
 /// never what a control sends (type, codes, label): that always comes from the app's own nodes.
 /// A file is untrusted: format and version are checked, size and node count capped, numbers must
 /// be finite and are clamped to the editor's own ranges, duplicate ids are refused, and ids this
@@ -37,6 +37,8 @@ extern NSString *const SKLayoutBuiltInName;
 @property (nonatomic, assign) double yPercent;
 @property (nonatomic, assign) double scale;
 @property (nonatomic, assign) BOOL visible;
+/// Optional in a file (a file from before the option existed leaves it on).
+@property (nonatomic, assign) BOOL autoRotate;
 @end
 
 @interface SKSharedLayout : NSObject

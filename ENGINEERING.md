@@ -420,16 +420,20 @@ usually belongs in the other.
   JSON-persisted in `NSUserDefaults`. All 16 Android default nodes including `btn_esc`
   (GLFW 256). `scale`/`renderScale` clamp on load so an older schema can't decode to 0.
 - `Natives/SKTouchControlOverlay.{h,m}`: edit mode, per-node visible/scale, opacity and
-  resolution sliders, **Show Controls** / **Show Action Bar**, double-tap-confirm Reset.
+  resolution sliders (each full width, title with its value, reset icon to the default), **Show Controls** / **Show Combat Buttons**, double-tap-confirm Reset in a row with Layouts in the brand colours.
   Every appearance change re-asserts `sk_gamepad_set_virtual_active(controlsEnabled)`, or a
   latched `Strafe` toggle has no reset path. Right stick presses axis 5 and holds the last
-  aim direction 200 ms on release. **Deadzone applies to physical sticks only.**
+  aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe (R3) has one owner,
+  `sStrafeLatched || sStrafeStickHeld` (the Strafe button's latch, and the left stick while its `holdFacing` is set, the
+  inverted "Auto rotate player": inverted so a layout saved before it keeps it on; Android's `StrafeInput`). `SKStrafeReassert()` re-presses a latched Strafe
+  after a cursor tap that reaches the game: the game drops it after menu taps (pet or gear changes) while the state we
+  report never changed. Unverified in a level.
 - `Natives/SKLayoutShare.{h,m}` (Foundation only): the layout **export/import format** and the preset
   store, a port of Android's `touch/TouchLayoutShare.kt` + `TouchLayoutPresets.kt`. An export from either
   app must import on the other, so the two must accept and refuse the same files. The file is
   `{format:"skapsule-controls", version:1 (an integer), name, globalOpacity, actionBarVisible, nodes:[{id,
   xPercent, yPercent, scale, visible}]}` (an older file's `floating` is ignored; `actionBarVisible` is still required and
-  written for older apps, but never applied: Show Buttons is per session). Only the arrangement is shared (not `renderScale` or
+  written for older apps, but never applied: Show Combat Buttons is per session). Only the arrangement is shared (not `renderScale` or
   `controlsEnabled`), and a file is untrusted: size capped at 64 KB, at most 64 nodes, finite numbers clamped
   to the editor's own ranges, a repeated known id refused, unknown ids ignored, and any structural error
   refuses the whole file. `-[SKTouchLayout applySharedLayout:]` lays the values over the app's own nodes by id,
@@ -437,7 +441,7 @@ usually belongs in the other.
   (`make test`) and Android's `TouchLayoutShareTest.kt` parse the same two fixtures, one written by each app
   (`Natives/Tests/fixtures/`, copied to Android's `src/test/resources/`); keep them identical.
 - **Editor pages and the sticks.** The overlay's tab strip (Edit | Settings; the gear closes the editor, the standalone editor has Done) switches `_page`: Edit shows the selected control's own dialog, docked by
-  `SKDockPlacement.h` (fixed at the top right, moved down only to clear the standalone editor's Done button; same rule
+  `SKDockPlacement.h` (the middle of the screen, or the nearest spot to it that clears the selected control, the tab strip and the standalone editor's Done button; same rule
   and cases as Android's `DialogDock.kt`), Settings the full panel with controls shown untouchable. Every stick is
   a floating one: a square zone, not a circle (there is no fixed stick any more): the overlay lays its view out as the zone (1.5 stick
   diameters, capped at 62% of the height and 36% of the width) centred on `xPercent`/`yPercent`, kept on screen, and
@@ -446,8 +450,8 @@ usually belongs in the other.
   zone, the base follows a thumb dragged past 0.6 of the stick radius (still inside the zone), and release puts it
   back at the middle. The zone is drawn always (rounded square, hairline edge); the stick only under a held thumb,
   a faint ghost otherwise. The editor drags a zone like any control. Android does the same (`TouchJoystickView`). Touch defaults: opacity 0.6 (half the slider,
-  `SKDefaultOpacity`), Show Buttons off at every start (`actionBarVisible` is not saved), every button (ESC too) at 0.8 of its base size, positions on a grid in
-  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (2) marks the default: a layout saved with an older `defaultVersion` gets "● New default" on Reset Layout until it is reset or a preset/file is applied; bump it when the default changes in a way worth trying. The chrome row (gear, keyboard, eye) defaults to fixed
+  `SKDefaultOpacity`), Show Combat Buttons off at every start (`actionBarVisible` is not saved), every button (ESC too) at 0.8 of its base size, positions on a grid in
+  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (2) marks the default: a layout saved with an older `defaultVersion` gets a flashing dot on Reset Layout until it is reset or a preset/file is applied; bump it when the default changes in a way worth trying. The chrome row (gear, Show Controls eye, combat sword/shield, keyboard) defaults to fixed
   centres on y 0.05 (`kChrome*` in `GameViewController.m`, same as Android's `CHROME_*`; bump the layout version when
   they change), uses the touch buttons' fill and `-[SKTouchControlOverlay effectiveOpacity]`, and drags freely: the
   tap slop applies only until the finger first crosses it (`chromeDragActive`). The FPS pill sits at the top centre.
@@ -469,7 +473,7 @@ usually belongs in the other.
   dispatch would give one child the whole gesture). Both ports release every held control on
   layout rebuild, edit-mode toggle and Show-Controls-off, or a button latches.
 - `GameViewController.m`: ⚙ / Keyboard chrome buttons (draggable in edit mode, 20 pt slop,
-  persisted in `game_chrome_prefs`); the overlay is sized to `surfaceView`, not `self.view`.
+  persisted in `game_chrome_prefs`; the sword is drawn (`SKSwordImage`), SF Symbols has none); the overlay is sized to `surfaceView`, not `self.view`.
 
 ---
 

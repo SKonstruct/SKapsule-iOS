@@ -47,6 +47,14 @@ static SKControlType SKControlTypeFromString(NSString *string) {
     return self;
 }
 
+- (BOOL)autoRotate {
+    return !_holdFacing;
+}
+
+- (void)setAutoRotate:(BOOL)autoRotate {
+    _holdFacing = !autoRotate;
+}
+
 - (NSDictionary *)toDictionary {
     return @{
         @"id": self.nodeId ?: @"",
@@ -59,6 +67,7 @@ static SKControlType SKControlTypeFromString(NSString *string) {
         @"keyCode": @(self.keyCode),
         @"isAxisTrigger": @(self.isAxisTrigger),
         @"isToggle": @(self.isToggle),
+        @"holdFacing": @(self.holdFacing),
         @"label": self.label ?: @"",
     };
 }
@@ -99,6 +108,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     node.keyCode = [dict[@"keyCode"] ?: @(-1) integerValue];
     node.isAxisTrigger = [dict[@"isAxisTrigger"] boolValue];
     node.isToggle = [dict[@"isToggle"] boolValue];
+    node.holdFacing = [dict[@"holdFacing"] boolValue];
     node.label = SKLabelForNode(nodeId, dict[@"label"]);
     // A layout saved before `scale` existed would decode as 0 and lay out at zero size.
     CGFloat scale = [dict[@"scale"] doubleValue];
@@ -282,6 +292,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
         out.yPercent = node.yPercent;
         out.scale = node.scale;
         out.visible = node.visible;
+        out.autoRotate = node.autoRotate;
         [nodes addObject:out];
     }
     shared.nodes = nodes;
@@ -303,11 +314,13 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
             node.yPercent = state.yPercent;
             node.scale = state.scale;
             node.visible = state.visible;
+            node.autoRotate = state.autoRotate;
         } else if (fresh) {
             node.xPercent = fresh.xPercent;
             node.yPercent = fresh.yPercent;
             node.scale = fresh.scale;
             node.visible = fresh.visible;
+            node.holdFacing = fresh.holdFacing;
         }
     }
 }

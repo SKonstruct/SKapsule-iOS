@@ -26,6 +26,7 @@ extern void sk_gl_request_resize(void);
 extern NSString *const SKGameCursorDidChangeNotification;  // glfw_ios.m
 extern int sk_gl_context_taken(void);
 extern void sk_gl_set_drawable_size(int width, int height);
+extern void sk_gl_set_gfx_fx(int on);
 extern void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight);
 extern uint64_t sk_gfx_frame_count(void);
 #import "SKGfxSettings.h"
@@ -331,6 +332,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, strong) NSTimer *heapWatchdog;
 @property (nonatomic, strong) NSTimer *bootWatchdog;
 @property (nonatomic, strong) UIButton *buttonsToggle;
+@property (nonatomic, strong) UIButton *controlsToggle;
 @property (nonatomic, assign) int primaryTouchButton;
 /// Mouse buttons last reported down (bit 0 left, 1 right, 2 middle); a finger leaves this 0.
 @property (nonatomic, assign) unsigned pointerButtons;
@@ -400,9 +402,11 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                                   action:@selector(onToggleEditLayout)];
     self.keyboardButton = [self chromeButtonWithSymbol:@"keyboard"
                                                 action:@selector(onToggleKeyboard)];
-    // Shortcut for the editor's "Show Buttons" switch, for hiding the controls to see the
-    // screen without opening the editor first.
-    self.buttonsToggle = [self chromeButtonWithSymbol:@"eye" action:@selector(onToggleButtons)];
+    // Shortcuts for the editor's "Show Controls" and "Show Combat Buttons" switches, for hiding the controls to
+    // see the screen without opening the editor first.
+    self.controlsToggle = [self chromeButtonWithSymbol:@"eye" action:@selector(onToggleControls)];
+    self.buttonsToggle = [self chromeButtonWithSymbol:@"sword" action:@selector(onToggleButtons)];
+    [self refreshControlsToggleIcon];
     [self refreshButtonsToggleIcon];
     [self migrateChromeLayoutOnce];
     [self setupFpsPill];
@@ -661,10 +665,10 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         return self.surfaceView.contentScaleFactor;
     CGFloat gameWidth = self.lastDrawableSize.width;
     if (self.gfxOffscreen) {
-        // The drawable is native-sized; the game believes it is the scene's size (the full size with Sharp HUD).
+        // The drawable is native-sized; the game believes it is the scene's size (the full size with Sharp HUD or the shader effects).
         int gameW, gameH;
         SKGfxGameSize((int)self.lastDrawableSize.width, (int)self.lastDrawableSize.height,
-                      (float)self.layoutRenderScale, SKGfxSharpHud(), &gameW, &gameH);
+                      (float)self.layoutRenderScale, SKGfxSharpHud(), SKGfxShaderEffects(), &gameW, &gameH);
         gameWidth = gameW;
     }
     return gameWidth / width;
@@ -758,6 +762,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     self.primaryTouch = nil;
     self.primaryTouchButton = 0;
     self.primaryTouchIsPointer = NO;
+    SKStrafeReassert();
 }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
@@ -1479,15 +1484,35 @@ static BOOL skJITReady(void) {
 static NSString *const kChromePrefsKey = @"game_chrome_prefs";
 static const CGFloat kChromeDragSlop = 20.0f;
 
-/// All three chrome buttons are the same square, so they read as one row of controls.
+/// All four chrome buttons are the same square, so they read as one row of controls.
 static const CGFloat kChromeButtonSize = 44.0f;
 
-/// Default centres (fractions of the surface) of the chrome row, on ESC's line: ESC, gear, keyboard, eye. Android
-/// holds the same numbers (GameActivity.kt).
+/// Default centres (fractions of the surface) of the chrome row, on ESC's line: ESC, gear, Show Controls, combat
+/// buttons, keyboard. Android holds the same numbers (GameActivity.kt).
 static const CGFloat kChromeY = 0.05f;
 static const CGFloat kChromeGearX = 0.2553f;
-static const CGFloat kChromeKeyboardX = 0.3058f;
-static const CGFloat kChromeEyeX = 0.3563f;
+static const CGFloat kChromeControlsX = 0.3058f;
+static const CGFloat kChromeCombatX = 0.3563f;
+static const CGFloat kChromeKeyboardX = 0.4068f;
+
+/// The combat toggle's sword. SF Symbols has a shield but no sword, so it is drawn on the same 24x24 grid, from the
+/// same shapes, as Android's ic_sword.
+static UIImage *SKSwordImage(void) {
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(24, 24)];
+    UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+        [UIColor.blackColor setFill];
+        const CGPoint blade[] = {{12, 1}, {15, 4.5}, {15, 14}, {9, 14}, {9, 4.5}};
+        UIBezierPath *path = [UIBezierPath bezierPath];
+        [path moveToPoint:blade[0]];
+        for (int i = 1; i < 5; i++) [path addLineToPoint:blade[i]];
+        [path closePath];
+        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(5.5, 14.5, 13, 2.5)]];
+        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(10.8, 17, 2.4, 3.5)]];
+        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(9.5, 20.5, 5, 2.5)]];
+        [path fill];
+    }];
+    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
 
 - (UIButton *)chromeButtonWithSymbol:(NSString *)symbolName action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -1511,7 +1536,8 @@ static const CGFloat kChromeEyeX = 0.3563f;
 }
 
 - (void)setChromeSymbol:(NSString *)symbolName onButton:(UIButton *)button {
-    [button setImage:[UIImage systemImageNamed:symbolName] forState:UIControlStateNormal];
+    UIImage *image = [symbolName isEqualToString:@"sword"] ? SKSwordImage() : [UIImage systemImageNamed:symbolName];
+    [button setImage:image forState:UIControlStateNormal];
 }
 
 - (void)chromePositionForKey:(NSString *)key defaultX:(CGFloat)dx defaultY:(CGFloat)dy into:(CGPoint *)out {
@@ -1531,7 +1557,7 @@ static const CGFloat kChromeEyeX = 0.3563f;
  */
 - (void)migrateChromeLayoutOnce {
     static NSString *const kLayoutVersionKey = @"game_chrome_layout_version";
-    static const NSInteger kLayoutVersion = 4;
+    static const NSInteger kLayoutVersion = 5;
 
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if ([defaults integerForKey:kLayoutVersionKey] >= kLayoutVersion) return;
@@ -1548,7 +1574,7 @@ static const CGFloat kChromeEyeX = 0.3563f;
     CGFloat alpha = MAX(self.touchControls.effectiveOpacity, 0.2);
     CGPoint fraction;
 
-    // Default row: ESC, gear, keyboard, eye on one line, at fixed centres.
+    // Default row: ESC, gear, Show Controls, combat buttons, keyboard on one line, at fixed centres.
     CGFloat defaultY = kChromeY;
 
     [self chromePositionForKey:@"gear" defaultX:kChromeGearX defaultY:defaultY into:&fraction];
@@ -1556,18 +1582,23 @@ static const CGFloat kChromeEyeX = 0.3563f;
                                                CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
     self.editLayoutButton.alpha = alpha;
 
+    [self chromePositionForKey:@"controls" defaultX:kChromeControlsX defaultY:defaultY into:&fraction];
+    self.controlsToggle.center = CGPointMake(CGRectGetMinX(bounds) + bounds.size.width * fraction.x,
+                                             CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
+    self.controlsToggle.alpha = alpha;
+
     [self chromePositionForKey:@"kb" defaultX:kChromeKeyboardX defaultY:defaultY into:&fraction];
     self.keyboardButton.center = CGPointMake(CGRectGetMinX(bounds) + bounds.size.width * fraction.x,
                                              CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
     self.keyboardButton.alpha = alpha;
 
-    [self chromePositionForKey:@"eye" defaultX:kChromeEyeX defaultY:defaultY into:&fraction];
+    [self chromePositionForKey:@"combat" defaultX:kChromeCombatX defaultY:defaultY into:&fraction];
     self.buttonsToggle.center = CGPointMake(CGRectGetMinX(bounds) + bounds.size.width * fraction.x,
                                             CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
     self.buttonsToggle.alpha = alpha;
 
-    // "Show Controls" hides the keyboard and eye buttons too -- both only act on the touch
-    // controls. The gear stays: it is the only way back into the editor.
+    // "Show Controls" hides the keyboard and combat-buttons toggles too -- both only act on the touch
+    // controls. The gear and the Show Controls button stay: they are the way back to turning the controls on.
     // Editing keeps them on screen regardless, or they could not be repositioned.
     BOOL controlsOn = self.touchControls.layout.controlsEnabled || self.touchControls.isEditing;
     self.keyboardButton.hidden = !controlsOn;
@@ -1576,7 +1607,19 @@ static const CGFloat kChromeEyeX = 0.3563f;
 
 - (void)touchOverlayDidChangeAppearance:(SKTouchControlOverlay *)overlay {
     [self layoutChromeButtons];
+    [self refreshControlsToggleIcon];
     [self refreshButtonsToggleIcon];
+}
+
+- (void)onToggleControls {
+    [self.touchControls toggleControlsEnabled];
+    [self refreshControlsToggleIcon];
+    [self layoutChromeButtons];
+}
+
+- (void)refreshControlsToggleIcon {
+    [self setChromeSymbol:self.touchControls.controlsEnabled ? @"eye" : @"eye.slash"
+                 onButton:self.controlsToggle];
 }
 
 - (void)onToggleButtons {
@@ -1585,7 +1628,7 @@ static const CGFloat kChromeEyeX = 0.3563f;
 }
 
 - (void)refreshButtonsToggleIcon {
-    [self setChromeSymbol:self.touchControls.buttonsVisible ? @"eye" : @"eye.slash"
+    [self setChromeSymbol:self.touchControls.buttonsVisible ? @"sword" : @"shield.fill"
                  onButton:self.buttonsToggle];
 }
 
@@ -1619,7 +1662,9 @@ static const CGFloat kChromeEyeX = 0.3563f;
     if (button == self.editLayoutButton) {
         key = @"gear";
     } else if (button == self.buttonsToggle) {
-        key = @"eye";
+        key = @"combat";
+    } else if (button == self.controlsToggle) {
+        key = @"controls";
     }
 
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -1633,7 +1678,8 @@ static const CGFloat kChromeEyeX = 0.3563f;
     [self.touchControls toggleEditMode];
     [self setChromeSymbol:self.touchControls.isEditing ? @"checkmark" : @"gearshape"
                  onButton:self.editLayoutButton];
-    // The editor switch may have moved "Show Buttons" while it was open.
+    // The editor switches may have moved "Show Controls" and "Show Combat Buttons" while it was open.
+    [self refreshControlsToggleIcon];
     [self refreshButtonsToggleIcon];
     [self layoutChromeButtons];
 }
@@ -1648,10 +1694,12 @@ static const CGFloat kChromeEyeX = 0.3563f;
     float scale = (float)self.layoutRenderScale;
     int sharpen = SKGfxSharpenPercent();
     BOOL hud = SKGfxSharpHud();
-    self.gfxOffscreen = SKGfxUsesOffscreen(scale, sharpen, hud);
+    BOOL fx = SKGfxShaderEffects();
+    self.gfxOffscreen = SKGfxUsesOffscreen(scale, sharpen, hud, fx);
     CGFloat screenScale = UIScreen.mainScreen.scale;
     self.renderScaleFactor = screenScale * (self.gfxOffscreen ? 1.0 : self.layoutRenderScale);
     CGSize bounds = self.surfaceView.bounds.size;
+    sk_gl_set_gfx_fx(fx);
     sk_gl_set_gfx_config(self.gfxOffscreen, scale, sharpen / 100.0f, hud, (int)lround(bounds.width * screenScale),
                          (int)lround(bounds.height * screenScale));
 }

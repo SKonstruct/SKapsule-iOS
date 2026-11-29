@@ -66,6 +66,8 @@
 "Downloading Mods" = "Pobieranie modów";
 
 "Edit Controls" = "Edytuj sterowanie";
+"Graphics Settings" = "Ustawienia grafiki";
+"Reset to default" = "Przywróć domyślne";
 
 "Edit Server" = "Edytuj serwer";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "Wyostrzanie: %ld%%";
 
-"Sharp HUD (experimental)" = "Ostry interfejs HUD (eksperyment)";
+"Sharp HUD" = "Ostry interfejs HUD";
+
+"Shader effects (experimental)" = "Efekty shaderów (eksperyment)";
 
 
 

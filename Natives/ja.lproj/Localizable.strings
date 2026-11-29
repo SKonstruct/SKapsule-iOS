@@ -66,6 +66,8 @@
 "Downloading Mods" = "Modをダウンロード中";
 
 "Edit Controls" = "操作設定を編集";
+"Graphics Settings" = "グラフィック設定";
+"Reset to default" = "初期値に戻す";
 
 "Edit Server" = "サーバーを編集";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "シャープ化: %ld%%";
 
-"Sharp HUD (experimental)" = "シャープHUD (実験的機能)";
+"Sharp HUD" = "シャープHUD";
+
+"Shader effects (experimental)" = "シェーダー効果 (実験的機能)";
 
 
 

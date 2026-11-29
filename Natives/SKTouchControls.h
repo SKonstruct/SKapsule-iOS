@@ -28,12 +28,17 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 @property (nonatomic, copy) NSString *label;
 /// Part of the bottom action row (attacks + items), which has its own show/hide switch.
 @property (nonatomic, assign) BOOL isActionBar;
+/// Left stick only: "Auto rotate player" is off. Stored inverted so a layout saved before the option existed
+/// (a missing key decodes as NO) keeps auto-rotate on.
+@property (nonatomic, assign) BOOL holdFacing;
+/// The "Auto rotate player" switch: the player turns towards where the left stick moves them.
+@property (nonatomic, assign) BOOL autoRotate;
 @end
 
 @interface SKTouchLayout : NSObject
 @property (nonatomic, assign) CGFloat globalOpacity;
 @property (nonatomic, assign) BOOL controlsEnabled;
-/// "Show Buttons". Not saved: every start of the app begins with the buttons hidden (only ESC and the
+/// "Show Combat Buttons". Not saved: every start of the app begins with the buttons hidden (only ESC and the
 /// sticks show), and the eye button or the switch brings them back for that session.
 @property (nonatomic, assign) BOOL actionBarVisible;
 /// SKDefaultLayoutVersion of the default this layout was last reset to or made from. 0 (a layout saved
@@ -54,7 +59,7 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 + (NSSet<NSString *> *)knownNodeIds;
 - (SKSharedLayout *)sharedLayoutNamed:(NSString *)name;
 /// Lays `shared` over the live nodes (position, size, visibility) plus opacity; nil means the
-/// built-in default arrangement. "Show Buttons" is per session and stays as it is. A node the layout doesn't mention takes
+/// built-in default arrangement. "Show Combat Buttons" is per session and stays as it is. A node the layout doesn't mention takes
 /// its default. `controlsEnabled` and `renderScale` are left alone. Doesn't save.
 - (void)applySharedLayout:(SKSharedLayout *)shared;
 @end

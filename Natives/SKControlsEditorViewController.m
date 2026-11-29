@@ -89,6 +89,7 @@
     // entering edit mode any earlier would arrange them against an empty rect.
     if (!self.overlay.isEditing && !CGRectIsEmpty(bounds)) {
         [self.overlay toggleEditMode];
+        if (self.opensSettingsPage) [self.overlay showSettingsPage];
     }
 }
 

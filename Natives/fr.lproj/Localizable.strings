@@ -66,6 +66,8 @@
 "Downloading Mods" = "Téléchargement des mods";
 
 "Edit Controls" = "Modifier les contrôles";
+"Graphics Settings" = "Paramètres graphiques";
+"Reset to default" = "Rétablir la valeur par défaut";
 
 "Edit Server" = "Modifier le serveur";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "Netteté : %ld%%";
 
-"Sharp HUD (experimental)" = "HUD net (expérimental)";
+"Sharp HUD" = "HUD net";
+
+"Shader effects (experimental)" = "Effets de shaders (expérimental)";
 
 
 

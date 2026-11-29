@@ -3,7 +3,7 @@
 
 #define CONFIG_VERSION "1.0.4"
 #define CONFIG_BRANCH "main"
-#define CONFIG_COMMIT "af76aeb"
+#define CONFIG_COMMIT "e3e17d6"
 
 /* #undef CONFIG_RELEASE */
 #ifdef CONFIG_RELEASE

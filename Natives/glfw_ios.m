@@ -201,6 +201,11 @@ static void push_size_if_changed(void) {
     }
 }
 
+// The shader effects of the graphics pass: on or off. Set before sk_gl_set_gfx_config, which pushes the game's size.
+void sk_gl_set_gfx_fx(int on) {
+    skgfx_set_fx(on);
+}
+
 void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight) {
     atomic_store(&gNativeWidth, nativeWidth);
     atomic_store(&gNativeHeight, nativeHeight);

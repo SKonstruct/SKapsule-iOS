@@ -16,7 +16,7 @@
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeAvoidEdges:(BOOL)avoid;
 /// The mouse cursor was switched on or off (read it back from SKGfxSettings.h).
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeCursorVisible:(BOOL)visible;
-/// Appearance changed (opacity, Show Controls, Show Buttons). The host uses it to keep the
+/// Appearance changed (opacity, Show Controls, Show Combat Buttons). The host uses it to keep the
 /// chrome buttons in step; without it they only catch up on the next layout pass.
 - (void)touchOverlayDidChangeAppearance:(SKTouchControlOverlay *)overlay;
 @end
@@ -40,8 +40,18 @@
 /// `controlsEnabled` and the render scale, then saves and refreshes the panel.
 - (void)applySharedLayout:(SKSharedLayout *)shared;
 
-/// "Show Buttons" state and a toggle for it, so the chrome eye button and the editor
+/// "Show Combat Buttons" state and a toggle for it, so the chrome sword/shield button and the editor
 /// switch drive the same setting.
 @property (nonatomic, assign, readonly) BOOL buttonsVisible;
 - (BOOL)toggleButtonsVisible;
+
+/// Same for "Show Controls": the chrome eye button and the editor switch drive one setting.
+@property (nonatomic, assign, readonly) BOOL controlsEnabled;
+- (BOOL)toggleControlsEnabled;
+
+/// Opens the editor's Settings page (the launcher's Graphics Settings); a no-op unless the editor is open.
+- (void)showSettingsPage;
 @end
+
+/// Gives the game a fresh Strafe press if the Strafe button is latched (see the overlay's comment).
+void SKStrafeReassert(void);

@@ -65,12 +65,7 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) NSLayoutConstraint *sidebarTrailingConstraint;
 @property (nonatomic, strong) UIButton *btnLogout;
 @property (nonatomic, strong) UIView *logoutDivider;
-@property (nonatomic, strong) UISwitch *avoidEdgesSwitch;
-@property (nonatomic, strong) UISwitch *fpsSwitch;
-@property (nonatomic, strong) UISwitch *cursorSwitch;
-@property (nonatomic, strong) UILabel *sharpenLabel;
-@property (nonatomic, strong) UISlider *sharpenSlider;
-@property (nonatomic, strong) UISwitch *sharpHudSwitch;
+@property (nonatomic, strong) UISwitch *shaderEffectsSwitch;
 @property (nonatomic, strong) UISwitch *crashReportSwitch;
 @property (nonatomic, strong) UIButton *ramMinusButton;
 @property (nonatomic, strong) UIButton *ramPlusButton;
@@ -388,6 +383,11 @@ static const float kPlayerEstimateMult = 1.4f;
                                                             action:@selector(onEditControls)];
     [stackView addArrangedSubview:btnEditControls];
 
+    UIButton *btnGraphicsSettings = [self createSidebarButtonWithTitle:NSLocalizedString(@"Graphics Settings", nil)
+                                                              iconName:@"slider.horizontal.3"
+                                                                action:@selector(onGraphicsSettings)];
+    [stackView addArrangedSubview:btnGraphicsSettings];
+
     UIButton *btnJITSetup = [self createSidebarButtonWithTitle:NSLocalizedString(@"JIT Setup", nil)
                                                       iconName:@"bolt.badge.automatic"
                                                         action:@selector(onJITSetup:)];
@@ -435,33 +435,6 @@ static const float kPlayerEstimateMult = 1.4f;
     [generalDivider.heightAnchor constraintEqualToConstant:1].active = YES;
     [stackView addArrangedSubview:generalDivider];
 
-    // Avoid screen edges row
-    UIView *avoidRow = [[UIView alloc] init];
-    avoidRow.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UILabel *avoidLabel = [[UILabel alloc] init];
-    avoidLabel.text = NSLocalizedString(@"Avoid screen edges", nil);
-    avoidLabel.textColor = UIColor.whiteColor;
-    avoidLabel.font = [UIFont systemFontOfSize:14];
-    avoidLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [avoidRow addSubview:avoidLabel];
-
-    self.avoidEdgesSwitch = [[UISwitch alloc] init];
-    self.avoidEdgesSwitch.onTintColor = themeColor;
-    self.avoidEdgesSwitch.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.avoidEdgesSwitch addTarget:self
-                              action:@selector(onAvoidEdgesChanged:)
-                    forControlEvents:UIControlEventValueChanged];
-    [avoidRow addSubview:self.avoidEdgesSwitch];
-
-    // Restore avoid edges switch
-    id val = [[NSUserDefaults standardUserDefaults] objectForKey:@"avoid_screen_edges"];
-    if (val) {
-        self.avoidEdgesSwitch.on = [val boolValue];
-    } else {
-        self.avoidEdgesSwitch.on = NO;
-    }
-
     // Max RAM stepper (kept above the avoid-edges row)
     UIView *ramRow = [[UIView alloc] init];
     ramRow.translatesAutoresizingMaskIntoConstraints = NO;
@@ -507,41 +480,11 @@ static const float kPlayerEstimateMult = 1.4f;
     [stackView addArrangedSubview:self.ramFreeLabel];
     [self refreshRamLabels];
 
-    [stackView addArrangedSubview:avoidRow];
-
     // Graphics: the same settings as the in-game panel
-    self.fpsSwitch = [[UISwitch alloc] init];
-    [self.fpsSwitch addTarget:self action:@selector(onFpsChanged:) forControlEvents:UIControlEventValueChanged];
-    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Show FPS counter", nil)
-                                                       switchView:self.fpsSwitch
-                                                        tintColor:themeColor]];
-
-    self.cursorSwitch = [[UISwitch alloc] init];
-    [self.cursorSwitch addTarget:self action:@selector(onCursorChanged:) forControlEvents:UIControlEventValueChanged];
-    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Show mouse cursor", nil)
-                                                       switchView:self.cursorSwitch
-                                                        tintColor:themeColor]];
-
-    self.sharpenLabel = [[UILabel alloc] init];
-    self.sharpenLabel.textColor = UIColor.whiteColor;
-    self.sharpenLabel.font = [UIFont systemFontOfSize:14];
-    [stackView addArrangedSubview:self.sharpenLabel];
-
-    self.sharpenSlider = [[UISlider alloc] init];
-    self.sharpenSlider.minimumValue = 0;
-    self.sharpenSlider.maximumValue = 100;
-    self.sharpenSlider.minimumTrackTintColor = themeColor;
-    [self.sharpenSlider addTarget:self action:@selector(onSharpenSliding:) forControlEvents:UIControlEventValueChanged];
-    // Applied on release, like the in-game slider: the game surface may be rebuilt.
-    [self.sharpenSlider addTarget:self
-                           action:@selector(onSharpenReleased:)
-                 forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
-    [stackView addArrangedSubview:self.sharpenSlider];
-
-    self.sharpHudSwitch = [[UISwitch alloc] init];
-    [self.sharpHudSwitch addTarget:self action:@selector(onSharpHudChanged:) forControlEvents:UIControlEventValueChanged];
-    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Sharp HUD (experimental)", nil)
-                                                       switchView:self.sharpHudSwitch
+    self.shaderEffectsSwitch = [[UISwitch alloc] init];
+    [self.shaderEffectsSwitch addTarget:self action:@selector(onShaderEffectsChanged:) forControlEvents:UIControlEventValueChanged];
+    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Shader effects (experimental)", nil)
+                                                       switchView:self.shaderEffectsSwitch
                                                         tintColor:themeColor]];
 
     [self refreshGraphicsSettings];
@@ -634,11 +577,6 @@ static const float kPlayerEstimateMult = 1.4f;
         [stackView.widthAnchor constraintEqualToAnchor:scrollView.widthAnchor],
 
         // Avoid Edges row contents
-        [avoidLabel.leadingAnchor constraintEqualToAnchor:avoidRow.leadingAnchor constant:8],
-        [avoidLabel.centerYAnchor constraintEqualToAnchor:avoidRow.centerYAnchor],
-        [self.avoidEdgesSwitch.trailingAnchor constraintEqualToAnchor:avoidRow.trailingAnchor constant:-8],
-        [self.avoidEdgesSwitch.centerYAnchor constraintEqualToAnchor:avoidRow.centerYAnchor],
-        [avoidRow.heightAnchor constraintEqualToConstant:50],
 
         [crashLabel.leadingAnchor constraintEqualToAnchor:crashRow.leadingAnchor constant:8],
         [crashLabel.centerYAnchor constraintEqualToAnchor:crashRow.centerYAnchor],
@@ -1003,47 +941,13 @@ static const float kPlayerEstimateMult = 1.4f;
     return row;
 }
 
-/// The in-game panel changes the same settings, so they are read again whenever the launcher appears.
+/// The editor's Settings page changes the same setting, so it is read again whenever the launcher appears.
 - (void)refreshGraphicsSettings {
-    self.fpsSwitch.on = SKGfxShowFps();
-    self.cursorSwitch.on = SKShowMouseCursor();
-    int sharpen = SKGfxSharpenPercent();
-    self.sharpenSlider.value = sharpen;
-    [self updateSharpenLabel:sharpen];
-    self.sharpHudSwitch.on = SKGfxSharpHud();
-    // Sharp HUD needs a scene smaller than the window, so it is greyed out at 100% resolution.
-    BOOL applies = SKGfxSharpHudApplies((float)[SKTouchLayout loadLayout].renderScale);
-    self.sharpHudSwitch.enabled = applies;
-    self.sharpHudSwitch.alpha = applies ? 1.0 : 0.4;
+    self.shaderEffectsSwitch.on = SKGfxShaderEffects();
 }
 
-- (void)updateSharpenLabel:(int)percent {
-    self.sharpenLabel.text = percent <= 0 ? NSLocalizedString(@"Sharpening: off", nil)
-                                          : [NSString stringWithFormat:NSLocalizedString(@"Sharpening: %ld%%", nil), (long)percent];
-}
-
-- (void)onFpsChanged:(UISwitch *)sender {
-    SKGfxSetShowFps(sender.on);
-}
-
-- (void)onCursorChanged:(UISwitch *)sender {
-    SKSetShowMouseCursor(sender.on);
-}
-
-- (void)onSharpenSliding:(UISlider *)sender {
-    [self updateSharpenLabel:(int)lroundf(sender.value)];
-}
-
-- (void)onSharpenReleased:(UISlider *)sender {
-    SKGfxSetSharpenPercent((int)lroundf(sender.value));
-}
-
-- (void)onSharpHudChanged:(UISwitch *)sender {
-    SKGfxSetSharpHud(sender.on);
-}
-
-- (void)onAvoidEdgesChanged:(UISwitch *)sender {
-    [[NSUserDefaults standardUserDefaults] setBool:sender.on forKey:@"avoid_screen_edges"];
+- (void)onShaderEffectsChanged:(UISwitch *)sender {
+    SKGfxSetShaderEffects(sender.on);
 }
 
 - (void)onShareLogs {
@@ -1540,14 +1444,24 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                              }];
 }
 
+/// Opens the touch-control editor on its Settings page, where the graphics settings are.
+- (void)onGraphicsSettings {
+    [self openControlsEditorOnSettingsPage:YES];
+}
+
 /// Opens the touch-control editor without launching the game.
 - (void)onEditControls {
+    [self openControlsEditorOnSettingsPage:NO];
+}
+
+- (void)openControlsEditorOnSettingsPage:(BOOL)settings {
     // The sidebar is a sibling view, not a presented one, so it would still be sitting
     // there behind the editor when we come back.
     if (self.sidebarOpen) {
         [self toggleSidebar];
     }
     SKControlsEditorViewController *editor = [[SKControlsEditorViewController alloc] init];
+    editor.opensSettingsPage = settings;
     editor.modalPresentationStyle = UIModalPresentationFullScreen;
     [self presentViewController:editor animated:YES completion:nil];
 }

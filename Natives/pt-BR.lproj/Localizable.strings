@@ -66,6 +66,8 @@
 "Downloading Mods" = "Baixando mods";
 
 "Edit Controls" = "Editar controles";
+"Graphics Settings" = "Configurações gráficas";
+"Reset to default" = "Restaurar padrão";
 
 "Edit Server" = "Editar servidor";
 
@@ -275,7 +277,9 @@
 
 "Sharpening: %ld%%" = "Nitidez: %ld%%";
 
-"Sharp HUD (experimental)" = "HUD nítido (experimental)";
+"Sharp HUD" = "HUD nítido";
+
+"Shader effects (experimental)" = "Efeitos de shader (experimental)";
 
 
 

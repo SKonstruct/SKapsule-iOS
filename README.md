@@ -17,7 +17,7 @@ The Android version is [SKapsule](https://github.com/SKonstruct/SKapsule).
 | **Play** | The real desktop client on iPhone and iPad, on iOS or iPadOS 17.4 and later. Sign in with **Web**, or with **Steam** by QR code, the Steam app, or your username and password. |
 | **Controls** | On-screen touch controls, Bluetooth controllers and keyboards, and mice and trackpads on iPad. **Edit Controls** moves, resizes and hides every control. Keep named presets, or export and import a layout as a file that also works on [SKapsule for Android](https://github.com/SKonstruct/SKapsule). |
 | **JIT** | Required for a playable speed. SKapsule can enable it itself, or through StikDebug (see [Enabling JIT](#enabling-jit)). |
-| **Graphics** | A resolution slider, **Sharpening**, **Sharp HUD** (experimental) and an FPS counter, in the in-game settings panel; the last three are also in the sidebar. |
+| **Graphics** | A resolution slider, **Sharpening**, **Sharp HUD**, **Shader effects** (experimental: ambient occlusion, bloom, colour grading) and an FPS counter; the settings are on the editor's Settings page (**Graphics Settings** in the sidebar opens it), and **Shader effects** is in the sidebar. |
 | **Languages** | English, Arabic, German, Spanish, Estonian, French, Italian, Japanese, Polish, Brazilian Portuguese, Russian and Simplified and Traditional Chinese. See [Translating](#translating). |
 
 ## Contents
@@ -129,14 +129,17 @@ Guard code when asked; the password is only used to sign in and is never saved. 
 
 **Controls.** On-screen touch controls appear in game. To rearrange them, tap ⚙ in game or
 **Edit Controls** in the sidebar: drag controls around, show or hide each one, and change
-their size, their opacity and the render resolution. **Layouts…** in the same panel keeps named
+their size, their opacity and the render resolution. The left stick has **Auto rotate player**: off, it holds Strafe
+while you move, so the player no longer turns towards where it moves. In game, the eye beside ⚙ turns **Show Controls** on and off, and the sword (shield while hidden) turns **Show Combat Buttons** on and off. **Layouts…** in the same panel keeps named
 presets and exports or imports a layout as a `.json` file, which also works with SKapsule for Android.
 Bluetooth controllers and keyboards are supported, and so are mice and trackpads on iPad (less tested).
 
 **Graphics.** The settings panel (⚙ in game) also has **Show FPS counter** (on by default),
-**Sharpening** (0 to 100%, off by default) and **Sharp HUD** (experimental, off by default). Sharpening
+**Sharpening** (0 to 100%, off by default) and **Sharp HUD** (off by default). Sharpening
 and Sharp HUD draw the game off-screen first; Sharp HUD needs Resolution below 100% and draws the HUD at
-the screen's full resolution, so the HUD comes out smaller.
+the screen's full resolution, so the HUD comes out smaller. **Shader effects** (sidebar, experimental, off by default)
+add ambient occlusion, bloom and colour grading to the 3D scene, never the HUD; they need OpenGL ES 3 and are lighter
+than on desktop.
 
 **Mods.** **Get SirDank's Modpack** in the sidebar fetches the [Spiral Knights Modpack](https://github.com/SirDank/Spiral-Knights-Modpack); you can also put
 your own mods in the `mods` folder (**Open Folder**). mods apply by themselves when the folder changes (or after a game update), and
@@ -248,7 +251,7 @@ contains code adapted from Amethyst-iOS (GPL-3.0). It builds on:
 | [StikJIT](https://github.com/StikDebug/StikJIT) | Built-in JIT | MPL-2.0, with one patch ([scripts/patches](scripts/patches)) |
 | [bootstrap](https://github.com/SKonstruct/bootstrap) | Game bootstrap, shared with Android | MIT |
 | [frenchpress](https://github.com/SKonstruct/frenchpress) | Steam login | |
-| [skgfx](https://github.com/SKonstruct/skgfx) | Graphics pass (FPS counter, sharpening, Sharp HUD), shared with Android | MIT |
+| [skgfx](https://github.com/SKonstruct/skgfx) | Graphics pass (FPS counter, sharpening, Sharp HUD, shader effects), shared with Android | MIT |
 | [Getdown](https://github.com/threerings/getdown) (the official client's build) | Game downloads and updates | |
 | [DejaVu fonts](https://github.com/dejavu-fonts/dejavu-fonts) | Bundled fonts | [Bitstream Vera licence](assets/fonts/LICENSE) |
 | [Simple Icons](https://simpleicons.org) | Buy Me a Coffee glyph | CC0 |

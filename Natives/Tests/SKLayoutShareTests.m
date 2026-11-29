@@ -131,6 +131,15 @@ int main(int argc, const char *argv[]) {
         NSArray *legacyOut = [NSJSONSerialization JSONObjectWithData:[legacy jsonData] options:0 error:nil][@"nodes"];
         CHECK(legacyOut.count == 2 && legacyOut[0][@"floating"] == nil, "floating is no longer written");
 
+        // --- Auto rotate player: optional in a file, written back out, and it survives a round trip ---
+        f = ValidFile();
+        f[@"nodes"] = @[ @{@"id" : @"joy_move", @"xPercent" : @0.1, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES} ];
+        SKSharedLayout *noRotate = Parse(Json(f), NULL);
+        CHECK([noRotate nodeForId:@"joy_move"].autoRotate == YES, "a file from before the option existed leaves it on");
+        [noRotate nodeForId:@"joy_move"].autoRotate = NO;
+        SKSharedLayout *roundTrip = Parse([noRotate jsonData], NULL);
+        CHECK([roundTrip nodeForId:@"joy_move"].autoRotate == NO, "off is exported and imported");
+
         // --- clamping and names ---
         f = ValidFile();
         f[@"globalOpacity"] = @0.0;

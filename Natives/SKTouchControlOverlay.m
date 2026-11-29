@@ -31,9 +31,34 @@ static const CGFloat kJoystickTravel = 0.6f;
 /// attack fires where it was aimed rather than at centre.
 static const NSTimeInterval kAimHold = 0.2;
 
+/// The game's Strafe input (R3), held by the Strafe button's latch and by the left stick while its "Auto rotate
+/// player" is off. One owner for the button, so neither can release what the other still holds.
+static const int kStrafeButton = 10;
+static BOOL sStrafeLatched = NO;
+static BOOL sStrafeStickHeld = NO;
+static NSInteger sStrafeGeneration = 0;
+
+static void SKStrafePush(void) {
+    sk_gamepad_set_button(kStrafeButton, sStrafeLatched || sStrafeStickHeld);
+}
+
+/// The game stops treating Strafe as held after a menu interaction (changing a pet or gear), but the state we
+/// report never changed, so it sees no new press. Releasing for a moment and holding again gives it one.
+void SKStrafeReassert(void) {
+    if (!sStrafeLatched) return;
+    NSInteger generation = ++sStrafeGeneration;
+    sk_gamepad_set_button(kStrafeButton, NO);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation == sStrafeGeneration) SKStrafePush();
+    });
+}
+
 /// A node emits exactly one of: a GLFW key, a gamepad axis held at +1/-1, or a button.
 static void SKEmitNode(SKControlNode *node, BOOL pressed) {
-    if (node.keyCode >= 0) {
+    if (node.isToggle && node.buttonCode == kStrafeButton) {
+        sStrafeLatched = pressed;
+        SKStrafePush();
+    } else if (node.keyCode >= 0) {
         sk_input_push_key((int)node.keyCode, pressed ? 1 : 0, 0);
     } else if (node.buttonCode < 0) {
         return;
@@ -431,6 +456,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self placeBase:[touches.anyObject locationInView:self]];
     // Right stick doubles as attack: holding it charges, a tap fires.
     if (self.isRightStick) sk_gamepad_set_axis(5, 1.0f);
+    if (self.node.type == SKControlTypeJoystickLeft && self.node.holdFacing) {
+        sStrafeStickHeld = YES;
+        SKStrafePush();
+    }
     [self updateForTouch:touches.anyObject];
 }
 
@@ -446,6 +475,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _knob = _base;
     [self setNeedsDisplay];
 
+    if (sStrafeStickHeld && self.node.type == SKControlTypeJoystickLeft) {
+        sStrafeStickHeld = NO;
+        SKStrafePush();
+    }
     if (self.isRightStick) {
         sk_gamepad_set_axis(5, -1.0f);
         // Keep reporting the aim briefly so the released attack goes where it was pointed.
@@ -473,6 +506,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)releaseInput {
     _dragging = NO;
     _aimGeneration++;
+    if (sStrafeStickHeld && self.node.type == SKControlTypeJoystickLeft) {
+        sStrafeStickHeld = NO;
+        SKStrafePush();
+    }
     [self zeroAxes];
     if (self.isRightStick) sk_gamepad_set_axis(5, -1.0f);
     _base = [self middle];
@@ -494,9 +531,15 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     UISwitch *_enableSwitch;
     UISwitch *_actionBarSwitch;
     UISlider *_opacitySlider;
+    UILabel *_opacityLabel;
     UISlider *_resolutionSlider;
+    UILabel *_resolutionLabel;
+    UISwitch *_autoRotateSwitch;
+    UIView *_autoRotateRow;
+    UILabel *_scaleLabel;
     UIButton *_resetButton;
     UIButton *_layoutsButton;
+    UIView *_resetDot;
     UIStackView *_panelStack;
     UISwitch *_fpsSwitch;
     UISwitch *_cursorSwitch;
@@ -593,7 +636,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self dockNodePanel];
 }
 
-/// The selected control's dialog goes at the top right, below the standalone editor's Done button (see SKDockPlacement.h).
+/// The selected control's dialog goes at the middle of the screen, or nearest to it clear of the control (see SKDockPlacement.h).
 - (void)dockNodePanel {
     if (_nodeSection.hidden || !_selected) return;
     CGFloat width = self.bounds.size.width, height = self.bounds.size.height;
@@ -602,12 +645,14 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
                                      withHorizontalFittingPriority:UILayoutPriorityRequired
                                            verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 24.0f;
     CGRect reserved[2] = {CGRectInset(_tabs.frame, -8, -8), CGRectMake(width - 150, 0, 150, 64)};
-    CGPoint origin = SKDockPlace(CGSizeMake(width, height), CGSizeMake(dialogWidth, dialogHeight), reserved, 2, 12, 16);
+    CGRect control = _selected.frame;
+    CGPoint origin = SKDockPlace(CGSizeMake(width, height), CGSizeMake(dialogWidth, dialogHeight), &control, reserved,
+                                 2, 12, 16);
     _nodeSection.frame = CGRectMake(origin.x, origin.y, dialogWidth, dialogHeight);
 }
 
 /**
- * "Show Buttons" off hides every button except ESC. The joysticks are not buttons so they
+ * "Show Combat Buttons" off hides every button except ESC. The joysticks are not buttons so they
  * stay, and ESC stays because without a hardware keyboard it is the only way out of a menu.
  */
 - (BOOL)isHiddenByShowButtons:(SKControlNode *)node {
@@ -615,12 +660,29 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
            ![node.nodeId isEqualToString:@"btn_esc"];
 }
 
-/// Current state, for the chrome eye button's icon.
+/// Current state, for the chrome sword/shield button's icon.
 - (BOOL)buttonsVisible {
     return _layout.actionBarVisible;
 }
 
-/// Flips "Show Buttons" from outside the editor (the chrome eye button).
+- (BOOL)controlsEnabled {
+    return _layout.controlsEnabled;
+}
+
+- (void)showSettingsPage {
+    if (_editing) [self showPage:1];
+}
+
+/// Flips "Show Controls" from outside the editor (the chrome Show Controls button).
+- (BOOL)toggleControlsEnabled {
+    _layout.controlsEnabled = !_layout.controlsEnabled;
+    _enableSwitch.on = _layout.controlsEnabled;
+    [self applyAppearance];
+    [_layout save];
+    return _layout.controlsEnabled;
+}
+
+/// Flips "Show Combat Buttons" from outside the editor (the chrome sword/shield button).
 - (BOOL)toggleButtonsVisible {
     _layout.actionBarVisible = !_layout.actionBarVisible;
     _actionBarSwitch.on = _layout.actionBarVisible;
@@ -685,6 +747,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)showPage:(NSInteger)page {
     _page = page;
     _tabs.selectedSegmentIndex = page;
+    [self updateResetButton];
     _panel.hidden = !(_editing && page == 1);
     if (page == 1) [self selectControl:nil];
     _nodeSection.hidden = !(_editing && page == 0 && _selected);
@@ -706,7 +769,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         _nodeTitle.text = [NSString stringWithFormat:@"Settings: %@",
                            control.node.label.length ? control.node.label : control.node.nodeId];
         _visibleSwitch.on = control.node.visible;
+        _autoRotateRow.hidden = control.node.type != SKControlTypeJoystickLeft;
+        _autoRotateSwitch.on = control.node.autoRotate;
         _scaleSlider.value = control.node.scale;
+        [self refreshScaleLabel];
     }
     [self setNeedsLayout];
 }
@@ -773,6 +839,55 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return row;
 }
 
+/// A slider on its own full-width row, under a title (with the current value in it) and a reset-to-default icon at
+/// the far end.
+- (UIView *)sliderBlockWithLabel:(UILabel *)label slider:(UISlider *)slider reset:(SEL)reset {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setImage:[UIImage systemImageNamed:@"arrow.counterclockwise"] forState:UIControlStateNormal];
+    button.tintColor = UIColor.whiteColor;
+    button.accessibilityLabel = NSLocalizedString(@"Reset to default", nil);
+    [button addTarget:self action:reset forControlEvents:UIControlEventTouchUpInside];
+    button.translatesAutoresizingMaskIntoConstraints = NO;
+    [NSLayoutConstraint activateConstraints:@[
+        [button.widthAnchor constraintEqualToConstant:36],
+        [button.heightAnchor constraintEqualToConstant:36],
+    ]];
+    [label setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[label, button]];
+    header.axis = UILayoutConstraintAxisHorizontal;
+    header.alignment = UIStackViewAlignmentCenter;
+    header.spacing = 8;
+    UIStackView *block = [[UIStackView alloc] initWithArrangedSubviews:@[header, slider]];
+    block.axis = UILayoutConstraintAxisVertical;
+    block.spacing = 2;
+    return block;
+}
+
+/// The panel's text buttons in the brand colours: outlined, or filled when they need attention.
+- (void)styleBrandButton:(UIButton *)button filled:(BOOL)filled {
+    UIColor *pink = SKThemeColor();
+    button.backgroundColor = filled ? pink : UIColor.clearColor;
+    button.layer.cornerRadius = 8;
+    button.layer.borderWidth = 1;
+    button.layer.borderColor = pink.CGColor;
+    // brand pinkText on the dark panel; white on the filled pink.
+    [button setTitleColor:filled ? UIColor.whiteColor : [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1]
+                 forState:UIControlStateNormal];
+    button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    button.titleLabel.numberOfLines = 2;
+    button.titleLabel.textAlignment = NSTextAlignmentCenter;
+    button.contentEdgeInsets = UIEdgeInsetsMake(10, 8, 10, 8);
+}
+
+- (void)refreshSliderLabels {
+    _opacityLabel.text = [NSString stringWithFormat:@"Opacity: %d%%", (int)lround(_layout.globalOpacity * 100)];
+    _resolutionLabel.text = [NSString stringWithFormat:@"Resolution: %d%%", (int)lround(_resolutionSlider.value * 100)];
+}
+
+- (void)refreshScaleLabel {
+    _scaleLabel.text = [NSString stringWithFormat:@"Scale: %.1fx", _scaleSlider.value];
+}
+
 - (void)buildPanel {
     _panel = [[UIView alloc] initWithFrame:CGRectZero];
     _panel.backgroundColor = [UIColor colorWithWhite:0 alpha:0.70];
@@ -809,6 +924,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     [_resolutionSlider addTarget:self action:@selector(onResolutionMoved) forControlEvents:UIControlEventValueChanged];
 
+    _opacityLabel = [self panelLabel:@""];
+    _resolutionLabel = [self panelLabel:@""];
+    [self refreshSliderLabels];
+
     // Graphics (skgfx.c). Stored apart from the touch layout, so Reset Layout leaves them alone.
     _fpsSwitch = [UISwitch new];
     _fpsSwitch.onTintColor = SKThemeColor();
@@ -837,12 +956,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [_sharpenSlider addTarget:self
                        action:@selector(onSharpenCommitted)
              forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
-    UIButton *sharpenReset = [UIButton buttonWithType:UIButtonTypeSystem];
-    [sharpenReset setTitle:@"Reset" forState:UIControlStateNormal];
-    [sharpenReset addTarget:self action:@selector(onSharpenReset) forControlEvents:UIControlEventTouchUpInside];
-    UIStackView *sharpenRow = [[UIStackView alloc] initWithArrangedSubviews:@[_sharpenSlider, sharpenReset]];
-    sharpenRow.axis = UILayoutConstraintAxisHorizontal;
-    sharpenRow.spacing = 12;
 
     _hudSwitch = [UISwitch new];
     _hudSwitch.onTintColor = SKThemeColor();
@@ -853,12 +966,13 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     // Layout library: presets, export, import. The host provides it (it presents the file
     // pickers), so the button stays hidden until a host sets one.
-    _layoutsButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    _layoutsButton = [UIButton buttonWithType:UIButtonTypeCustom];
     [_layoutsButton setTitle:NSLocalizedString(@"Layouts…", nil) forState:UIControlStateNormal];
+    [self styleBrandButton:_layoutsButton filled:NO];
     [_layoutsButton addTarget:self action:@selector(onLayoutsTapped) forControlEvents:UIControlEventTouchUpInside];
     _layoutsButton.hidden = (self.layoutLibraryHandler == nil);
 
-    _resetButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    _resetButton = [UIButton buttonWithType:UIButtonTypeCustom];
     [_resetButton addTarget:self action:@selector(onResetTapped) forControlEvents:UIControlEventTouchUpInside];
     [self updateResetButton];
 
@@ -871,12 +985,20 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _scaleSlider.minimumValue = SKMinNodeScale;
     _scaleSlider.maximumValue = SKMaxNodeScale;
     [_scaleSlider addTarget:self action:@selector(onScaleChanged) forControlEvents:UIControlEventValueChanged];
+    _scaleLabel = [self panelLabel:@""];
+    // Left stick only: whether the stick turns the player towards where it moves them.
+    _autoRotateSwitch = [UISwitch new];
+    _autoRotateSwitch.onTintColor = SKThemeColor();
+    [_autoRotateSwitch addTarget:self action:@selector(onAutoRotateChanged) forControlEvents:UIControlEventValueChanged];
+    _autoRotateRow = [self rowWithLabel:@"Auto rotate player" control:_autoRotateSwitch];
+    _autoRotateRow.hidden = YES;
 
     // The selected control's dialog: its own card, docked clear of the control (dockNodePanel), not part of the panel.
     _nodeStack = [[UIStackView alloc] initWithArrangedSubviews:@[
         _nodeTitle,
         [self rowWithLabel:@"Visible" control:_visibleSwitch],
-        [self rowWithLabel:@"Scale" control:_scaleSlider],
+        _autoRotateRow,
+        [self sliderBlockWithLabel:_scaleLabel slider:_scaleSlider reset:@selector(onScaleReset)],
     ]];
     _nodeStack.axis = UILayoutConstraintAxisVertical;
     _nodeStack.spacing = 8;
@@ -903,20 +1025,23 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _tabs.hidden = YES;
     [_tabs addTarget:self action:@selector(onTabChanged) forControlEvents:UIControlEventValueChanged];
 
+    // Layouts and Reset Layout share a row; with no layout library to open, Layouts hides and Reset takes it all.
+    UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[_layoutsButton, _resetButton]];
+    actions.axis = UILayoutConstraintAxisHorizontal;
+    actions.distribution = UIStackViewDistributionFillEqually;
+    actions.spacing = 8;
+
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
-        [self panelLabel:@"Touch Controls"],
         [self rowWithLabel:@"Show Controls" control:_enableSwitch],
-        [self rowWithLabel:@"Show Buttons" control:_actionBarSwitch],
-        [self rowWithLabel:@"Opacity" control:_opacitySlider],
-        [self rowWithLabel:@"Resolution" control:_resolutionSlider],
+        [self rowWithLabel:@"Show Combat Buttons" control:_actionBarSwitch],
+        [self sliderBlockWithLabel:_opacityLabel slider:_opacitySlider reset:@selector(onOpacityReset)],
+        [self sliderBlockWithLabel:_resolutionLabel slider:_resolutionSlider reset:@selector(onResolutionReset)],
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
         [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
-        _sharpenLabel,
-        sharpenRow,
-        [self rowWithLabel:@"Sharp HUD (experimental)" control:_hudSwitch],
-        _layoutsButton,
-        _resetButton,
+        [self sliderBlockWithLabel:_sharpenLabel slider:_sharpenSlider reset:@selector(onSharpenReset)],
+        [self rowWithLabel:NSLocalizedString(@"Sharp HUD", nil) control:_hudSwitch],
+        actions,
     ]];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 10;
@@ -950,14 +1075,43 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return _layout.defaultVersion < SKDefaultLayoutVersion;
 }
 
+/// A dot flashes in the Reset Layout button's corner while the default has changed since this layout was made.
+- (void)updateResetDot {
+    if (!_resetDot) {
+        _resetDot = [[UIView alloc] init];
+        _resetDot.backgroundColor = UIColor.whiteColor;
+        _resetDot.layer.cornerRadius = 4;
+        _resetDot.userInteractionEnabled = NO;
+        _resetDot.translatesAutoresizingMaskIntoConstraints = NO;
+        [_resetButton addSubview:_resetDot];
+        [NSLayoutConstraint activateConstraints:@[
+            [_resetDot.widthAnchor constraintEqualToConstant:8],
+            [_resetDot.heightAnchor constraintEqualToConstant:8],
+            [_resetDot.topAnchor constraintEqualToAnchor:_resetButton.topAnchor constant:6],
+            [_resetDot.trailingAnchor constraintEqualToAnchor:_resetButton.trailingAnchor constant:-6],
+        ]];
+    }
+    BOOL newer = [self defaultIsNewer];
+    _resetDot.hidden = !newer;
+    if (!newer) {
+        [_resetDot.layer removeAllAnimations];
+    } else if (![_resetDot.layer animationForKey:@"flash"]) {
+        CABasicAnimation *flash = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        flash.fromValue = @1.0;
+        flash.toValue = @0.15;
+        flash.duration = 0.7;
+        flash.autoreverses = YES;
+        flash.repeatCount = HUGE_VALF;
+        [_resetDot.layer addAnimation:flash forKey:@"flash"];
+    }
+}
+
 - (void)updateResetButton {
     if (_resetArmed) return;
     BOOL newer = [self defaultIsNewer];
-    [_resetButton setTitle:newer ? NSLocalizedString(@"Reset Layout  ● New default", nil) : @"Reset Layout"
-                  forState:UIControlStateNormal];
-    // brand pinkText; nil puts the system tint back.
-    [_resetButton setTitleColor:newer ? [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1] : nil
-                       forState:UIControlStateNormal];
+    [_resetButton setTitle:@"Reset Layout" forState:UIControlStateNormal];
+    [self styleBrandButton:_resetButton filled:newer];
+    [self updateResetDot];
 }
 
 - (void)onEnableChanged {
@@ -972,7 +1126,37 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 - (void)onOpacityChanged {
     _layout.globalOpacity = _opacitySlider.value;
+    [self refreshSliderLabels];
     [self applyAppearance];
+}
+
+- (void)onOpacityReset {
+    _opacitySlider.value = _layout.globalOpacity = [SKTouchLayout defaultLayout].globalOpacity;
+    [self refreshSliderLabels];
+    [self applyAppearance];
+}
+
+- (void)onResolutionReset {
+    CGFloat before = _layout.renderScale;
+    _resolutionSlider.value = [SKTouchLayout defaultLayout].renderScale;
+    [self refreshGfxPanel];
+    // Setting the value from code sends no touch-up, so apply it here.
+    if (_resolutionSlider.value != before) [self onResolutionCommitted];
+}
+
+- (void)onAutoRotateChanged {
+    _selected.node.autoRotate = _autoRotateSwitch.on;
+}
+
+- (void)onScaleReset {
+    if (!_selected) return;
+    CGFloat scale = 1.0f;
+    for (SKControlNode *fresh in [SKTouchLayout defaultLayout].nodes) {
+        if ([fresh.nodeId isEqualToString:_selected.node.nodeId]) scale = fresh.scale;
+    }
+    _scaleSlider.value = _selected.node.scale = scale;
+    [self refreshScaleLabel];
+    [self setNeedsLayout];
 }
 
 - (void)onResolutionCommitted {
@@ -988,6 +1172,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)refreshGfxPanel {
     int percent = (int)lround(_sharpenSlider.value);
     _sharpenLabel.text = percent > 0 ? [NSString stringWithFormat:@"Sharpening: %d%%", percent] : @"Sharpening: off";
+    [self refreshSliderLabels];
     float scale = _resolutionSlider ? _resolutionSlider.value : _layout.renderScale;
     BOOL applies = SKGfxSharpHudApplies(scale);
     _hudSwitch.enabled = applies;
@@ -1048,6 +1233,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 - (void)onScaleChanged {
     _selected.node.scale = _scaleSlider.value;
+    [self refreshScaleLabel];
     [self setNeedsLayout];
 }
 
@@ -1056,6 +1242,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     if (!_resetArmed) {
         _resetArmed = YES;
         [_resetButton setTitle:@"Tap again to confirm" forState:UIControlStateNormal];
+        [self styleBrandButton:_resetButton filled:YES];
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kResetConfirmWindow * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
@@ -1072,7 +1259,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     SKTouchLayout *defaults = [SKTouchLayout defaultLayout];
     _layout.globalOpacity = defaults.globalOpacity;
     _layout.controlsEnabled = defaults.controlsEnabled;
-    // "Show Buttons" belongs to the session: a reset does not flip it.
+    // "Show Combat Buttons" belongs to the session: a reset does not flip it.
     _layout.defaultVersion = defaults.defaultVersion;
     _layout.renderScale = defaults.renderScale;
     for (SKControlNode *fresh in defaults.nodes) {
@@ -1082,6 +1269,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
             view.node.yPercent = fresh.yPercent;
             view.node.scale = fresh.scale;
             view.node.visible = fresh.visible;
+            view.node.holdFacing = fresh.holdFacing;
         }
     }
     [_layout save];
@@ -1108,11 +1296,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)applySharedLayout:(SKSharedLayout *)shared {
-    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; Show Buttons is left as it is
+    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; Show Combat Buttons is left as it is
     [_layout save];
 
     _actionBarSwitch.on = _layout.actionBarVisible;
     _opacitySlider.value = _layout.globalOpacity;
+    [self refreshSliderLabels];
     [self updateResetButton];
     [self selectControl:nil];
     [self applyAppearance];

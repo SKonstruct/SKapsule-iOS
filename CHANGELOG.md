@@ -8,6 +8,13 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Added
 
+- **Auto rotate player.** A switch in the left stick's dialog, on by default. Off, the stick no longer turns the
+  player towards where it moves them (it holds Strafe while you move). It is saved and travels with shared layouts.
+- **Graphics Settings** in the sidebar, below **Edit Controls**, opens the editor on its Settings page. **Avoid screen
+  edges**, **Show FPS counter**, **Show mouse cursor**, **Sharpening** and **Sharp HUD** are there and no longer repeated in the sidebar.
+- **Shader effects** (experimental, off by default; sidebar > **Shader effects**): ambient occlusion, bloom and colour grading on
+  the 3D scene, never on the HUD, from skgfx. They need OpenGL ES 3 (or the depth-texture extensions) and do nothing on a
+  device without them. Lighter than on desktop (8 occlusion samples, a quarter-size bloom); not yet measured on a phone.
 - **Languages.** The app has string files for Arabic, German, Spanish, Estonian, French, Italian, Japanese, Polish,
   Brazilian Portuguese, Russian and Simplified and Traditional Chinese; pick one in iOS Settings > SKapsule > Language
   (text not translated yet shows in English). The interface text now goes through `NSLocalizedString`.
@@ -18,33 +25,30 @@ version: the Release workflow publishes that section as the release notes.
 - **Sharpening.** A slider in the same panel sharpens the picture on its way to the screen, which is what
   you want when **Resolution** is below 100%: the game is drawn smaller and stretched, and sharpening
   brings the edges back. 0% (the default) leaves the picture as it was.
-- **Sharp HUD (experimental).** Below 100% resolution the HUD is drawn small and stretched too, so its text
+- **Sharp HUD.** Below 100% resolution the HUD is drawn small and stretched too, so its text
   is soft. With this on, the scene stays at your resolution and the HUD is drawn at the screen's full
   resolution, so its text is crisp. The HUD is then smaller, so raise the game's own UI scale. Off by default.
 - **Layouts: presets, export and import.** **Layouts…** in the Edit Controls panel keeps named presets of your
   control layout (plus the built-in default), and exports or imports one as a `.json` file through the Files
   picker. A layout exported here imports on SKapsule for Android, and the other way round. Only the arrangement
-  travels: where each control sits, its size and whether it shows, plus opacity and **Show Buttons**. Resolution
+  travels: where each control sits, its size and whether it shows, plus opacity and **Show Combat Buttons**. Resolution
   and **Show Controls** stay yours, and a file can never change what a control does. Importing saves a new
   preset and asks before applying it.
-- **Graphics settings in the sidebar.** **Show FPS counter**, **Sharpening** and **Sharp HUD** are now also in
-  the sidebar, so you can set them without starting the game. They are the same settings as the in-game panel.
 - **Mods apply by themselves.** There is no Apply Mods button: when the mods folder changes (a download, or a
   mod you added) or the game updates, SKapsule applies the mods when you open the launcher, and restores the game
   once if you remove every mod. **Remove Mods** is now **Reset Game Files**; the mods already in the folder stay
   unapplied after it until the folder changes.
-- **The game's own mouse cursor.** **Show mouse cursor** in the sidebar and in the editor's Settings tab shows
+- **The game's own mouse cursor.** **Show mouse cursor** in the editor's Settings tab shows
   Spiral Knights' real cursor, the one the game draws on desktop, where the game last saw the pointer. It follows a
   finger, a trackpad or an external mouse, and a mouse's own pointer is hidden while it shows, so there is only one.
   On by default.
-- **Avoid screen edges in the editor.** The Settings tab has the same switch as the sidebar, and it re-insets the
-  game at once.
+- **Avoid screen edges in the editor.** The Settings tab has the switch, and it re-insets the game at once.
 - **A calmer touch-controls editor.** A tab strip at the top switches between **Edit** and **Settings**. On Edit,
   the small dialog for the selected control only appears when something is selected, and it docks away from
   that control so it never covers what you are dragging. Settings shows the full panel with the controls
   visible but untouchable.
   The tab strip is Edit | Settings: the settings button closes the editor.
-- **A tidier sidebar.** The descriptions under **Send crash reports** and **Sharp HUD** are
+- **A tidier sidebar.** The description under **Send crash reports** is
   gone, and the settings sidebar runs to the bottom edge of the screen.
 - **Floating thumb sticks.** Each stick gets a square pad and appears where your thumb lands inside
   it, following the thumb but never leaving the pad, with a faint ghost where it waits. A touch outside the pad
@@ -61,11 +65,13 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Fixed
 
+- **Strafe stays on after changing a pet or gear in a level.** The game dropped it after a menu tap while the button
+  still showed it on. After a tap that reaches the game, a latched Strafe is now pressed again. Not yet tried in a level.
 - **The JIT Setup sheet no longer leaves a gap under its buttons** where the home indicator's safe area was reserved.
 - **Typing in the game's text boxes works as you type.** The text showed up but did nothing (a search or filter did not
   update, a form did not enable) until Enter or Backspace was pressed. The on-screen keyboard now sends each
   character the way a desktop keyboard does, key press then the character then key release.
-- **The settings, keyboard and eye buttons move freely.** Dragging one stepped along in jumps of 20 points instead
+- **The settings, Show Controls, combat-buttons and keyboard buttons move freely.** Dragging one stepped along in jumps of 20 points instead
   of following your finger; it now follows it exactly once you pass the tap threshold.
 - **The buttons along the bottom can be selected in the control editor.** Taps on buttons 2 to 6 were ignored, because
   the hidden Settings panel still claimed the middle of the screen. The standalone editor also asks the system to defer
@@ -77,6 +83,13 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Changed
 
+- **A button for Show Controls.** An eye beside the settings button turns **Show Controls** on and off, and stays on
+  screen when the controls are off, so they are one tap from coming back. The button for the combat buttons shows a
+  sword while they are shown and a shield while they are hidden. **Show Buttons** is now **Show Combat Buttons**.
+- **The settings panel is easier to use.** Each slider has the panel's full width on its own row, its title shows the
+  current value, and a reset icon at the end puts it back to the default (Opacity, Resolution, Sharpening, and a
+  control's Scale). The heading is gone, **Layouts…** and **Reset Layout** share a row in the SKonstruct colours, and
+  Sharp HUD is no longer marked experimental.
 - **Steam sign-in is by QR code, the Steam app, or your username and password.** The first Steam launch
   shows a QR code in portrait, before the game starts and the screen turns landscape: scan it with the Steam mobile app and approve, or tap **Open Steam app**.
   With no second device to show the code to, tap **Use username and password** instead and enter your Steam
@@ -88,16 +101,16 @@ version: the Release workflow publishes that section as the release notes.
   is two columns, the bottom row has one even spacing), the sticks float, and opacity starts at half of the slider
   (it was 40%, then full). Every button, ESC included, is a fifth smaller. **Reset Layout** and new installs get it;
   layouts you already saved keep their positions and opacity, and the smaller buttons apply to them too.
-- **Reset Layout tells you when the default changed.** It reads **Reset Layout ● New default** until you reset (or
+- **Reset Layout tells you when the default changed.** A dot flashes on **Reset Layout** until you reset (or
   load a preset or file), so you can try the new controls when you like.
-- **Show Buttons starts off every time.** Each start of the app begins with only ESC and the sticks showing; the eye
+- **Show Combat Buttons starts off every time.** Each start of the app begins with only ESC and the sticks showing; the eye
   button or the switch brings the buttons back for that session. The choice is no longer saved, and importing a layout
   does not change it.
 - **The Steam sign-in dialog uses the SKonstruct colours** (from the brand tokens), including the new
   username and password form.
-- **The settings, keyboard and eye buttons match the other buttons.** They use the same translucent fill and the same
+- **The settings, Show Controls, combat-buttons and keyboard buttons match the other buttons.** They use the same translucent fill and the same
   opacity, including the boost while you arrange controls. Their default spot moved to the top, level with ESC.
-- **The control editor's dialog is always at the top right**, below the Done button in the standalone editor.
+- **The control editor's dialog opens in the middle of the screen**, or as near to it as it can be while clearing the selected control.
 - **Open Folder goes straight to the Files app**, on the game folder, instead of a folder picker.
 - **The default memory limit for the game is now 1024 MB** (it was 768 MB). It applies if you never changed
   the setting, and it is only a ceiling: the game still starts small and takes what it needs.

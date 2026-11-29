@@ -48,6 +48,11 @@ static BOOL SKIntegerNumber(id v, NSInteger *out) {
 static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), hi); }
 
 @implementation SKSharedNode
+- (instancetype)init {
+    self = [super init];
+    if (self) _autoRotate = YES;
+    return self;
+}
 @end
 
 @implementation SKSharedLayout
@@ -124,6 +129,7 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
         node.yPercent = SKClamp(y, 0, 1);
         node.scale = SKClamp(scale, SKMinNodeScale, SKMaxNodeScale);
         node.visible = [entry[@"visible"] boolValue];
+        node.autoRotate = SKIsBool(entry[@"autoRotate"]) ? [entry[@"autoRotate"] boolValue] : YES;
         [nodes addObject:node];
     }
     double opacity = 0;
@@ -148,6 +154,7 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
             @"yPercent" : @(n.yPercent),
             @"scale" : @(n.scale),
             @"visible" : @(n.visible),
+            @"autoRotate" : @(n.autoRotate),
         } mutableCopy];
         [out addObject:entry];
     }
