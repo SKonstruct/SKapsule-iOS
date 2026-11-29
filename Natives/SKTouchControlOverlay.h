@@ -16,7 +16,7 @@
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeAvoidEdges:(BOOL)avoid;
 /// The mouse cursor was switched on or off (read it back from SKGfxSettings.h).
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeCursorVisible:(BOOL)visible;
-/// Appearance changed (opacity, Show Controls, Show Combat Buttons). The host uses it to keep the
+/// Appearance changed (opacity, Show Controls). The host uses it to keep the
 /// chrome buttons in step; without it they only catch up on the next layout pass.
 - (void)touchOverlayDidChangeAppearance:(SKTouchControlOverlay *)overlay;
 @end
@@ -40,10 +40,9 @@
 /// `controlsEnabled` and the render scale, then saves and refreshes the panel.
 - (void)applySharedLayout:(SKSharedLayout *)shared;
 
-/// "Show Combat Buttons" state and a toggle for it, so the chrome sword/shield button and the editor
-/// switch drive the same setting.
-@property (nonatomic, assign, readonly) BOOL buttonsVisible;
-- (BOOL)toggleButtonsVisible;
+/// The game reported where the player is (SKNativeBridge.combatState): 0 not in a level, 1 in a level, -1 unknown. The
+/// combat buttons show in a level and when it is unknown; outside a level only ESC and the sticks do.
+- (void)applyCombatState:(int)state;
 
 /// Same for "Show Controls": the chrome eye button and the editor switch drive one setting.
 @property (nonatomic, assign, readonly) BOOL controlsEnabled;

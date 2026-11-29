@@ -337,6 +337,11 @@ JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeLaunc
     }
 }
 
+JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeCombatState(JNIEnv *env, jclass clazz,
+                                                                                       jint state) {
+    [SKNativeBridge onCombatState:state];
+}
+
 JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeSteamKeepAlive(JNIEnv *env, jclass clazz,
                                                                                           jboolean active) {
     // iOS doesn't strictly need a keep-alive foreground service like Android, but we stub it here
@@ -468,6 +473,7 @@ static void register_sk_natives(void) {
         JNINativeMethod methods[] = {
             {"nativeLaunchStatus", "(Ljava/lang/String;)V",
              (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeLaunchStatus},
+            {"nativeCombatState", "(I)V", (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeCombatState},
             {"nativeSteamKeepAlive", "(Z)V",
              (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeSteamKeepAlive},
             {"nativeShowSignIn", "(Ljava/lang/String;Ljava/lang/String;)V",

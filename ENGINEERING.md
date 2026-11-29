@@ -444,7 +444,7 @@ usually belongs in the other.
   JSON-persisted in `NSUserDefaults`. All 16 Android default nodes including `btn_esc`
   (GLFW 256). `scale`/`renderScale` clamp on load so an older schema can't decode to 0.
 - `Natives/SKTouchControlOverlay.{h,m}`: edit mode, per-node visible/scale, opacity and
-  resolution sliders (each full width, title with its value, reset icon to the default), **Show Controls** / **Show Combat Buttons**, double-tap-confirm Reset in a row with Layouts in the brand colours.
+  resolution sliders (each full width, title with its value, reset icon to the default), **Show Controls**, double-tap-confirm Reset in a row with Layouts in the brand colours.
   Every appearance change re-asserts `sk_gamepad_set_virtual_active(controlsEnabled)`, or a
   latched `Strafe` toggle has no reset path. Right stick presses axis 5 and holds the last
   aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe (R3) has one owner,
@@ -457,7 +457,7 @@ usually belongs in the other.
   app must import on the other, so the two must accept and refuse the same files. The file is
   `{format:"skapsule-controls", version:1 (an integer), name, globalOpacity, actionBarVisible, nodes:[{id,
   xPercent, yPercent, scale, visible}]}` (an older file's `floating` is ignored; `actionBarVisible` is still required and
-  written for older apps, but never applied: Show Combat Buttons is per session). Only the arrangement is shared (not `renderScale` or
+  written for older apps, but never applied: `actionBarVisible` follows the game). Only the arrangement is shared (not `renderScale` or
   `controlsEnabled`), and a file is untrusted: size capped at 64 KB, at most 64 nodes, finite numbers clamped
   to the editor's own ranges, a repeated known id refused, unknown ids ignored, and any structural error
   refuses the whole file. `-[SKTouchLayout applySharedLayout:]` lays the values over the app's own nodes by id,
@@ -474,8 +474,8 @@ usually belongs in the other.
   zone, the base follows a thumb dragged past 0.6 of the stick radius (still inside the zone), and release puts it
   back at the middle. The zone is drawn always (rounded square, hairline edge); the stick only under a held thumb,
   a faint ghost otherwise. The editor drags a zone like any control. Android does the same (`TouchJoystickView`). Touch defaults: opacity 0.6 (half the slider,
-  `SKDefaultOpacity`), Show Combat Buttons off at every start (`actionBarVisible` is not saved), every button (ESC too) at 0.8 of its base size, positions on a grid in
-  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (2) marks the default: a layout saved with an older `defaultVersion` gets a flashing dot on Reset Layout until it is reset or a preset/file is applied; bump it when the default changes in a way worth trying. The chrome row (gear, Show Controls eye, combat sword/shield, keyboard) defaults to fixed
+  `SKDefaultOpacity`), `actionBarVisible` (combat buttons) not saved: it follows the game, every button (ESC too) at 0.8 of its base size, positions on a grid in
+  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (2) marks the default: a layout saved with an older `defaultVersion` gets a flashing dot on Reset Layout until it is reset or a preset/file is applied; bump it when the default changes in a way worth trying. The chrome row (gear, Show Controls eye, keyboard) defaults to fixed
   centres on y 0.05 (`kChrome*` in `GameViewController.m`, same as Android's `CHROME_*`; bump the layout version when
   they change), uses the touch buttons' fill and `-[SKTouchControlOverlay effectiveOpacity]`, and drags freely: the
   tap slop applies only until the finger first crosses it (`chromeDragActive`). The FPS pill sits at the top centre.
@@ -500,6 +500,17 @@ usually belongs in the other.
   persisted in `game_chrome_prefs`; the sword is drawn (`SKSwordImage`), SF Symbols has none); the overlay is sized to `surfaceView`, not `self.view`.
 
 ---
+
+- **Combat buttons follow the game** (`PlaceHook`, `PlaceInstrumenter`, `SkClassLoader` in `external/bootstrap`, shared by
+  both apps). The game's classes are obfuscated, but the place configs it streams keep their names. `SkClassLoader` rewrites
+  `com.threerings.projectx.data.ProjectXSceneConfig` (the one base of every place config; Narya builds each through
+  `Constructor.newInstance`) so every constructor calls `PlaceHook.placed(this)`; a `LevelSceneConfig` (also Training, Arena) or
+  anything under `...projectx.dungeon.` is a level, any other config is not. `PlaceHook` runs in SK's own loader, which cannot see
+  the bootstrap's, so it leaves `idle`/`combat`/`unavailable` in the system property `sk.place.state` and `SkBootstrap` polls it
+  (250 ms) into `nativeCombatState` (0 out, 1 in, -1 unavailable). The app shows the combat buttons for everything but 0, so a
+  failed hook (class renamed, rewrite error) means "always on with Show Controls", never "never". Rewriting needs JDK 25's
+  `java.lang.classfile`. Verified on the emulator: character select and Haven hide them, an Arcade level shows them, Return to
+  Haven hides them again. If a game update breaks it, `[SkBootstrap] place hook:` lines in the log say why.
 
 ## History (condensed)
 

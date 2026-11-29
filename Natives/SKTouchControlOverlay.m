@@ -1,5 +1,6 @@
 #import "SKTouchControlOverlay.h"
 #import "SKDockPlacement.h"
+#import "NativeBridge.h"
 
 extern void sk_input_push_key(int key, int action, int modifiers);
 extern void sk_gamepad_set_virtual_active(BOOL active);
@@ -518,7 +519,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     UIView *_panel;
     UISwitch *_enableSwitch;
-    UISwitch *_actionBarSwitch;
     UISlider *_opacitySlider;
     UILabel *_opacityLabel;
     UISlider *_resolutionSlider;
@@ -555,6 +555,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     self = [super initWithFrame:frame];
     if (!self) return nil;
     _layout = [SKTouchLayout loadLayout];
+    _layout.actionBarVisible = [SKNativeBridge combatState] != 0;
     _controls = [NSMutableArray array];
     self.opaque = NO;
 
@@ -610,7 +611,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     // Centred, but clear of the game's chrome row (its right edge is the keyboard button's: kChromeKeyboardX plus half
     // a 44 pt button, then a gap).
     CGFloat tabsWidth = MIN(210.0f, width - 180.0f);
-    CGFloat tabsLeft = MAX((width - tabsWidth) * 0.5f, width * 0.4068f + 22.0f + 12.0f);
+    CGFloat tabsLeft = MAX((width - tabsWidth) * 0.5f, width * 0.3563f + 22.0f + 12.0f);
     _tabs.frame = CGRectMake(MIN(tabsLeft, width - tabsWidth - 150.0f), 10, tabsWidth, 32);
     CGFloat top = CGRectGetMaxY(_tabs.frame) + 10;
 
@@ -645,17 +646,19 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 /**
- * "Show Combat Buttons" off hides every button except ESC. The joysticks are not buttons so they
- * stay, and ESC stays because without a hardware keyboard it is the only way out of a menu.
+ * Outside a level every button except ESC is hidden; only the joysticks and ESC stay. ESC stays because without a
+ * hardware keyboard it is the only way out of a menu. The editor shows every button, or they could not be arranged.
  */
 - (BOOL)isHiddenByShowButtons:(SKControlNode *)node {
-    return !_layout.actionBarVisible && node.type == SKControlTypeButton &&
+    return !_layout.actionBarVisible && !self.editing && node.type == SKControlTypeButton &&
            ![node.nodeId isEqualToString:@"btn_esc"];
 }
 
-/// Current state, for the chrome sword/shield button's icon.
-- (BOOL)buttonsVisible {
-    return _layout.actionBarVisible;
+- (void)applyCombatState:(int)state {
+    BOOL show = state != 0;
+    if (_layout.actionBarVisible == show) return;
+    _layout.actionBarVisible = show;
+    [self applyAppearance];
 }
 
 - (BOOL)controlsEnabled {
@@ -675,15 +678,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return _layout.controlsEnabled;
 }
 
-/// Flips "Show Combat Buttons" from outside the editor (the chrome sword/shield button).
-- (BOOL)toggleButtonsVisible {
-    _layout.actionBarVisible = !_layout.actionBarVisible;
-    _actionBarSwitch.on = _layout.actionBarVisible;
-    [self applyAppearance];
-    [_layout save];
-    return _layout.actionBarVisible;
-}
-
 - (void)applyAppearance {
     // Only the Edit page shows the arranging look; the Settings page shows the controls as they play, untouchable.
     BOOL editLook = self.editing && _page == 0;
@@ -695,8 +689,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
             view.alpha = shown ? MAX(_layout.globalOpacity, kEditMinOpacity) : kEditHiddenOpacity;
             view.outline.hidden = NO;
         } else {
-            view.hidden =
-              !(_layout.controlsEnabled && node.visible && ![self isHiddenByShowButtons:node]);
+            // Show Controls off leaves ESC up: it is the way out of a menu, and the eye button is no reason to lose it.
+            BOOL up = _layout.controlsEnabled || [node.nodeId isEqualToString:@"btn_esc"];
+            view.hidden = !(up && node.visible && ![self isHiddenByShowButtons:node]);
             view.alpha = _layout.globalOpacity;
             view.outline.hidden = YES;
         }
@@ -893,11 +888,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _enableSwitch.on = _layout.controlsEnabled;
     [_enableSwitch addTarget:self action:@selector(onEnableChanged) forControlEvents:UIControlEventValueChanged];
 
-    _actionBarSwitch = [UISwitch new];
-    _actionBarSwitch.onTintColor = SKThemeColor();
-    _actionBarSwitch.on = _layout.actionBarVisible;
-    [_actionBarSwitch addTarget:self action:@selector(onActionBarChanged) forControlEvents:UIControlEventValueChanged];
-
     _opacitySlider = [UISlider new];
     _opacitySlider.minimumTrackTintColor = SKThemeColor();
     _opacitySlider.minimumValue = SKMinOpacity;
@@ -1032,7 +1022,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self rowWithLabel:@"Show Controls" control:_enableSwitch],
-        [self rowWithLabel:@"Show Combat Buttons" control:_actionBarSwitch],
         [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
         [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
@@ -1116,11 +1105,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 - (void)onEnableChanged {
     _layout.controlsEnabled = _enableSwitch.on;
-    [self applyAppearance];
-}
-
-- (void)onActionBarChanged {
-    _layout.actionBarVisible = _actionBarSwitch.on;
     [self applyAppearance];
 }
 
@@ -1283,7 +1267,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     SKTouchLayout *defaults = [SKTouchLayout defaultLayout];
     _layout.globalOpacity = defaults.globalOpacity;
     _layout.controlsEnabled = defaults.controlsEnabled;
-    // "Show Combat Buttons" belongs to the session: a reset does not flip it.
+    // Whether the combat buttons show follows the game, not the layout: a reset does not flip it.
     _layout.defaultVersion = defaults.defaultVersion;
     _layout.renderScale = defaults.renderScale;
     for (SKControlNode *fresh in defaults.nodes) {
@@ -1300,7 +1284,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self updateResetButton];
 
     _enableSwitch.on = _layout.controlsEnabled;
-    _actionBarSwitch.on = _layout.actionBarVisible;
     _opacitySlider.value = _layout.globalOpacity;
     _resolutionSlider.value = _layout.renderScale;
     [self refreshGfxPanel];
@@ -1320,10 +1303,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)applySharedLayout:(SKSharedLayout *)shared {
-    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; Show Combat Buttons is left as it is
+    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; the combat buttons keep following the game
     [_layout save];
 
-    _actionBarSwitch.on = _layout.actionBarVisible;
     _opacitySlider.value = _layout.globalOpacity;
     [self refreshSliderLabels];
     [self updateResetButton];

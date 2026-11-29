@@ -50,6 +50,27 @@ static NSString *_pendingGuardCode;
     }
 }
 
+NSNotificationName const SKCombatStateDidChangeNotification = @"SKCombatStateDidChange";
+static int _combatState = -1;
+
++ (void)onCombatState:(int)state {
+    int known = (state == 0 || state == 1) ? state : -1;
+    @synchronized(self) {
+        _combatState = known;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [NSNotificationCenter.defaultCenter postNotificationName:SKCombatStateDidChangeNotification
+                                                        object:nil
+                                                      userInfo:@{@"state" : @(known)}];
+    });
+}
+
++ (int)combatState {
+    @synchronized(self) {
+        return _combatState;
+    }
+}
+
 + (void)onLaunchStatus:(NSString *)message {
     NSLog(@"[NativeBridge] launchStatus: %@", message);
     SKBootStatusBlock handler;

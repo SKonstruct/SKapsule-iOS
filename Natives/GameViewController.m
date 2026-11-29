@@ -331,7 +331,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, assign) BOOL jitWaitCancelled;
 @property (nonatomic, strong) NSTimer *heapWatchdog;
 @property (nonatomic, strong) NSTimer *bootWatchdog;
-@property (nonatomic, strong) UIButton *buttonsToggle;
 @property (nonatomic, strong) UIButton *controlsToggle;
 @property (nonatomic, assign) int primaryTouchButton;
 /// Mouse buttons last reported down (bit 0 left, 1 right, 2 middle); a finger leaves this 0.
@@ -402,12 +401,15 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                                   action:@selector(onToggleEditLayout)];
     self.keyboardButton = [self chromeButtonWithSymbol:@"keyboard"
                                                 action:@selector(onToggleKeyboard)];
-    // Shortcuts for the editor's "Show Controls" and "Show Combat Buttons" switches, for hiding the controls to
-    // see the screen without opening the editor first.
+    // A shortcut for the editor's "Show Controls" switch, for hiding the controls to see the screen without opening
+    // the editor first.
     self.controlsToggle = [self chromeButtonWithSymbol:@"eye" action:@selector(onToggleControls)];
-    self.buttonsToggle = [self chromeButtonWithSymbol:@"sword" action:@selector(onToggleButtons)];
     [self refreshControlsToggleIcon];
-    [self refreshButtonsToggleIcon];
+    // The combat buttons follow the game (a level or not); the bootstrap reports it from the game's JVM thread.
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(combatStateDidChange:)
+                                               name:SKCombatStateDidChangeNotification
+                                             object:nil];
     [self migrateChromeLayoutOnce];
     [self setupFpsPill];
 
@@ -1484,35 +1486,15 @@ static BOOL skJITReady(void) {
 static NSString *const kChromePrefsKey = @"game_chrome_prefs";
 static const CGFloat kChromeDragSlop = 20.0f;
 
-/// All four chrome buttons are the same square, so they read as one row of controls.
+/// All the chrome buttons are the same square, so they read as one row of controls.
 static const CGFloat kChromeButtonSize = 44.0f;
 
-/// Default centres (fractions of the surface) of the chrome row, on ESC's line: ESC, gear, Show Controls, combat
-/// buttons, keyboard. Android holds the same numbers (GameActivity.kt).
+/// Default centres (fractions of the surface) of the chrome row, on ESC's line: ESC, gear, Show Controls, keyboard.
+/// Android holds the same numbers (GameActivity.kt).
 static const CGFloat kChromeY = 0.05f;
 static const CGFloat kChromeGearX = 0.2553f;
 static const CGFloat kChromeControlsX = 0.3058f;
-static const CGFloat kChromeCombatX = 0.3563f;
-static const CGFloat kChromeKeyboardX = 0.4068f;
-
-/// The combat toggle's sword. SF Symbols has a shield but no sword, so it is drawn on the same 24x24 grid, from the
-/// same shapes, as Android's ic_sword.
-static UIImage *SKSwordImage(void) {
-    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(24, 24)];
-    UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
-        [UIColor.blackColor setFill];
-        const CGPoint blade[] = {{12, 1}, {15, 4.5}, {15, 14}, {9, 14}, {9, 4.5}};
-        UIBezierPath *path = [UIBezierPath bezierPath];
-        [path moveToPoint:blade[0]];
-        for (int i = 1; i < 5; i++) [path addLineToPoint:blade[i]];
-        [path closePath];
-        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(5.5, 14.5, 13, 2.5)]];
-        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(10.8, 17, 2.4, 3.5)]];
-        [path appendPath:[UIBezierPath bezierPathWithRect:CGRectMake(9.5, 20.5, 5, 2.5)]];
-        [path fill];
-    }];
-    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-}
+static const CGFloat kChromeKeyboardX = 0.3563f;
 
 - (UIButton *)chromeButtonWithSymbol:(NSString *)symbolName action:(SEL)action {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -1536,8 +1518,7 @@ static UIImage *SKSwordImage(void) {
 }
 
 - (void)setChromeSymbol:(NSString *)symbolName onButton:(UIButton *)button {
-    UIImage *image = [symbolName isEqualToString:@"sword"] ? SKSwordImage() : [UIImage systemImageNamed:symbolName];
-    [button setImage:image forState:UIControlStateNormal];
+    [button setImage:[UIImage systemImageNamed:symbolName] forState:UIControlStateNormal];
 }
 
 - (void)chromePositionForKey:(NSString *)key defaultX:(CGFloat)dx defaultY:(CGFloat)dy into:(CGPoint *)out {
@@ -1557,7 +1538,7 @@ static UIImage *SKSwordImage(void) {
  */
 - (void)migrateChromeLayoutOnce {
     static NSString *const kLayoutVersionKey = @"game_chrome_layout_version";
-    static const NSInteger kLayoutVersion = 5;
+    static const NSInteger kLayoutVersion = 6;
 
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if ([defaults integerForKey:kLayoutVersionKey] >= kLayoutVersion) return;
@@ -1574,7 +1555,7 @@ static UIImage *SKSwordImage(void) {
     CGFloat alpha = MAX(self.touchControls.effectiveOpacity, 0.2);
     CGPoint fraction;
 
-    // Default row: ESC, gear, Show Controls, combat buttons, keyboard on one line, at fixed centres.
+    // Default row: ESC, gear, Show Controls, keyboard on one line, at fixed centres.
     CGFloat defaultY = kChromeY;
 
     [self chromePositionForKey:@"gear" defaultX:kChromeGearX defaultY:defaultY into:&fraction];
@@ -1592,23 +1573,15 @@ static UIImage *SKSwordImage(void) {
                                              CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
     self.keyboardButton.alpha = alpha;
 
-    [self chromePositionForKey:@"combat" defaultX:kChromeCombatX defaultY:defaultY into:&fraction];
-    self.buttonsToggle.center = CGPointMake(CGRectGetMinX(bounds) + bounds.size.width * fraction.x,
-                                            CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
-    self.buttonsToggle.alpha = alpha;
-
-    // "Show Controls" hides the keyboard and combat-buttons toggles too -- both only act on the touch
-    // controls. The gear and the Show Controls button stay: they are the way back to turning the controls on.
-    // Editing keeps them on screen regardless, or they could not be repositioned.
-    BOOL controlsOn = self.touchControls.layout.controlsEnabled || self.touchControls.isEditing;
-    self.keyboardButton.hidden = !controlsOn;
-    self.buttonsToggle.hidden = !controlsOn;
 }
 
 - (void)touchOverlayDidChangeAppearance:(SKTouchControlOverlay *)overlay {
     [self layoutChromeButtons];
     [self refreshControlsToggleIcon];
-    [self refreshButtonsToggleIcon];
+}
+
+- (void)combatStateDidChange:(NSNotification *)note {
+    [self.touchControls applyCombatState:[note.userInfo[@"state"] intValue]];
 }
 
 - (void)onToggleControls {
@@ -1620,16 +1593,6 @@ static UIImage *SKSwordImage(void) {
 - (void)refreshControlsToggleIcon {
     [self setChromeSymbol:self.touchControls.controlsEnabled ? @"eye" : @"eye.slash"
                  onButton:self.controlsToggle];
-}
-
-- (void)onToggleButtons {
-    [self.touchControls toggleButtonsVisible];
-    [self refreshButtonsToggleIcon];
-}
-
-- (void)refreshButtonsToggleIcon {
-    [self setChromeSymbol:self.touchControls.buttonsVisible ? @"sword" : @"shield.fill"
-                 onButton:self.buttonsToggle];
 }
 
 - (void)handleChromeDrag:(UIPanGestureRecognizer *)pan {
@@ -1661,8 +1624,6 @@ static UIImage *SKSwordImage(void) {
     NSString *key = @"kb";
     if (button == self.editLayoutButton) {
         key = @"gear";
-    } else if (button == self.buttonsToggle) {
-        key = @"combat";
     } else if (button == self.controlsToggle) {
         key = @"controls";
     }
@@ -1678,9 +1639,8 @@ static UIImage *SKSwordImage(void) {
     [self.touchControls toggleEditMode];
     [self setChromeSymbol:self.touchControls.isEditing ? @"checkmark" : @"gearshape"
                  onButton:self.editLayoutButton];
-    // The editor switches may have moved "Show Controls" and "Show Combat Buttons" while it was open.
+    // The editor switch may have moved "Show Controls" while it was open.
     [self refreshControlsToggleIcon];
-    [self refreshButtonsToggleIcon];
     [self layoutChromeButtons];
 }
 

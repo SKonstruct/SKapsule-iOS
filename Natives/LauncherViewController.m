@@ -97,9 +97,10 @@ static const float kPlayerEstimateMult = 1.4f;
     [btnOptions addTarget:self action:@selector(toggleSidebar) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:btnOptions];
 
-    // 1a. Credit: "Built with <heart> by SirDank", quiet, top-leading and level with the gear. Only the name is a link
-    // (a text view hands the tap on it to the delegate); the heart is drawn in the brand colour.
-    NSString *creditText = @"Built with \u2665\uFE0E by SirDank";
+    // 1a. Credit: "Built with <heart> by SirDank" over "Got a PC? Try SKradle!", quiet, top-leading and level with the
+    // gear. Only the two names are links (a text view hands the tap on them to the delegate); the heart is drawn in
+    // the brand colour.
+    NSString *creditText = @"Built with \u2665\uFE0E by SirDank\nGot a PC? Try SKradle!";
     NSMutableAttributedString *credit = [[NSMutableAttributedString alloc]
         initWithString:creditText
             attributes:@{
@@ -111,6 +112,10 @@ static const float kPlayerEstimateMult = 1.4f;
     NSRange nameRange = [creditText rangeOfString:@"SirDank"];
     if (nameRange.location != NSNotFound) {
         [credit addAttribute:NSLinkAttributeName value:@"https://dankware.alwaysdata.net/" range:nameRange];
+    }
+    NSRange radleRange = [creditText rangeOfString:@"SKradle"];
+    if (radleRange.location != NSNotFound) {
+        [credit addAttribute:NSLinkAttributeName value:@"https://github.com/SKonstruct/SKradle" range:radleRange];
     }
     self.creditView = [[UITextView alloc] init];
     self.creditView.attributedText = credit;

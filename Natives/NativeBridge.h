@@ -18,6 +18,8 @@ typedef void (^SKHideSignInBlock)(void);
 // the masked address for guard-email; retry is YES when the previous Steam Guard code was refused.
 typedef void (^SKShowSignInFormBlock)(NSString *kind, NSString *_Nullable detail, BOOL retry);
 
+extern NSNotificationName const SKCombatStateDidChangeNotification;
+
 @interface SKNativeBridge : NSObject
 
 // Register callbacks from GameViewController
@@ -33,6 +35,11 @@ typedef void (^SKShowSignInFormBlock)(NSString *kind, NSString *_Nullable detail
 + (void)onShowSignIn:(NSString *)challengeUrl modules:(NSString *)qrModules;
 + (void)onHideSignIn;
 + (BOOL)signInCancelled;
+
+// Called from JVM thread: where the player is. 0 = not in a level, 1 = in a level, -1 = unknown (the hook could not
+// be installed, or nothing has been reported yet). Posts SKCombatStateDidChangeNotification on the main queue.
++ (void)onCombatState:(int)state;
++ (int)combatState;
 
 // Called from UI thread when the user cancels the sign-in
 + (void)cancelSignIn;
