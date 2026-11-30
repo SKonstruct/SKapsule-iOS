@@ -346,7 +346,7 @@ Expect ~2-3x slower. Diagnostic only.
 ### Java preferences
 
 Seeded on first launch by `init_seedGamePrefs` (`Natives/main.m`), matching Android's
-`PrefsInstaller`: `anonymous_logon=false`, `compatibility_mode=true`,
+`PrefsInstaller`: `anonymous_logon=false`, `auto_target=false`, `compatibility_mode=true`,
 `cull_transients_prod=true`, `render_quality=LOW`. Written only when absent.
 
 The file lands at `home/.userPrefs/.java/.userPrefs/projectx/prefs.xml` (the JDK's
@@ -448,8 +448,11 @@ usually belongs in the other.
   Every appearance change re-asserts `sk_gamepad_set_virtual_active(controlsEnabled)`, or a
   latched `Strafe` toggle has no reset path. Right stick presses axis 5 and holds the last
   aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe (R3) has one owner,
-  `sStrafeLatched || sStrafeFacingLocked` (the Strafe button's latch, and a lock held whenever the controls are on and the left stick's `holdFacing` is set, the
-  inverted "Auto rotate player": inverted so a layout saved before it keeps it on; Android's `StrafeInput`). `SKStrafeReassert()` re-presses a latched Strafe
+  `SKStrafeHolding()`: held, the game keeps the player facing where they are (measured on Android: with it latched the right
+  stick no longer turns the player), so it is held only for the Strafe button's latch and for the left stick moving the player
+  alone, either with "Auto rotate player" off (the left stick's `holdFacing`, inverted so a layout saved before it keeps it
+  on) or after a screen tap has had `kTapSettle` to turn the player; never while the right stick or an unsettled tap aims.
+  Mirrors Android's `StrafeInput`/`strafeHeld` (unit-tested there). `SKStrafeReassert()` re-presses a latched Strafe
   after a cursor tap that reaches the game: the game drops it after menu taps (pet or gear changes) while the state we
   report never changed. Unverified in a level.
 - `Natives/SKLayoutShare.{h,m}` (Foundation only): the layout **export/import format** and the preset
@@ -475,7 +478,7 @@ usually belongs in the other.
   back at the middle. The zone is drawn always (rounded square, hairline edge); the stick only under a held thumb,
   a faint ghost otherwise. The editor drags a zone like any control. Android does the same (`TouchJoystickView`). Touch defaults: opacity 0.6 (half the slider,
   `SKDefaultOpacity`), `actionBarVisible` (combat buttons) not saved: it follows the game, every button (ESC too) at 0.8 of its base size, positions on a grid in
-  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (2) marks the default: a layout saved with an older `defaultVersion` gets a flashing dot on Reset Layout until it is reset or a preset/file is applied; bump it when the default changes in a way worth trying. The chrome row (gear, Show Controls eye, keyboard) defaults to fixed
+  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (3) marks the default: `loadLayout` replaces a layout saved with an older `defaultVersion` by the current default once (keeping opacity, Show Controls, render scale and Auto rotate) and saves it; bump it only when the default changes in a way every player should get. Android: `TouchControlManager.resetToCurrentDefault`. The chrome row (gear, Show Controls eye, keyboard) defaults to fixed
   centres on y 0.05 (`kChrome*` in `GameViewController.m`, same as Android's `CHROME_*`; bump the layout version when
   they change), uses the touch buttons' fill and `-[SKTouchControlOverlay effectiveOpacity]`, and drags freely: the
   tap slop applies only until the finger first crosses it (`chromeDragActive`). The FPS pill sits at the top centre.

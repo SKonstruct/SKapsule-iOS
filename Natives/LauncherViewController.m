@@ -298,7 +298,7 @@ static const float kPlayerEstimateMult = 1.4f;
     self.newsPages.translatesAutoresizingMaskIntoConstraints = NO;
     [self.newsScroll addSubview:self.newsPages];
 
-    self.newsChipColor = [themeColor colorWithAlphaComponent:0.8];
+    self.newsChipColor = themeColor;
 
     // Display only: a tap on the card opens the event, and a swipe moves between them.
     self.newsDots = [[UIPageControl alloc] init];
@@ -542,7 +542,7 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.btnLaunch.widthAnchor constraintEqualToConstant:240],
         [self.btnLaunch.heightAnchor constraintEqualToConstant:52],
         [self.updateButton.heightAnchor constraintEqualToConstant:26],
-        [self.newsCard.heightAnchor constraintEqualToConstant:112],
+        [self.newsCard.heightAnchor constraintEqualToConstant:129],
 
         [self.newsScroll.topAnchor constraintEqualToAnchor:self.newsCard.topAnchor],
         [self.newsScroll.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
@@ -1100,19 +1100,23 @@ static const float kPlayerEstimateMult = 1.4f;
     // chip's gap above the title.
     NSString *status = SKNewsStatusLabel(item.startsAt, item.endsAt);
     BOOL endingSoon = item.isEndingSoon;
-    UILabel *chip = [[UILabel alloc] init];
-    chip.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
-    chip.textAlignment = NSTextAlignmentCenter;
+    UIView *chip = [[UIView alloc] init];
     chip.layer.cornerRadius = 4;
     chip.clipsToBounds = YES;
     chip.hidden = (status == nil);
-    chip.text = status ? [NSString stringWithFormat:@"  %@  ", status] : @"";
-    // KnightLauncher's CustomColors.WARNING, with dark text as on its badge.
-    chip.backgroundColor =
-      endingSoon ? [UIColor colorWithRed:251 / 255.0 green:198 / 255.0 blue:91 / 255.0 alpha:1.0] : self.newsChipColor;
-    chip.textColor = endingSoon ? [UIColor colorWithWhite:0.125 alpha:1.0] : UIColor.whiteColor;
+    // The brand's warning amber with its ground (black) text when the event is running out, brand pink with white text
+    // otherwise (SKonstruct/brand tokens/colors.json).
+    chip.backgroundColor = endingSoon ? [UIColor colorWithRed:242 / 255.0 green:191 / 255.0 blue:58 / 255.0 alpha:1.0]
+                                      : self.newsChipColor;
     chip.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:chip];
+
+    UILabel *chipLabel = [[UILabel alloc] init];
+    chipLabel.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
+    chipLabel.text = status ?: @"";
+    chipLabel.textColor = endingSoon ? UIColor.blackColor : UIColor.whiteColor;
+    chipLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [chip addSubview:chipLabel];
 
     UILabel *title = [[UILabel alloc] init];
     title.font = [UIFont boldSystemFontOfSize:16];
@@ -1140,8 +1144,10 @@ static const float kPlayerEstimateMult = 1.4f;
         [scrim.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
         [chip.topAnchor constraintEqualToAnchor:page.topAnchor constant:12],
         [chip.leadingAnchor constraintEqualToAnchor:page.leadingAnchor constant:12],
-        [chip.heightAnchor constraintEqualToConstant:status ? 18 : 0],
-        [chip.widthAnchor constraintGreaterThanOrEqualToConstant:64],
+        [chip.heightAnchor constraintEqualToConstant:status ? 20 : 0],
+        [chipLabel.leadingAnchor constraintEqualToAnchor:chip.leadingAnchor constant:10],
+        [chipLabel.trailingAnchor constraintEqualToAnchor:chip.trailingAnchor constant:-10],
+        [chipLabel.centerYAnchor constraintEqualToAnchor:chip.centerYAnchor],
         [title.topAnchor constraintEqualToAnchor:chip.bottomAnchor constant:6],
         [title.leadingAnchor constraintEqualToAnchor:page.leadingAnchor constant:12],
         [title.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],

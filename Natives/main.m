@@ -224,6 +224,7 @@ static void init_seedGamePrefs(const char *home) {
                          @"<!DOCTYPE map SYSTEM \"http://java.sun.com/dtd/preferences.dtd\">\n"
                          @"<map MAP_XML_VERSION=\"1.0\">\n"
                          @"  <entry key=\"anonymous_logon\" value=\"false\"/>\n"
+                         @"  <entry key=\"auto_target\" value=\"false\"/>\n"
                          @"  <entry key=\"compatibility_mode\" value=\"true\"/>\n"
                          @"  <entry key=\"cull_transients_prod\" value=\"true\"/>\n"
                          @"  <entry key=\"interface_gain\" value=\"1.0\"/>\n"

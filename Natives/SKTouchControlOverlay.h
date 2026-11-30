@@ -54,3 +54,6 @@
 
 /// Gives the game a fresh Strafe press if the Strafe button is latched (see the overlay's comment).
 void SKStrafeReassert(void);
+
+/// A finger is on (YES) or has left (NO) the game screen: Strafe is held for its duration plus a moment.
+void SKStrafeSetTapping(BOOL on);

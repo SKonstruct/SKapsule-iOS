@@ -8,6 +8,13 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Added
 
+- **A new default layout.** Bash sits beside the up arrow with Dodge a gap further on, the attacks 1-3 and Strafe
+  stand in a column right of the left stick, and both sticks are the same, slightly larger size, so the right stick's
+  pad meets the buttons above it. A layout made from an older default (every layout of the last release) is reset to it once, keeping your
+  opacity (unless it was still the old default), **Show Controls**, resolution and **Auto rotate player**; a layout you shared or imported is not touched again.
+- **Taps aim while the left stick moves you.** A tap on the game screen turns the player first; then, for as long as
+  the left stick is still moving them, the stick cannot turn them away from where the tap aimed (good for shooting
+  while you walk). Not yet tried with two fingers on a device.
 - **The combat buttons follow the game.** They show in a level and hide in Haven, menus and on the character screen,
   with no switch to flip. The game tells the app when a level starts or ends; if it cannot, they show whenever
   **Show Controls** is on. The **Show Combat Buttons** switch and the sword/shield button are gone, and the keyboard
@@ -75,6 +82,9 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Fixed
 
+- **The right stick turns the player again when Auto rotate player is off.** Strafe was held the whole time, and the
+  game keeps the player facing where they are while it is held. It is now held only while the left stick moves the
+  player alone; the right stick (and a tap) turn them freely.
 - **Strafe stays on after changing a pet or gear in a level.** The game dropped it after a menu tap while the button
   still showed it on. After a tap that reaches the game, a latched Strafe is now pressed again. Not yet tried in a level.
 - **The JIT Setup sheet no longer leaves a gap under its buttons** where the home indicator's safe area was reserved.
@@ -93,6 +103,9 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Changed
 
+- **The event card** is 15% taller, and its **Ends in** chip uses the brand colours (pink, or amber with black text
+  when the event is nearly over) with even padding on both sides.
+- **Auto Target** starts off on a fresh install (the game turns it on by default); an existing install keeps its choice.
 - **A button for Show Controls.** An eye beside the settings button turns **Show Controls** on and off, and stays on
   screen when the controls are off, so they are one tap from coming back. The button for the combat buttons shows a
   sword while they are shown and a shield while they are hidden. **Show Buttons** is now **Show Combat Buttons**.

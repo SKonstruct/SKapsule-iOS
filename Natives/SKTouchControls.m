@@ -7,7 +7,7 @@
 // Fully transparent controls are unusable and there is no way back except Reset.
 const CGFloat SKMinOpacity = 0.2f;
 const CGFloat SKDefaultOpacity = 0.6f;
-const NSInteger SKDefaultLayoutVersion = 2;
+const NSInteger SKDefaultLayoutVersion = 3;
 
 const CGFloat SKMinRenderScale = 0.6f;
 const CGFloat SKMaxRenderScale = 1.0f;
@@ -162,9 +162,13 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     // Positions are the author's hand-tuned layout, snapped to a grid (Android holds the same numbers,
     // TouchControlModels.kt): the sticks mirror each other, the right cluster is two columns by four rows, and
     // the bottom row is one even pitch with a wider gap between the attacks and the items.
-    // Both sticks float: each appears under the thumb inside its pad.
-    add([self nodeWithId:@"joy_move" type:SKControlTypeJoystickLeft label:@"" x:0.205 y:0.617]);
-    add([self nodeWithId:@"joy_face" type:SKControlTypeJoystickRight label:@"" x:0.795 y:0.617]);
+    // Both sticks float: each appears under the thumb inside its pad. They share one size and height, so the pads
+    // mirror each other and reach the buttons above them.
+    SKControlNode *moveStick = [self nodeWithId:@"joy_move" type:SKControlTypeJoystickLeft label:@"" x:0.20 y:0.60];
+    SKControlNode *faceStick = [self nodeWithId:@"joy_face" type:SKControlTypeJoystickRight label:@"" x:0.80 y:0.60];
+    moveStick.scale = faceStick.scale = 1.10;
+    add(moveStick);
+    add(faceStick);
 
     SKControlNode *esc = [self nodeWithId:@"btn_esc"
                                      type:SKControlTypeButton
@@ -174,7 +178,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     esc.keyCode = 256;  // GLFW_KEY_ESCAPE
     add(esc);
 
-    SKControlNode *strafe = [self nodeWithId:@"btn_strafe" type:SKControlTypeButton label:@"Strafe" x:0.3517 y:0.768];
+    SKControlNode *strafe = [self nodeWithId:@"btn_strafe" type:SKControlTypeButton label:@"Strafe" x:0.36 y:0.72];
     strafe.buttonCode = 10;  // right thumb
     strafe.isToggle = YES;
     add(strafe);
@@ -187,17 +191,17 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     add([self defaultAttackNode]);
 
     struct { NSString *nodeId; NSString *label; CGFloat x; CGFloat y; NSInteger button; } plain[] = {
-        // Right cluster: ShieldBash above Dodge in the inner column (x 0.607); Prev and Next Weap join Attack
-        // and Defend in the outer column (x 0.664).
-        {@"btn_dodge",      @"Dodge", 0.607, 0.648,  9},
-        {@"btn_shieldbash", @"Bash",  0.607, 0.431,  3},
+        // Right cluster: Prev and Next Weap join Attack and Defend in a column (x 0.664); Bash sits right beside Prev
+        // Weap and Dodge a gap further on.
+        {@"btn_shieldbash", @"Bash",  0.664 + 0.0575, 0.312,  3},
+        {@"btn_dodge",      @"Dodge", 0.664 + 0.0575 * 2.5, 0.312,  9},
         {@"btn_prevweap",   @"↑", 0.664, 0.312, 4},
         {@"btn_nextweap",   @"↓", 0.664, 0.768, 5},
-        // Bottom action row, 1-7: one even pitch (0.0575), with a wider gap before button 4 to set the
-        // attacks apart from the items. Keep these x values identical to Android's (TouchControlModels.kt).
-        {@"btn_ab1",        @"1",     0.2942, 0.90,  0},
-        {@"btn_ab2",        @"2",     0.3517, 0.90,  1},
-        {@"btn_ab3",        @"3",     0.4092, 0.90,  2},
+        // Attacks 1-3: a column right of the left stick. Items 4-7: the bottom row, one even pitch (0.0575). Keep these
+        // numbers identical to Android's (TouchControlModels.kt).
+        {@"btn_ab1",        @"1",     0.36, 0.39,  0},
+        {@"btn_ab2",        @"2",     0.36, 0.50,  1},
+        {@"btn_ab3",        @"3",     0.36, 0.61,  2},
         {@"btn_item1",      @"4",     0.4967, 0.90, 11},
         {@"btn_item2",      @"5",     0.5542, 0.90, 12},
         {@"btn_item3",      @"6",     0.6117, 0.90, 13},
@@ -250,6 +254,25 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     // which would size the framebuffer to 1x1.
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
+    if (layout.defaultVersion < SKDefaultLayoutVersion) {
+        // Made from an older default: start over from the current one, once. What the player chose about how the
+        // controls behave is kept: opacity, Show Controls, the resolution and Auto rotate player. Layouts of the last
+        // release (v1.0.4) have no defaultVersion and no holdFacing (both read as 0 / off, so Auto rotate stays on), and
+        // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
+        SKTouchLayout *fresh = [self defaultLayout];
+        if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
+        fresh.controlsEnabled = layout.controlsEnabled;
+        fresh.renderScale = layout.renderScale;
+        BOOL autoRotate = YES;
+        for (SKControlNode *node in layout.nodes) {
+            if (node.type == SKControlTypeJoystickLeft) autoRotate = node.autoRotate;
+        }
+        for (SKControlNode *node in fresh.nodes) {
+            if (node.type == SKControlTypeJoystickLeft) node.autoRotate = autoRotate;
+        }
+        [fresh save];
+        return fresh;
+    }
     return layout;
 }
 

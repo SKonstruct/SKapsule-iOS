@@ -32,26 +32,68 @@ static const CGFloat kJoystickTravel = 0.6f;
 /// attack fires where it was aimed rather than at centre.
 static const NSTimeInterval kAimHold = 0.2;
 
-/// The game's Strafe input (R3), held by the Strafe button's latch and, while "Auto rotate player" is off, for as long
-/// as the controls are on: with Strafe held the game never turns the player towards the left stick, so only the right
-/// stick turns them. One owner for the button, so neither can release what the other still holds.
+/// The game's Strafe input (R3). Held, the game keeps the player facing where they are: the left stick then moves them
+/// without turning them. So it is held by the Strafe button's latch, and for the left stick alone:
+///  - while "Auto rotate player" is off and the left stick moves the player, unless the right stick or a screen tap is
+///    aiming (they must be able to turn the player, and the right stick wins over the left stick's facing);
+///  - while a screen tap has had a moment to turn the player and the left stick is still moving them, so the stick
+///    cannot turn them away from what the tap aimed at.
+/// One owner for the button, so none of these can release what another still holds.
 static const int kStrafeButton = 10;
+static const NSTimeInterval kTapSettle = 0.12;
+static const NSTimeInterval kTapLinger = 0.25;
 static BOOL sStrafeLatched = NO;
-static BOOL sStrafeFacingLocked = NO;
-static NSInteger sStrafeGeneration = 0;
+static BOOL sStrafeAutoRotateOff = NO;
+static BOOL sStrafeLeftActive = NO;
+static BOOL sStrafeRightActive = NO;
+static BOOL sStrafeTapDown = NO;
+static BOOL sStrafeTapSettled = NO;
+static BOOL sStrafePushed = NO;
+static NSInteger sStrafeTapGeneration = 0;
+
+static BOOL SKStrafeHolding(void) {
+    return sStrafeLatched ||
+           (sStrafeLeftActive && !sStrafeRightActive && ((sStrafeAutoRotateOff && !sStrafeTapDown) || sStrafeTapSettled));
+}
 
 static void SKStrafePush(void) {
-    sk_gamepad_set_button(kStrafeButton, sStrafeLatched || sStrafeFacingLocked);
+    BOOL now = SKStrafeHolding();
+    if (now == sStrafePushed) return;
+    sStrafePushed = now;
+    sk_gamepad_set_button(kStrafeButton, now);
+}
+
+/// A finger on the game screen (a tap or drag that hit no control). Strafe stays off for the first moment, so the tap
+/// can turn the player, and is held after it while the left stick moves them.
+void SKStrafeSetTapping(BOOL on) {
+    NSInteger generation = ++sStrafeTapGeneration;
+    if (on) {
+        sStrafeTapDown = YES;
+        sStrafeTapSettled = NO;
+        SKStrafePush();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapSettle * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (generation != sStrafeTapGeneration) return;
+            sStrafeTapSettled = YES;
+            SKStrafePush();
+        });
+        return;
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapLinger * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (generation != sStrafeTapGeneration) return;
+        sStrafeTapDown = NO;
+        sStrafeTapSettled = NO;
+        SKStrafePush();
+    });
 }
 
 /// The game stops treating Strafe as held after a menu interaction (changing a pet or gear), but the state we
 /// report never changed, so it sees no new press. Releasing for a moment and holding again gives it one.
 void SKStrafeReassert(void) {
-    if (!(sStrafeLatched || sStrafeFacingLocked)) return;
-    NSInteger generation = ++sStrafeGeneration;
+    if (!SKStrafeHolding()) return;
     sk_gamepad_set_button(kStrafeButton, NO);
+    sStrafePushed = NO;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (generation == sStrafeGeneration) SKStrafePush();
+        SKStrafePush();
     });
 }
 
@@ -454,6 +496,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     _dragging = YES;
     _aimGeneration++;
+    if (self.isRightStick) {
+        sStrafeRightActive = YES;
+    } else {
+        sStrafeLeftActive = YES;
+    }
+    SKStrafePush();
     // The stick starts anywhere in its zone, under the thumb.
     [self placeBase:[touches.anyObject locationInView:self]];
     // Right stick doubles as attack: holding it charges, a tap fires.
@@ -495,6 +543,13 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)zeroAxes {
     sk_gamepad_set_axis(_axisX, 0.0f);
     sk_gamepad_set_axis(_axisY, 0.0f);
+    // The right stick zeroes after its aim hold, so Strafe stays off until the released attack has gone where it was aimed.
+    if (self.isRightStick) {
+        sStrafeRightActive = NO;
+    } else {
+        sStrafeLeftActive = NO;
+    }
+    SKStrafePush();
 }
 
 - (void)releaseInput {
@@ -1141,13 +1196,13 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     if (_resolutionSlider.value != before) [self onResolutionCommitted];
 }
 
-/// "Auto rotate player" off on the left stick: Strafe is held while the controls are on, so only the right stick turns the player.
+/// "Auto rotate player" off on the left stick (and the controls on): Strafe is held while only the left stick moves the player, so it keeps facing where it is (see the Strafe note at the top).
 - (void)syncFacingLock {
     BOOL lock = NO;
     for (SKControlNode *node in _layout.nodes) {
         if (node.type == SKControlTypeJoystickLeft && node.holdFacing) lock = YES;
     }
-    sStrafeFacingLocked = lock && _layout.controlsEnabled;
+    sStrafeAutoRotateOff = lock && _layout.controlsEnabled;
     SKStrafePush();
 }
 

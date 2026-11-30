@@ -737,6 +737,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         [self syncPointerButtons:(unsigned)event.buttonMask ?: 1u];
     } else {
         self.primaryTouchButton = 0;
+        if (self.touchControls.layout.controlsEnabled) SKStrafeSetTapping(YES);
         sk_input_push_mouse_button(0, YES);
     }
 }
@@ -760,6 +761,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         [self syncPointerButtons:0];
     } else {
         sk_input_push_mouse_button(self.primaryTouchButton, NO);
+        SKStrafeSetTapping(NO);
     }
     self.primaryTouch = nil;
     self.primaryTouchButton = 0;
