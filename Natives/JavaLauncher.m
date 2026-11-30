@@ -473,7 +473,6 @@ static void register_sk_natives(void) {
         JNINativeMethod methods[] = {
             {"nativeLaunchStatus", "(Ljava/lang/String;)V",
              (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeLaunchStatus},
-            {"nativeCombatState", "(I)V", (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeCombatState},
             {"nativeSteamKeepAlive", "(Z)V",
              (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeSteamKeepAlive},
             {"nativeShowSignIn", "(Ljava/lang/String;Ljava/lang/String;)V",
@@ -492,7 +491,20 @@ static void register_sk_natives(void) {
             {"registerGlfwNatives", "(Ljava/lang/Class;)V",
              (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_registerGlfwNatives},
         };
-        (*env)->RegisterNatives(env, cls, methods, sizeof(methods) / sizeof(methods[0]));
+        jint rc = (*env)->RegisterNatives(env, cls, methods, sizeof(methods) / sizeof(methods[0]));
+        if (rc != 0) {
+            NSLog(@"[JavaLauncher] RegisterNatives on SkBootstrap failed: rc=%d (an sk-bootstrap.jar older than the app?)", rc);
+            (*env)->ExceptionClear(env);
+        }
+        // Alone, because RegisterNatives stops at a method the jar lacks: a stale sk-bootstrap.jar (one without the
+        // combat hook) must lose only the combat buttons' signal, never the GLFW input natives above.
+        JNINativeMethod combat[] = {
+            {"nativeCombatState", "(I)V", (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeCombatState},
+        };
+        if ((*env)->RegisterNatives(env, cls, combat, 1) != 0) {
+            NSLog(@"[JavaLauncher] nativeCombatState not in sk-bootstrap.jar; the combat buttons stay on");
+            (*env)->ExceptionClear(env);
+        }
         registered = YES;
         NSLog(@"[JavaLauncher] Successfully registered JNI natives for SkBootstrap!");
 

@@ -188,6 +188,9 @@
     [self stageDir:lwjglSrc toDir:lwjglDst exts:@[@"jar"]];
 }
 
+/// Files up to this size are compared by content, larger ones by size and modification date.
+static const unsigned long long kContentCompareLimit = 1024 * 1024;
+
 /// @return YES when the staged copy is byte-for-byte current with the bundle's.
 + (BOOL)staged:(NSString *)dst matchesSource:(NSString *)src {
     NSDictionary *dstAttrs = [fm attributesOfItemAtPath:dst error:nil];
@@ -196,8 +199,14 @@
     NSDictionary *srcAttrs = [fm attributesOfItemAtPath:src error:nil];
     if (!srcAttrs)
         return NO;
-    if ([dstAttrs[NSFileSize] unsignedLongLongValue] != [srcAttrs[NSFileSize] unsignedLongLongValue])
+    unsigned long long size = [srcAttrs[NSFileSize] unsignedLongLongValue];
+    if ([dstAttrs[NSFileSize] unsignedLongLongValue] != size)
         return NO;
+    // A small jar (the bootstrap, frenchpress, cacio) is compared byte for byte: it is native-coupled (the app registers
+    // JNI methods the jar must have), a rebuild can keep its size, and bundle mtimes are not a promise (a reproducible
+    // build or a re-signed IPA can reset them).
+    if (size <= kContentCompareLimit)
+        return [fm contentsEqualAtPath:dst andPath:src];
     // Equal, not newer-or-equal: a downgrade (or any build that preserves timestamps)
     // must still replace what is staged, and bundle mtimes move with every build anyway.
     NSDate *srcDate = srcAttrs[NSFileModificationDate];
