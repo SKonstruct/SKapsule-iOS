@@ -14,17 +14,14 @@
 #import "utils.h"
 
 static NSString *const kMethodKey = @"jit_method";
-// Before Automatic existed: YES chose built-in, NO chose the StikDebug app.
 static NSString *const kLegacySelectedKey = @"jit_builtin_selected";
 static NSString *const kHelperName = @"SKJITHelper.appex";
 // Preparing may download and mount the Developer Disk Image: longer than a healthy run. Guards a helper that never answers, not an
 // attached one (an enable request lasts as long as the debugger).
 static const NSTimeInterval kHelperTimeout = 180;
-// A pairing file is a few KB of keys and certificates.
 static const NSUInteger kMaxPairingBytes = 1024 * 1024;
 
-// The private NSExtension API (ExtensionFoundation) that lets an app start one of its own
-// extensions and exchange items with it. There is no public way to launch the helper.
+// Private NSExtension API: the only way to launch the helper (an app starting one of its own extensions and exchanging items).
 @protocol SKExtensionClass <NSObject>
 + (id)extensionWithIdentifier:(NSString *)identifier error:(NSError **)error;
 @end
@@ -114,7 +111,6 @@ static BOOL gDebuggedAtLaunch;
 }
 
 + (BOOL)stikDebugInstalled {
-    // Declared in LSApplicationQueriesSchemes.
     return [UIApplication.sharedApplication canOpenURL:[NSURL URLWithString:@"stikdebug://enable-jit"]];
 }
 
@@ -133,7 +129,6 @@ static BOOL gDebuggedAtLaunch;
     return YES;
 }
 
-/// TrollStore leaves a marker file next to the app in its bundle container.
 + (BOOL)installedWithTrollStore {
     NSURL *container = [NSBundle.mainBundle.bundleURL URLByDeletingLastPathComponent];
     for (NSString *marker in @[ @"_TrollStore", @"_TrollStoreLite" ]) {
@@ -142,7 +137,6 @@ static BOOL gDebuggedAtLaunch;
     return NO;
 }
 
-/// A rootless jailbreak (Dopamine and its kin) keeps its files in /var/jb and lets apps see it.
 + (BOOL)jailbreakPresent {
     return [NSFileManager.defaultManager fileExistsAtPath:@"/var/jb"];
 }
@@ -159,8 +153,7 @@ static BOOL gDebuggedAtLaunch;
     return [NSUserDefaults.standardUserDefaults stringForKey:@"jit_pairing_source"];
 }
 
-/// In Library rather than Documents: Files and Finder can read Documents, and a pairing
-/// file is a credential for the whole device.
+/// Library, not Documents (Files and Finder read it): a pairing file is a credential for the whole device.
 + (NSString *)pairingPath {
     NSString *library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject;
     return [library stringByAppendingPathComponent:@"StikJIT/pairingFile.plist"];
@@ -174,8 +167,7 @@ static BOOL gDebuggedAtLaunch;
 + (nullable NSString *)unavailableReason {
     if (getenv("LC_HOME_PATH")) return @"Built-in JIT is unavailable inside LiveContainer.";
     if (!self.helperIdentifier) return @"This build does not include the JIT helper.";
-    // The debugger attaches to this process, so this is the entitlement that matters; the
-    // helper's own is irrelevant.
+    // The debugger attaches to this process, so its entitlement matters, not the helper's.
     if (![getEntitlementValue(@"get-task-allow") boolValue]) {
         return @"This install lacks get-task-allow, so no debugger can attach. Reinstall it with a signing "
                @"method that keeps that entitlement.";
@@ -227,7 +219,6 @@ static BOOL gDebuggedAtLaunch;
                      error:nil]) {
         return @"Couldn't save the pairing file.";
     }
-    // Importing one is the clearest statement of intent there is.
     [NSUserDefaults.standardUserDefaults setObject:source forKey:@"jit_pairing_source"];
     self.method = SKJITMethodBuiltin;
     return nil;
@@ -249,8 +240,7 @@ static BOOL gDebuggedAtLaunch;
     [self performChecked:operation completion:completion];
 }
 
-/// Opens LocalDevVPN (`enable` connects it; `scheme` has it return here) and calls `then` with nil
-/// once traffic to the device routes through a VPN, or with a message when that cannot happen.
+/// `enable` connects it, `scheme` has it return here; `then` gets nil once traffic routes through a VPN, else a message.
 + (void)connectLocalDevVPNThen:(void (^)(NSString *_Nullable problem))then {
     UIApplication *app = UIApplication.sharedApplication;
     if (![app canOpenURL:[NSURL URLWithString:@"localdevvpn://"]]) {
@@ -260,8 +250,7 @@ static BOOL gDebuggedAtLaunch;
         return;
     }
     NSString *notRouting = @"LocalDevVPN is not routing to this device's debug service. Connect LocalDevVPN, then try again.";
-    // The system's "Open LocalDevVPN?" prompt only makes the app inactive; leaving it for the
-    // other app is what counts as going away, and coming back is the cue to carry on.
+    // The "Open LocalDevVPN?" prompt only makes the app inactive; going away means leaving it for the other app, and coming back is the cue.
     __block BOOL left = NO, finished = NO;
     __block id didLeave = nil, willReturn = nil;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
@@ -292,7 +281,6 @@ static BOOL gDebuggedAtLaunch;
         completionHandler:^(BOOL success) {
           if (!success) finish(@"Couldn't open LocalDevVPN. Connect it yourself, then try again.");
         }];
-    // Nobody came back: do not leave the request hanging.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(120 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       finish(notRouting);
     });
@@ -331,8 +319,7 @@ static BOOL gDebuggedAtLaunch;
         completion(NO, message);
       });
     };
-    // One request at a time: the helper serializes them anyway, and a second attach to the same
-    // process can only fail.
+    // One request at a time: a second attach to the same process can only fail.
     static atomic_bool busy;
     if (atomic_exchange(&busy, true)) return fail(@"The JIT helper is still working. Try again in a moment.");
     void (^failFree)(NSString *) = ^(NSString *message) {
@@ -357,7 +344,6 @@ static BOOL gDebuggedAtLaunch;
                                                    error.localizedDescription ?: @"unknown error"]);
     }
 
-    // The extension object has to outlive its request, and only the first outcome counts.
     static NSMutableSet *running;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -399,7 +385,6 @@ static BOOL gDebuggedAtLaunch;
                                         }];
     BOOL isEnable = [request[@"op"] isEqual:@"enable"];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHelperTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      // Attached and waiting for the VM to map its code cache is the healthy long case.
       if (isEnable && skDebuggerAttached()) return;
       end(NO, @"The JIT helper did not answer in time. Check that LocalDevVPN is connected, then try again.");
     });
@@ -414,13 +399,11 @@ static BOOL gDebuggedAtLaunch;
         });
         return;
     }
-    // Reaching the debug service and mounting the disk image takes seconds; a second tap
-    // in that window would start a second attach, which can only fail.
+    // A second tap while the debug service and disk image take seconds would start a second attach, which can only fail.
     static BOOL enabling;
     if (enabling) return;
     enabling = YES;
-    // Completes only once the script detaches, after the JVM has its code cache; success
-    // itself is observed through isJITEnabled().
+    // Completes when the script detaches (after the JVM has its code cache); success is observed via isJITEnabled().
     [self perform:@"enable"
        completion:^(BOOL ok, NSString *message) {
          enabling = NO;
@@ -429,11 +412,9 @@ static BOOL gDebuggedAtLaunch;
 }
 
 + (void)requestJITWithFailure:(void (^)(NSString *message))failure {
-    // Only the selected method runs: falling through to the other on failure would hide
-    // why the chosen one failed.
+    // Only the selected method runs: falling through would hide why it failed.
     SKJITMethod method = self.resolvedMethod;
     if (method == SKJITMethodTrollStore) {
-        // TrollStore opens the app again after it has attached for a moment and let go.
         NSString *url = [NSString stringWithFormat:@"apple-magnifier://enable-jit?bundle-id=%@", NSBundle.mainBundle.bundleIdentifier];
         [UIApplication.sharedApplication openURL:[NSURL URLWithString:url]
                                          options:@{}

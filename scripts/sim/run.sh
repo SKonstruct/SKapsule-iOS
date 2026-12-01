@@ -40,7 +40,6 @@ done
 OUT="$ROOT/build/sim/runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
 
-# --- the simulator -----------------------------------------------------------------------------
 UDID="$(xcrun simctl list devices available | grep -F "$DEVICE (" | grep -o '[0-9A-F]\{8\}-[0-9A-F-]\{27\}' | head -1 || true)"
 [ -n "$UDID" ] || die "no simulator named '$DEVICE' (xcrun simctl list devices available; SK_SIM_DEVICE=...)"
 if ! xcrun simctl list devices booted | grep -q "$UDID"; then
@@ -57,7 +56,6 @@ xcrun simctl install "$UDID" "$APP"
 D="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)/Documents"
 rm -f "$D"/latestlog.txt "$D"/vmlog-*.log "$D"/hs_err*.log 2> /dev/null || true
 
-# --- idb, to tap Launch ------------------------------------------------------------------------
 COMPANION_PID=""
 cleanup() { [ -n "$COMPANION_PID" ] && kill "$COMPANION_PID" 2> /dev/null || true; }
 trap cleanup EXIT
@@ -86,7 +84,6 @@ tap_label() {
     idb ui tap $pt --udid "$UDID" > /dev/null
 }
 
-# --- launcher ----------------------------------------------------------------------------------
 say "launching on $DEVICE ($RUNTIME)"
 xcrun simctl launch "$UDID" "$BUNDLE" > "$OUT/launch.txt" 2>&1 || { cat "$OUT/launch.txt" >&2; die "launch failed"; }
 LAUNCHER=no
@@ -103,7 +100,6 @@ sleep 1
 xcrun simctl io "$UDID" screenshot "$OUT/launcher.png" > /dev/null 2>&1 || true
 say "launcher UI: $LAUNCHER"
 
-# --- the game ----------------------------------------------------------------------------------
 STATE="not tried"
 if [ "$LAUNCHER_ONLY" = 0 ] && [ "$LAUNCHER" = yes ]; then
     tap_label "Launch" || die "could not find the Launch button"
@@ -119,7 +115,6 @@ if [ "$LAUNCHER_ONLY" = 0 ] && [ "$LAUNCHER" = yes ]; then
 fi
 say "game: $STATE"
 
-# --- read back ---------------------------------------------------------------------------------
 for f in "$D"/latestlog.txt "$D"/vmlog-*.log "$D"/hs_err*.log; do if [ -f "$f" ]; then cp "$f" "$OUT/"; fi; done
 : > "$OUT/crash-names.txt"
 find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name 'SKapsule*.ips' -newer "$OUT/launch.txt" 2> /dev/null | while read -r c; do

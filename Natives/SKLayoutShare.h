@@ -1,20 +1,15 @@
 #import <Foundation/Foundation.h>
 
-/// The touch-layout export/import format and the preset store. Foundation only, so it builds in
-/// a plain macOS test. It is a port of the Android side (touch/TouchLayoutShare.kt and
-/// TouchLayoutPresets.kt): the same file must be accepted or refused the same way on both, so
-/// change the two together and keep Natives/Tests/fixtures in step.
+/// Export/import format and preset store; Foundation only, so it builds in a plain macOS test. Port of Android's TouchLayoutShare.kt
+/// and TouchLayoutPresets.kt: a file must be accepted or refused identically on both, so change both and keep Natives/Tests/fixtures in step.
 ///
 ///   { "format": "skapsule-controls", "version": 1, "name": "My layout",
 ///     "globalOpacity": 0.4, "actionBarVisible": false,
 ///     "nodes": [ { "id": "btn_esc", "xPercent": 0.06, "yPercent": 0.1, "scale": 1.0, "visible": true } ] }
 ///
-/// Only the arrangement is shared: position, size and visibility of each known node, the global
-/// opacity and "Show Combat Buttons". Not `renderScale` (a per-device setting) or `controlsEnabled`, and
-/// never what a control sends (type, codes, label): that always comes from the app's own nodes.
-/// A file is untrusted: format and version are checked, size and node count capped, numbers must
-/// be finite and are clamped to the editor's own ranges, duplicate ids are refused, and ids this
-/// build does not know are ignored. Any structural problem refuses the whole file.
+/// Shared: position, size and visibility of known nodes, global opacity and "Show Combat Buttons"; never `renderScale`,
+/// `controlsEnabled` or what a control sends (always from the app's own nodes). A file is untrusted: format and version checked,
+/// size and node count capped, numbers finite and clamped, duplicate ids refused, unknown ids ignored; any structural problem refuses it.
 
 extern NSString *const SKLayoutShareErrorDomain;
 
@@ -37,7 +32,6 @@ extern NSString *const SKLayoutBuiltInName;
 @property (nonatomic, assign) double yPercent;
 @property (nonatomic, assign) double scale;
 @property (nonatomic, assign) BOOL visible;
-/// Optional in a file (a file from before the option existed leaves it on).
 @property (nonatomic, assign) BOOL autoRotate;
 @end
 
@@ -45,22 +39,18 @@ extern NSString *const SKLayoutBuiltInName;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, assign) double globalOpacity;
 @property (nonatomic, assign) BOOL actionBarVisible;
-/// In file order; known ids only.
 @property (nonatomic, copy) NSArray<SKSharedNode *> *nodes;
 
-/// Trimmed, one line, no control characters, at most 40 characters; "Imported" when empty.
 + (NSString *)cleanName:(NSString *)raw;
 
-/// Nil and *error (domain SKLayoutShareErrorDomain) when the file is refused. `knownIds` is the
-/// set of node ids this build has.
+/// Nil and *error (SKLayoutShareErrorDomain) when refused; `knownIds` is the node ids this build has.
 + (instancetype)parseData:(NSData *)data knownIds:(NSSet<NSString *> *)knownIds error:(NSError **)error;
 
 - (NSData *)jsonData;
 - (SKSharedNode *)nodeForId:(NSString *)nodeId;
 @end
 
-/// The user's named presets (the built-in default is not stored). Entries are stored in the
-/// export format and re-validated on every read, so a corrupt entry is skipped, never applied.
+/// Entries are stored in the export format and re-validated on every read: a corrupt one is skipped, never applied.
 @interface SKLayoutPresets : NSObject
 @property (nonatomic, copy) NSString *active;  // last applied/saved; a marker, not a promise
 - (instancetype)initWithDefaults:(NSUserDefaults *)defaults knownIds:(NSSet<NSString *> *)knownIds;

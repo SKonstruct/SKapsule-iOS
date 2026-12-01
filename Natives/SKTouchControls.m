@@ -1,10 +1,8 @@
 #import "SKTouchControls.h"
 #import "SKGfxSettings.h"
 
-// 0.6, not 0.5: at half scale a 1080p-tall device renders a 540 px surface and SK's
-// own UI stops laying out -- character select never appears. 578 px worked, 540 did
-// not, so the floor sits above that with room to spare.
-// Fully transparent controls are unusable and there is no way back except Reset.
+// 0.6, not 0.5: at half scale a 1080p-tall device gets a 540 px surface and SK's UI stops laying out (character select never
+// appears); 578 px worked, 540 did not.
 const CGFloat SKMinOpacity = 0.2f;
 const CGFloat SKDefaultOpacity = 0.6f;
 const NSInteger SKDefaultLayoutVersion = 3;
@@ -73,15 +71,12 @@ static SKControlType SKControlTypeFromString(NSString *string) {
     };
 }
 
-/// Membership of the bottom action row is a property of the control, not of user state, so
-/// derive it from the id instead of persisting it -- layouts saved by older builds then pick
-/// it up for free.
+/// Derived from the id, not persisted, so layouts saved by older builds pick it up.
 static BOOL SKIsActionBarNode(NSString *nodeId) {
     return [nodeId hasPrefix:@"btn_ab"] || [nodeId hasPrefix:@"btn_item"];
 }
 
-/// Same reasoning as isActionBar: a control's label is fixed by its identity, never edited
-/// by the user, so re-derive it rather than trusting whatever an older build persisted.
+/// Derived like isActionBar: the label is fixed by identity, never user-edited.
 static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     static NSDictionary<NSString *, NSString *> *labels = nil;
     static dispatch_once_t onceToken;
@@ -111,7 +106,6 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     node.isToggle = [dict[@"isToggle"] boolValue];
     node.holdFacing = [dict[@"holdFacing"] boolValue];
     node.label = SKLabelForNode(nodeId, dict[@"label"]);
-    // A layout saved before `scale` existed would decode as 0 and lay out at zero size.
     CGFloat scale = [dict[@"scale"] doubleValue];
     node.scale = (scale <= 0) ? 1.0f : MIN(MAX(scale, SKMinNodeScale), SKMaxNodeScale);
     return node;
@@ -136,9 +130,8 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     return node;
 }
 
-/// Attack (right trigger): a hold button straight above Defend, the same primary attack as tapping the
-/// right stick, for a thumb that would rather not use the stick. Also added to layouts saved before it existed.
-/// Keep these values identical to Android's (TouchControlModels.kt).
+/// Attack (right trigger): a hold button above Defend, the primary attack for thumbs that skip the stick. Added to older layouts.
+/// Keep values identical to Android's (TouchControlModels.kt).
 + (SKControlNode *)defaultAttackNode {
     SKControlNode *attack = [self nodeWithId:@"btn_attack" type:SKControlTypeButton label:@"Attack" x:0.664 y:0.431];
     attack.buttonCode = 5;  // right trigger axis
@@ -152,18 +145,14 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     layout.controlsEnabled = YES;
     layout.actionBarVisible = NO;
     layout.defaultVersion = SKDefaultLayoutVersion;
-    // Half resolution by default: SK sizes its HUD in raw framebuffer pixels, so at native
-    // retina density the UI is too small to read or tap.
+    // Half resolution by default: SK sizes its HUD in raw framebuffer pixels, too small to tap at native retina density.
     layout.renderScale = SKMinRenderScale;
     layout.nodes = [NSMutableArray array];
 
     void (^add)(SKControlNode *) = ^(SKControlNode *node) { [layout.nodes addObject:node]; };
 
-    // Positions are the author's hand-tuned layout, snapped to a grid (Android holds the same numbers,
-    // TouchControlModels.kt): the sticks mirror each other, the right cluster is two columns by four rows, and
-    // the bottom row is one even pitch with a wider gap between the attacks and the items.
-    // Both sticks float: each appears under the thumb inside its pad. They share one size and height, so the pads
-    // mirror each other and reach the buttons above them.
+    // Hand-tuned positions on a grid (Android holds the same numbers, TouchControlModels.kt): mirrored sticks of one size and
+        // height that float under the thumb, a right cluster of two columns by four rows, one even pitch along the bottom.
     SKControlNode *moveStick = [self nodeWithId:@"joy_move" type:SKControlTypeJoystickLeft label:@"" x:0.20 y:0.60];
     SKControlNode *faceStick = [self nodeWithId:@"joy_face" type:SKControlTypeJoystickRight label:@"" x:0.80 y:0.60];
     moveStick.scale = faceStick.scale = 1.10;
@@ -191,14 +180,12 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     add([self defaultAttackNode]);
 
     struct { NSString *nodeId; NSString *label; CGFloat x; CGFloat y; NSInteger button; } plain[] = {
-        // Right cluster: Prev and Next Weap join Attack and Defend in a column (x 0.664); Bash sits right beside Prev
-        // Weap and Dodge a gap further on.
+        // Right cluster: a column (x 0.664) of Prev Weap, Attack, Defend, Next Weap; Bash beside Prev Weap, Dodge a gap further on.
         {@"btn_shieldbash", @"Bash",  0.664 + 0.0575, 0.312,  3},
         {@"btn_dodge",      @"Dodge", 0.664 + 0.0575 * 2.5, 0.312,  9},
         {@"btn_prevweap",   @"↑", 0.664, 0.312, 4},
         {@"btn_nextweap",   @"↓", 0.664, 0.768, 5},
-        // Attacks 1-3: a column right of the left stick. Items 4-7: the bottom row, one even pitch (0.0575). Keep these
-        // numbers identical to Android's (TouchControlModels.kt).
+        // Attacks 1-3: a column right of the left stick. Items 4-7: the bottom row, pitch 0.0575 (identical to Android).
         {@"btn_ab1",        @"1",     0.36, 0.39,  0},
         {@"btn_ab2",        @"2",     0.36, 0.50,  1},
         {@"btn_ab3",        @"3",     0.36, 0.61,  2},
@@ -238,7 +225,6 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
         if (node) [nodes addObject:node];
     }
     if (nodes.count == 0) return [self defaultLayout];
-    // A layout saved before the Attack button existed gets it at its default spot.
     BOOL hasAttack = NO;
     for (SKControlNode *node in nodes) hasAttack |= [node.nodeId isEqualToString:@"btn_attack"];
     if (!hasAttack) [nodes addObject:[self defaultAttackNode]];
@@ -250,15 +236,13 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     CGFloat opacity = [root[@"globalOpacity"] doubleValue];
     layout.globalOpacity =
         (opacity <= 0) ? SKDefaultOpacity : MIN(MAX(opacity, SKMinOpacity), 1.0f);
-    // Clamp rather than trust: a layout written before renderScale existed decodes as 0,
-    // which would size the framebuffer to 1x1.
+    // Clamp: a layout from before renderScale decodes as 0, a 1x1 framebuffer.
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     if (layout.defaultVersion < SKDefaultLayoutVersion) {
-        // Made from an older default: start over from the current one, once. What the player chose about how the
-        // controls behave is kept: opacity, Show Controls, the resolution and Auto rotate player. Layouts of the last
-        // release (v1.0.4) have no defaultVersion and no holdFacing (both read as 0 / off, so Auto rotate stays on), and
-        // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
+        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution and Auto rotate
+                // player. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and their opacity of 0.4 was
+                // that release's default, not a choice, so it takes the current default.
         SKTouchLayout *fresh = [self defaultLayout];
         if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
         fresh.controlsEnabled = layout.controlsEnabled;

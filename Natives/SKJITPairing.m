@@ -9,7 +9,6 @@
 #import "SKBuiltinJIT.h"
 #import "SKRPPairing.h"
 
-// What the device shows in Settings as "Pair with <name>".
 static NSString *const kHostName = @"SKapsule";
 static NSString *const kServiceType = @"_remotepairing-pairable-host._tcp";
 // A pairing nobody finished is stopped, so the listener and the background task do not linger.
@@ -57,9 +56,8 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 #pragma mark - Background time
 
-/// "<bundle id>.pairing.session" when "<bundle id>.pairing.*" is in BGTaskSchedulerPermittedIdentifiers. A
-/// sideloader that re-signs the bundle under another identifier leaves it stale, and iOS then refuses
-/// the task (the pairing goes on with only the short background grace period).
+/// "<bundle id>.pairing.session" when "<bundle id>.pairing.*" is permitted. A sideloader that re-signs under another identifier
+/// leaves it stale and iOS refuses the task (only the short grace period remains).
 + (nullable NSString *)continuedTaskIdentifier {
     NSArray *permitted = [NSBundle.mainBundle objectForInfoDictionaryKey:@"BGTaskSchedulerPermittedIdentifiers"];
     NSString *prefix = [NSBundle.mainBundle.bundleIdentifier stringByAppendingString:@".pairing."];
@@ -75,7 +73,6 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
     gHasGraceTask = YES;
     gGraceTask = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"SKapsule pairing"
                                                             expirationHandler:^{
-                                                              // Only the grace period is left when no continued task runs.
                                                               if (!gContinuedTask) {
                                                                   [self cancelWithReason:@"iOS stopped SKapsule in the "
                                                                                          @"background. Start again and go to "
@@ -86,8 +83,7 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
     NSString *identifier = [self continuedTaskIdentifier];
     if (!identifier) return;
     if (@available(iOS 26.0, *)) {
-        // The handler is registered for the concrete identifier that is then submitted: submitting an
-        // identifier nothing registered raises an exception, and registering one twice kills the app.
+        // Register the concrete identifier that is submitted: submitting an unregistered one raises, registering one twice kills the app.
         static NSString *registered;
         if (![registered isEqualToString:identifier]) {
             BOOL ok = [BGTaskScheduler.sharedScheduler
@@ -99,7 +95,6 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
                                       return;
                                   }
                                   BGContinuedProcessingTask *continued = (BGContinuedProcessingTask *)task;
-                                  // A continued task is shown with progress; one that never reports any is ended.
                                   continued.progress.totalUnitCount = 2;
                                   continued.progress.completedUnitCount = gShowingPin ? 1 : 0;
                                   gContinuedTask = continued;
@@ -145,8 +140,7 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 #pragma mark - PIN
 
-/// The code appears in the app, in the continued task's progress UI and as a notification, since
-/// the user is in Settings while the device asks for it.
+/// Shown in the app, the continued task's progress UI and a notification (the user is in Settings when it is asked for).
 + (void)showPin:(NSString *)pin {
     if (gPhase != SKJITPairingPhaseWaiting && gPhase != SKJITPairingPhasePin) return;
     gShowingPin = YES;
@@ -156,7 +150,6 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
         [task updateTitle:[NSString stringWithFormat:@"Pairing code %@", pin] subtitle:@"Enter it on this device to pair with SKapsule"];
         task.progress.completedUnitCount = 1;
     }
-    // In the app the sheet shows it; the notification is for when the user is in Settings.
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
         UNMutableNotificationContent *content = [UNMutableNotificationContent new];
         content.title = [NSString stringWithFormat:@"SKapsule pairing code: %@", pin];
@@ -189,8 +182,7 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
     });
 }
 
-/// Publishes the service through mDNSResponder, so only the Local Network permission is needed,
-/// not the multicast entitlement. NULL on success, else a message.
+/// Via mDNSResponder, so only Local Network permission is needed, not the multicast entitlement. NULL on success, else a message.
 + (nullable NSString *)publishService {
     TXTRecordRef txt;
     uint8_t buffer[1024];
@@ -257,7 +249,6 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
             NSString *saveError = [SKBuiltinJIT savePairingData:data source:@"onDevice"];
             [self finishWithDevice:saveError ? nil : deviceName error:saveError];
         } else if (code == 2) {
-            // A cancel by the user has no reason and goes back to Idle.
             [self finishWithDevice:nil error:gCancelReason];
         } else {
             [self finishWithDevice:nil error:message ?: @"Pairing failed."];
@@ -283,12 +274,10 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
 + (void)cancelWithReason:(NSString *)reason {
     if (!gSession) return;
     if (!gCancelReason) gCancelReason = reason;
-    // Ends skrp_accept with 2; its completion path reports the reason.
     skrp_cancel(gSession);
 }
 
-/// The one exit: every outcome ends up here, on the main queue. Paired with a device, failed with
-/// a message, or neither (the user cancelled).
+/// The one exit, on the main queue: paired, failed with a message, or neither (cancelled).
 + (void)finishWithDevice:(nullable NSString *)device error:(nullable NSString *)error {
     if (gService) {
         DNSServiceRefDeallocate(gService);

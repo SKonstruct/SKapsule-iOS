@@ -77,7 +77,6 @@ if [[ "$RUN_TESTS" == 1 ]]; then
     make test
 fi
 
-# --- native components ---------------------------------------------------------------------
 
 # submodule | main output | script. A component is built when its output is missing or --natives is given.
 # frenchpress and the bootstrap are seconds of Maven or javac, so they are always rebuilt: the
@@ -109,7 +108,6 @@ echo "=== frenchpress ==="
 echo "=== bootstrap ==="
 ./scripts/build-bootstrap.sh
 
-# --- app ------------------------------------------------------------------------------------
 
 # Staging (scripts/stage-app-assets.sh) is part of `make payload`, so it is not run separately.
 case "$MODE" in

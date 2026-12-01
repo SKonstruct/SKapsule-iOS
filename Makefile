@@ -5,8 +5,7 @@ $(VERBOSE).SILENT:
 SOURCEDIR   := $(shell printf "%q\n" "$(shell pwd)")
 OUTPUTDIR   := $(SOURCEDIR)/out/artifacts
 WORKINGDIR  := $(SOURCEDIR)/Natives/build
-# Derives from the latest reachable git tag (v1.4.0 -> 1.4.0) so the build can't claim a
-# version the releases never had. Override with SK_VERSION for CI / shallow clones.
+# From the latest reachable git tag (v1.4.0 -> 1.4.0), so a build cannot claim a version never released. SK_VERSION overrides it.
 SK_VERSION  ?= $(shell git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
 ifeq (,$(SK_VERSION))
 SK_VERSION  := 1.0.0
@@ -62,14 +61,9 @@ METHOD_JAVA_UNPACK = \
 # Unpack JRE, build stub dylibs, trim, copy into .app. Used by both 'jre' and
 # 'xcode-payload' targets.
 #
-# The layout is the stock JDK one, with no symlinks: java.home is jre25, natives and
-# `modules` are in jre25/lib, conf in jre25/conf, libjvm in jre25/lib/server. Checked by
-# running this exact libjvm on a Mac (libs retagged with vtool, JLI_Launch from a small C
-# host, -XshowSettings:properties): java.home = jre25 and sun.boot.library.path = jre25/lib.
-# Any other layout fails with "Failed setting boot class path." because the VM wants
-# <java.home>/lib/modules. The links this once created (app-root lib/conf, server/lib,
-# per-dylib links) were not needed for that, and signing services rewrite every symlink
-# in a bundle as a small text file holding the link target, which broke the JRE.
+# Stock JDK layout without symlinks: java.home = jre25, natives and `modules` in jre25/lib, conf in jre25/conf, libjvm in
+# jre25/lib/server (the VM wants <java.home>/lib/modules, else "Failed setting boot class path."). Signing services rewrite every
+# symlink in a bundle as a text file holding the target, which broke the JRE.
 METHOD_STAGE_JRE = \
 	set -e; \
 	mkdir -p $(SOURCEDIR)/out; \
@@ -110,10 +104,8 @@ METHOD_STAGE_JRE = \
 	find $(WORKINGDIR)/SKapsule.app -type l -delete
 
 
-# Built-in JIT helper (Natives/JITHelper): an app extension linking StikJIT, which attaches a
-# debugger to SKapsule so StikDebug is not needed. A separate process because a process
-# cannot debug itself. Only the extension links StikJIT. The framework sits in the app's Frameworks/, as Xcode lays out shared ones:
-# ldid cannot sign a framework nested inside an extension inside the app.
+# Built-in JIT helper (Natives/JITHelper): an extension linking StikJIT that attaches a debugger to SKapsule (a process cannot debug
+# itself). The framework sits in the app's Frameworks/ because ldid cannot sign one nested inside an extension.
 METHOD_STAGE_JITHELPER = \
 	[ -f $(SOURCEDIR)/out/stikjit/StikJIT.framework/Info.plist ] || $(SOURCEDIR)/scripts/build-stikjit-ios.sh; \
 	X=$(1)/PlugIns/SKJITHelper.appex; \
@@ -224,10 +216,8 @@ payload: jre
 		--app-icon AppIcon \
 		--output-partial-info-plist $(WORKINGDIR)/actool-info.plist
 	# Copy Info.plist, then fill in what Xcode would normally expand for us.
-	# Natives/Info.plist is an Xcode *template*: shipped as-is it leaves
-	# CFBundleIdentifier as the literal "$$(PRODUCT_BUNDLE_IDENTIFIER)" and omits
-	# the keys installd requires, so the resulting .ipa cannot be re-signed or
-	# installed -- which is exactly how it failed with a signing service.
+	# Natives/Info.plist is an Xcode template: as-is it leaves CFBundleIdentifier literal and omits keys installd requires, so the IPA
+	# cannot be re-signed or installed.
 	cp $(SOURCEDIR)/Natives/Info.plist $(WORKINGDIR)/SKapsule.app/
 	for ent in entitlements.sideload.xml entitlements.trollstore.xml; do \
 		ent_id=$$(plutil -extract application-identifier raw -o - $(SOURCEDIR)/$$ent); \
@@ -236,9 +226,7 @@ payload: jre
 			exit 1; \
 		fi; \
 	done
-	# The icon entries actool computed (CFBundleIcons, CFBundleIcons~ipad). Without them the
-	# icon files and Assets.car are in the bundle but nothing points at them, and the app
-	# installs with the generic icon. Xcode does this merge itself.
+	# Merges actool's CFBundleIcons entries (as Xcode does): without them the app installs with the generic icon.
 	for k in CFBundleIcons CFBundleIcons~ipad; do \
 		plutil -extract "$$k" json -o - $(WORKINGDIR)/actool-info.plist | \
 			xargs -0 -I{} plutil -replace "$$k" -json '{}' $(WORKINGDIR)/SKapsule.app/Info.plist || exit 1; \

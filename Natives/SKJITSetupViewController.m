@@ -24,7 +24,6 @@ static NSString *SKDeviceKind(void) {
     return UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad ? @"iPad" : @"iPhone";
 }
 
-/// Text with `**bold**` spans, the one bit of markup the steps use.
 static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     UIFont *regular = SKFont(UIFontTextStyleSubheadline, 15, UIFontWeightRegular);
     UIFont *bold = SKFont(UIFontTextStyleSubheadline, 15, UIFontWeightSemibold);
@@ -39,7 +38,6 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
 
 #pragma mark - Row
 
-/// A tappable card: icon tile, title, detail, and a chevron (or a check once that way is set up).
 @interface SKJITRow : UIControl
 - (instancetype)initWithSymbol:(NSString *)symbol title:(NSString *)title detail:(NSString *)detail done:(BOOL)done;
 @end
@@ -132,7 +130,6 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
 @property (nonatomic, strong) UIView *actionBar;
 @property (nonatomic, strong) NSTimer *poll;
 @property (nonatomic) BOOL lastJIT;
-// Enable page.
 @property (nonatomic) BOOL busy, prepared;
 @property (nonatomic, copy) NSString *status, *error;
 @end
@@ -339,7 +336,6 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     [self.content addArrangedSubview:[self labelText:subtitle style:UIFontTextStyleSubheadline size:15 weight:UIFontWeightRegular color:SKDimText()]];
 }
 
-/// Numbered steps in one card; `steps` are @[text, @(done)], with **bold** spans.
 - (void)addSteps:(NSArray<NSArray *> *)steps {
     UIStackView *list = [[UIStackView alloc] init];
     list.axis = UILayoutConstraintAxisVertical;
@@ -794,7 +790,6 @@ static BOOL SKLocalDevVPNInstalled(void) {
 
 #pragma mark - StikDebug, TrollStore, jailbreak
 
-/// Sets the method and goes back to the list, where the way now shows as done.
 - (void)useMethod:(SKJITMethod)method {
     SKBuiltinJIT.method = method;
     [self.navigationController popToRootViewControllerAnimated:YES];

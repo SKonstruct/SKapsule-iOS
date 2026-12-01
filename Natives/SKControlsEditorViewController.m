@@ -4,20 +4,13 @@
 #import "utils.h"
 
 /**
- * Hosts the same SKTouchControlOverlay the game uses, in edit mode, over a plain backdrop
- * — so the controls can be arranged from the launcher instead of booting the JVM and
- * logging in first. In edit mode the overlay reports no input and touches neither GL nor
- * the JVM, so there is nothing here to stand in for the game.
- *
- * Landscape, because the layout is stored as percentages of the landscape game surface;
- * arranging it in portrait would put everything somewhere else in play. The overlay is
- * inset exactly as GameViewController insets it, for the same reason.
+ * The same overlay the game uses, in edit mode over a plain backdrop, so controls can be arranged without booting the JVM.
+  * Landscape, because layouts are percentages of the landscape surface; inset as GameViewController does, for the same reason.
  */
 @interface SKControlsEditorViewController () <SKTouchControlOverlayDelegate>
 @property (nonatomic, strong) SKTouchControlOverlay *overlay;
 @property (nonatomic, strong) UIView *backdrop;
 @property (nonatomic, strong) UIButton *doneButton;
-/// Presets and export/import (the same library the in-game editor opens).
 @property (nonatomic, strong) SKLayoutLibrary *layoutLibrary;
 @end
 
@@ -27,7 +20,6 @@
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.blackColor;
 
-    // Stands in for the game: marks out the play area so the edges are visible.
     self.backdrop = [[UIView alloc] initWithFrame:CGRectZero];
     self.backdrop.backgroundColor = [UIColor colorWithWhite:0.04 alpha:1.0];
     self.backdrop.layer.borderWidth = 1;
@@ -35,13 +27,11 @@
     self.backdrop.layer.cornerRadius = 4;
     [self.view addSubview:self.backdrop];
 
-    // The delegate only re-insets when "Avoid screen edges" is switched; its render-scale method has no GL surface
-    // to tell here, and the scale is persisted by the overlay itself.
+    // Only re-insets on "Avoid screen edges"; no GL surface for render scale, which the overlay persists itself.
     self.overlay = [[SKTouchControlOverlay alloc] initWithFrame:CGRectZero];
     self.overlay.delegate = self;
     [self.view addSubview:self.overlay];
 
-    // The handler is what reveals the panel's "Layouts…" button.
     self.layoutLibrary = [[SKLayoutLibrary alloc] initWithPresenter:self overlay:self.overlay];
     __weak typeof(self) weakSelf = self;
     self.overlay.layoutLibraryHandler = ^{ [weakSelf.layoutLibrary show]; };
@@ -74,8 +64,7 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
 
-    // Same rect the game gives the overlay, insets included -- otherwise a control parked
-    // against an edge here lands somewhere else once the game is running.
+    // Same rect the game gives the overlay, insets included, or a control parked at an edge lands elsewhere in play.
     BOOL avoidEdges = [[NSUserDefaults.standardUserDefaults objectForKey:@"avoid_screen_edges"]
       boolValue];
     CGRect bounds = self.view.bounds;
@@ -85,8 +74,7 @@
     self.backdrop.frame = CGRectInset(bounds, 4, 4);
     self.overlay.frame = bounds;
 
-    // After the first layout: the overlay places its controls from its own bounds, so
-    // entering edit mode any earlier would arrange them against an empty rect.
+    // After the first layout: the overlay places controls from its bounds, so earlier would arrange them in an empty rect.
     if (!self.overlay.isEditing && !CGRectIsEmpty(bounds)) {
         [self.overlay toggleEditMode];
         if (self.opensSettingsPage) [self.overlay showSettingsPage];
@@ -95,8 +83,7 @@
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    // iOS does not re-evaluate supportedInterfaceOrientations just because a modal was
-    // presented, so ask for landscape outright -- the launcher behind us is portrait-only.
+    // iOS does not re-evaluate orientations when a modal is presented: ask for landscape outright (the launcher behind is portrait-only).
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
     if (scene) {
@@ -115,8 +102,7 @@
 }
 
 - (void)onDone {
-    // Leaving edit mode is what writes the layout to disk, so it must happen before the
-    // controller goes away -- and exactly once.
+    // Leaving edit mode writes the layout: before the controller goes away, exactly once.
     if (self.overlay.isEditing) {
         [self.overlay toggleEditMode];
     }
@@ -135,8 +121,7 @@
     return YES;
 }
 
-/// The bottom row of buttons sits near the home indicator's swipe area; like the game screen, ask the system
-/// for a second swipe there so a tap on a button is not held back or taken as a gesture.
+/// The bottom buttons sit by the home indicator: like the game screen, ask for a second swipe so a tap is not taken as a gesture.
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return UIRectEdgeAll;
 }

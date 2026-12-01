@@ -51,7 +51,6 @@ for j in cacio/cacio-shared.jar cacio/cacio-tta.jar frenchpress/frenchpress.jar 
     [[ -f "$ROOT/out/$j" ]] || die "missing out/$j: run ./scripts/build.sh --natives first (the device build's jars are reused)"
 done
 
-# --- the app -----------------------------------------------------------------------------------
 say "compiling the app for the simulator"
 mkdir -p "$NATIVE"
 # CMake writes Natives/config.h (version, commit) into the source tree, where the Xcode build reads it
@@ -79,7 +78,6 @@ fi
 cmake --build "$NATIVE" -j"$JOBS" 2>&1 | grep -E "error|warning: .*(link|ld)|Undefined" || true
 [[ -x "$NATIVE/SKapsule.app/SKapsule" ]] || die "the app did not build"
 
-# --- the JRE -----------------------------------------------------------------------------------
 # The same layout and trimming as METHOD_STAGE_JRE in the Makefile (keep them in step), staged under
 # out/sim so the device JRE in out/ is left as it is, and retagged once.
 if [[ ! -f "$SIM_OUT/jre25/release" ]]; then
@@ -102,7 +100,6 @@ if [[ ! -f "$SIM_OUT/jre25/release" ]]; then
     retag_sim $(find "$J" -name '*.dylib' -o -name 'jspawnhelper' | sort)
 fi
 
-# --- the bundle --------------------------------------------------------------------------------
 say "assembling $APP"
 rm -rf "$APP"
 cp -R "$NATIVE/SKapsule.app" "$APP"
