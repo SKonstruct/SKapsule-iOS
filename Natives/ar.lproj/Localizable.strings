@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "إعادة تعيين ملفات اللعبة";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "جارٍ إعادة تعيين ملفات اللعبة";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "فشل إعادة التعيين";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "تم تطبيق التعديلات مع تحذيرات";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "إظهار مؤشر الفأرة";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "استخدام اسم المستخدم وكلمة المرور";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "استخدام رمز QR بدلاً من ذلك";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "اسم حساب Steam";
 
-"Password" = "Password";
+"Password" = "كلمة المرور";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "رمز Steam Guard";
 
-"Sign in" = "Sign in";
+"Sign in" = "تسجيل الدخول";
 
-"Continue" = "Continue";
+"Continue" = "متابعة";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "جارٍ تسجيل الدخول…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "جارٍ التحقق من الرمز…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "سجّل الدخول باسم حساب Steam وكلمة المرور. تُستخدم كلمة المرور لتسجيل الدخول فقط ولا تُحفظ أبدًا.";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "أدخل اسم حساب Steam وكلمة المرور.";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "اسم الحساب أو كلمة المرور غير صحيحين.";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "يقيّد Steam محاولات تسجيل الدخول. انتظر بضع دقائق وحاول مرة أخرى.";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "لم يقبل Steam تسجيل الدخول. تحقق من اتصالك وحاول مرة أخرى.";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "أدخل رمز Steam Guard من تطبيق Steam.";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "أدخل الرمز الذي أرسله Steam إلى %@.";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "أدخل الرمز الذي أرسله Steam إلى بريدك الإلكتروني.";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "لم يتم قبول هذا الرمز.";

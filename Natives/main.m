@@ -63,11 +63,8 @@ static void init_setupHomeDirectory(void) {
     free(resolved);
 }
 
-// Keep only the `keep` newest files whose name starts with `prefix`. The JVM names
-// its crash reports and -Xlog output per-pid (hs_err_pid<N>.log, vmlog-<N>.log), so
-// nothing ever overwrites them and Share Logs would otherwise keep exporting runs
-// from weeks ago. Pruning at launch rather than at exit is deliberate: the previous
-// run's crash report has to survive the relaunch, since that is when it gets shared.
+// The JVM names crash reports and -Xlog output per pid so nothing overwrites them, and Share Logs would export weeks-old runs. Pruned at
+// launch, not exit: the previous run's crash report must survive the relaunch, which is when it is shared.
 static void prune_logs(NSString *home, NSString *prefix, NSUInteger keep) {
     NSMutableArray<NSString *> *matches = [NSMutableArray array];
     for (NSString *name in [fm contentsOfDirectoryAtPath:home error:nil]) {
@@ -94,10 +91,8 @@ static void prune_logs(NSString *home, NSString *prefix, NSUInteger keep) {
     }
 }
 
-// ASan reads its configuration from ASAN_OPTIONS, which cannot be set for a sideloaded
-// iOS app, so supply it through the documented weak hook instead. The signal handlers are
-// all left to the JVM: it installs its own for SIGSEGV/SIGBUS and fights ASan otherwise.
-// Heap errors are reported through ASan's own instrumentation, which needs no signals.
+// ASAN_OPTIONS cannot be set for a sideloaded app, so use the documented weak hook. Signal handlers stay with the JVM (it installs its
+// own for SIGSEGV/SIGBUS and fights ASan otherwise); heap errors use ASan's instrumentation, which needs no signals.
 const char *__asan_default_options(void);
 const char *__asan_default_options(void) {
     return "detect_leaks=0"
@@ -107,9 +102,8 @@ const char *__asan_default_options(void) {
            ":malloc_context_size=30";
 }
 
-/// Best effort: a full disk or a closed fd must not stop the reader below from draining the
-/// pipe, or the JVM would block on its next print. Unlike NSFileHandle's writeData:, which
-/// raises on ENOSPC, this just gives up on the chunk.
+/// A full disk or closed fd must not stop the reader draining the pipe (the JVM would block on its next print). Unlike
+/// NSFileHandle's writeData: (raises on ENOSPC) this gives up on the chunk.
 static void write_all(int fd, const char *buf, size_t length) {
     while (length > 0) {
         ssize_t written = write(fd, buf, length);
@@ -131,9 +125,7 @@ static void __attribute__((unused)) init_redirectStdio(void) {
     [fm removeItemAtPath:oldName error:nil];
     [fm moveItemAtPath:currName toPath:oldName error:nil];
 
-    // The JVM names them per-pid so they never overwrite each other and would otherwise
-    // pile up forever. Keep three: a crash is often only diagnosable next to the runs
-    // either side of it.
+    // Keep three: a crash is often only diagnosable next to the runs either side of it.
     prune_logs(home, @"hs_err_pid", 3);
     prune_logs(home, @"vmlog-", 3);
     prune_logs(home, @"vmout-", 3);
@@ -156,10 +148,7 @@ static void __attribute__((unused)) init_redirectStdio(void) {
     setvbuf(stdout, 0, _IOLBF, 0);
     setvbuf(stderr, 0, _IONBF, 0);
 
-    // Tee: keep a copy of the original stdout so console output (Xcode /
-    // Console.app) still works, while also writing everything to latestlog.txt so
-    // the launcher's "Share Logs" can capture non-Xcode (StikJIT)
-    // launches.
+    // Tee: the original stdout is kept for Xcode / Console.app while everything also goes to latestlog.txt for Share Logs (non-Xcode launches).
     static int origOut;
     origOut = dup(fileno(stdout));
 
@@ -176,10 +165,8 @@ static void __attribute__((unused)) init_redirectStdio(void) {
           if (origOut >= 0) {
               write_all(origOut, buf, (size_t)rsize);
           }
-          // Deliberately no synchronizeFile: an fsync per <=2KB chunk turned a few MB of
-          // log text into 1073 MB of actual disk writes in one 8-minute session, which
-          // tripped iOS's daily disk-write limit. write(2) already hands the data to the
-          // kernel, so it survives a process crash -- which is all "Share Logs" needs.
+          // No synchronizeFile: an fsync per <=2KB chunk turned a few MB of log into 1073 MB of disk writes in 8 minutes and tripped iOS's daily
+                    // limit. write(2) hands the data to the kernel, so it survives a process crash, which is all Share Logs needs.
           write_all(logFd, buf, (size_t)rsize);
       }
       [file closeFile];
@@ -206,11 +193,8 @@ static void init_logDeviceAndVer(void) {
     NSLog(@"[Pre-Init] Install type: %s", type);
 }
 
-// Ports Android's PrefsInstaller. Without this the game runs on SK's stock defaults --
-// anonymous_logon=true forces the Guest intro, and compatibility_mode/render_quality are
-// wrong for a phone GPU. The ".java/.userPrefs" tail is the segment the JDK's
-// FileSystemPreferences appends to -Djava.util.prefs.userRoot (see JavaLauncher.m).
-// Written once: a returning player's settings must never be clobbered.
+// Ports Android's PrefsInstaller: SK's stock defaults force the Guest intro (anonymous_logon=true) and suit no phone GPU. The
+// ".java/.userPrefs" tail is what FileSystemPreferences appends to -Djava.util.prefs.userRoot (JavaLauncher.m). Written once.
 static void init_seedGamePrefs(const char *home) {
     NSString *prefsDir =
         [NSString stringWithFormat:@"%s/home/.userPrefs/.java/.userPrefs/projectx", home];
@@ -263,12 +247,8 @@ static void init_setupGameDirs(void) {
 }
 
 int main(int argc, char *argv[]) {
-    // libjli's macOS/iOS launcher re-invokes main() (via apple_main) on the
-    // thread that must run the VM's main class. Once launchJVM has resolved
-    // JLI_Launch, forward that re-entry straight back into it so the main class
-    // actually runs on this thread — the launcher's JAVA_STARTED_ON_FIRST_THREAD
-    // guard prevents further recursion. Parking here instead deadlocks the
-    // launch. Mirrors Amethyst-iOS.
+    // libjli re-invokes main() (via apple_main) on the thread that must run the main class: forward that re-entry back into JLI_Launch
+        // (JAVA_STARTED_ON_FIRST_THREAD stops recursion); parking here deadlocks the launch. As Amethyst-iOS.
     if (pJLI_Launch) {
         NSLog(@"[Pre-init] libjli main() re-entry — forwarding into JLI_Launch");
         return pJLI_Launch(argc, (const char **)argv, 0, NULL, 0, NULL, "25-internal", "25", "java", "openjdk", 0, 1, 0,

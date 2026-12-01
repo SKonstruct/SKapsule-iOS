@@ -4,13 +4,7 @@
 #import <CommonCrypto/CommonDigest.h>
 #import <UIKit/UIKit.h>
 
-/**
- * Entries no mod may replace, lowercased; archive entries are compared lowercased too, as
- * KnightLauncher matches them case-insensitively.
- *
- * Kept in step with KnightLauncher's ModManager.FILTER_LIST: configs that very often
- * collide with game updates.
- */
+/** Lowercased, compared case-insensitively as KnightLauncher does; mirrors its ModManager.FILTER_LIST (configs that often collide with game updates). */
 static NSSet<NSString *> *SKModFilteredFiles(void) {
     static NSSet<NSString *> *files;
     static dispatch_once_t once;
@@ -75,10 +69,8 @@ static NSSet<NSString *> *SKModFilteredFiles(void) {
 }
 
 /**
- * How many files a mod would write, which is what SKModOrder ranks by. A modpack is the sum of its
- * inner mods (the top-level `.zip` entries, which is what the apply unpacks from it). Only entry
- * names are read for a plain mod: the filter below rejects every entry, so nothing is inflated.
- * A mod that cannot be read counts 0, so it sorts last and fails on its own when applied.
+ * What SKModOrder ranks by. A modpack sums its inner mods (top-level `.zip` entries); a plain mod reads only entry names (the filter
+  * rejects every entry, so nothing is inflated); an unreadable mod counts 0, sorts last and fails on its own.
  */
 static NSInteger SKModFilesChanged(NSString *modPath, NSSet<NSString *> *protectedFiles) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
@@ -131,11 +123,7 @@ static NSDictionary<NSString *, NSString *> *SKReadGetdown(NSString *path) {
     return out;
 }
 
-/**
- * Getdown's version-2 jar digest: SHA-256 over every entry's contents in name order, so it
- * identifies the contents regardless of how the archive was written. Directory entries
- * contribute no bytes, so skipping them changes nothing.
- */
+/** Getdown's v2 digest: SHA-256 over entry contents in name order, independent of how the archive was written; directories add no bytes. */
 static NSString *SKGetdownDigest(NSString *jarPath) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
     NSMutableDictionary<NSString *, NSData *> *contents = [NSMutableDictionary dictionary];
@@ -173,16 +161,11 @@ static NSError *SKRestoreFailure(NSString *message) {
 }
 
 /**
- * Puts the game's own code/config.jar and code/projectx-config.jar back, which is where
- * class and locale mods are merged. KnightLauncher does this on every mount; merging into
- * last run's output keeps changes from mods that have since been removed.
- *
- * "The game's own" means matching the install's getdown digest2.txt. A jar that does not
- * is re-fetched for the installed version and only swapped in once it matches too, so the
- * host cannot hand us anything else. Untouched jars need no network. Call off the main
- * queue: it may block on the download.
- *
- * @return nil on success, otherwise a message for the user.
+ * Class and locale mods merge here, and merging into last run's output keeps changes from removed mods (as KnightLauncher). "The
+  * game's own" matches the install's digest2.txt; a mismatch is re-fetched and swapped in only once it matches, so the host cannot
+  * hand us anything else. Untouched jars need no network. Call off the main queue (it may block on the download).
+  *
+  * @return nil on success, otherwise a message for the user.
  */
 static NSString *SKRestorePristineCodeJars(NSString *skPath) {
     NSDictionary *digests = SKReadGetdown([skPath stringByAppendingPathComponent:@"digest2.txt"]);
@@ -790,9 +773,8 @@ static NSString *SKJarsFingerprint(void) {
 
       NSSet<NSString *> *protectedFiles = SKModFilteredFiles();
 
-      // A later mod wins where two change the same file, so the order matters. It is worked out
-      // here, never chosen: the mods that change the most files go first and a small, targeted one
-      // beats a broad one (see SKModOrder). contentsOfDirectoryAtPath: has no defined order.
+      // A later mod wins on a shared file, so the order is worked out, never chosen: most files first, a small targeted mod beats a broad
+            // one (SKModOrder). contentsOfDirectoryAtPath: has no defined order.
       zipsOrModpacks = [[SKModOrder optimalOrderOfNames:zipsOrModpacks
                                            filesChanged:^NSInteger(NSString *name) {
                                              return SKModFilesChanged([modsPath stringByAppendingPathComponent:name],

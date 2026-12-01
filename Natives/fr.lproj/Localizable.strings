@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "Réinitialiser les fichiers du jeu";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "Réinitialisation des fichiers du jeu";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "Échec de la réinitialisation";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "Mods appliqués avec avertissements";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "Afficher le curseur";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "Utiliser identifiant et mot de passe";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "Utiliser plutôt un code QR";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Nom de compte Steam";
 
-"Password" = "Password";
+"Password" = "Mot de passe";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Code Steam Guard";
 
-"Sign in" = "Sign in";
+"Sign in" = "Se connecter";
 
-"Continue" = "Continue";
+"Continue" = "Continuer";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "Connexion…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "Vérification du code…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Connectez-vous avec votre nom de compte Steam et votre mot de passe. Le mot de passe n'est utilisé que pour la connexion et n'est jamais enregistré.";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "Saisissez votre nom de compte Steam et votre mot de passe.";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "Nom de compte ou mot de passe incorrect.";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam limite les tentatives de connexion. Patientez quelques minutes et réessayez.";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steam n'a pas accepté la connexion. Vérifiez votre connexion Internet et réessayez.";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "Saisissez le code Steam Guard depuis l'application Steam.";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "Saisissez le code envoyé par Steam à %@.";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "Saisissez le code envoyé par Steam par e-mail.";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "Ce code n'a pas été accepté.";

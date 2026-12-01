@@ -156,12 +156,9 @@ static jint nativeDrainInput(JNIEnv *env, jclass clazz, jintArray out) {
     return count;
 }
 
-// The drawable size, published by GameViewController whenever it (re)builds the drawable.
-// This must never be answered by asking GL: the only caller is glfwCreateWindow, which
-// LWJGL runs *before* glfwMakeContextCurrent, so there is no current context and every
-// glGet is a silent no-op. That is what made the game start with a full-size viewport in a
-// render-scaled framebuffer, showing only the bottom-left corner. Android has always read
-// plain cached ints here (sklauncher.c's gfx.width/height); this matches it.
+// Published by GameViewController on every drawable build. Never ask GL: glfwCreateWindow runs before glfwMakeContextCurrent, so there
+// is no context and glGet is a silent no-op (the game started full-size in a render-scaled framebuffer, showing the bottom-left
+// corner). Android reads cached ints (sklauncher.c gfx.width/height); this matches.
 static atomic_int gDrawableWidth;
 static atomic_int gDrawableHeight;
 
@@ -171,9 +168,7 @@ void sk_gl_set_drawable_size(int width, int height) {
     atomic_store(&gDrawableHeight, height);
 }
 
-// The graphics pass (skgfx.c). What the game was last told its window size is, packed w<<32|h, 0 until
-// it first asks; the native drawable size as the view controller last said it (it changes a moment
-// after the settings do).
+// skgfx.c: the size the game was last told (w<<32|h, 0 until it asks), and the native drawable size as the view controller last said it.
 static _Atomic uint64_t gToldSize;
 static atomic_int gNativeWidth;
 static atomic_int gNativeHeight;
@@ -310,10 +305,8 @@ void sk_gl_reset_render_ready(void) {
     atomic_store(&gContextTaken, 0);
 }
 
-// Rebuilding the drawable is GL work, and this context belongs to SK's render thread --
-// doing it from the main thread is undefined behaviour that corrupts the driver's heap.
-// The resolution slider therefore only raises this flag; the resize happens below, at the
-// end of a frame, on the thread that owns the context.
+// Rebuilding the drawable is GL on SK's render thread's context; the main thread would corrupt the driver heap. The slider only raises
+// this flag and the resize happens at the end of a frame on the owning thread.
 static atomic_int gResizePending;
 
 void sk_gl_request_resize(void) {
@@ -337,18 +330,16 @@ static void apply_pending_resize(void) {
         glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
     }
 
-    // Tell SK the framebuffer changed so it re-lays out its HUD and render targets. The
-    // callback runs on this same thread when GLFW.java drains the queue, so it is safe to
-    // let it rebuild GL objects. Only ever pushed for a deliberate resolution change.
+    // SK re-lays out its HUD and render targets; the callback runs on this thread when GLFW.java drains the queue, so rebuilding GL
+        // objects is safe. Only for a deliberate resolution change.
     if (width > 0 && height > 0) {
         sk_gl_set_drawable_size((int)width, (int)height);
         push_size_if_changed();
     }
 }
 
-// iOS kills an app that submits GL work once it is in the background, and the render thread
-// only ever reaches the GPU through nativeSwapBuffers' present. SceneDelegate raises this when
-// the scene stops being active and clears it when it is active again.
+// iOS kills an app that submits GL work in the background and the render thread reaches the GPU only via nativeSwapBuffers' present;
+// SceneDelegate raises this when the scene stops being active and clears it when active again.
 static struct {
     pthread_mutex_t lock;
     pthread_cond_t resumed;
@@ -427,10 +418,8 @@ static jboolean nativeGetGamepadState(JNIEnv *env, jclass clazz, jbyteArray outB
     return JNI_TRUE;
 }
 
-// The game's own mouse cursor: the art it selected as its window cursor (GLFW.glfwSetCursor in the shim), RGBA with
-// a hotspot, in game pixels. The game screen draws it where the game's cursor is when the setting is on. No pixels
-// (width 0) means there is no cursor to draw. Posted on the main queue; userInfo has `image` (a UIImage, 1 pixel per
-// point of art) and `hotspot` (an NSValue CGPoint in the same pixels) when there is art.
+// Cursor art from the shim's glfwSetCursor: RGBA with a hotspot in game pixels; width 0 means none. Posted on the main queue with
+// userInfo `image` (UIImage, 1 pixel per point) and `hotspot` (NSValue CGPoint) when there is art.
 NSString *const SKGameCursorDidChangeNotification = @"SKGameCursorDidChange";
 
 static void SKFreeCursorPixels(void *info, const void *data, size_t size) {

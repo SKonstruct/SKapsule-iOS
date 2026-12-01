@@ -30,55 +30,33 @@
 }
 
 /**
- * Copies the bundle's jars over the staged ones whenever they differ.
- *
- * Runs on every launch, not just when the version marker moves: an app update that
- * rebuilt frenchpress or cacio from the same commit leaves the marker untouched, and
- * the game would keep loading last month's jar. Each file is compared first, so the
- * steady-state cost is a handful of stat() calls.
+ * Every launch, not just on a version bump: an app update that rebuilt frenchpress or cacio from the same commit leaves the marker
+  * untouched and the game would keep loading last month's jar. Files are compared first: a few stat() calls in steady state.
  */
 /**
- * Drops a getdown-managed jar that no longer yields its resources, so getdown re-downloads
- * it on this launch.
- *
- * Getdown decides a resource is valid purely from "the file and its .jarv marker exist"
- * (Resource.isMarkedValid) -- it never re-hashes. So a jar that our own mod path rewrote
- * into something java.util.zip cannot read stays broken forever, and the game dies with
- * "Unable to locate resource [path=config/manager.txt]" followed by a NullPointerException
- * deep in its config code, with the boot overlay still showing the last download status.
+ * Getdown calls a resource valid when the file and its .jarv marker exist (Resource.isMarkedValid) and never re-hashes, so a jar our
+  * mod path rewrote into something zip cannot read stays broken: the game dies with "Unable to locate resource" and an NPE in its
+  * config code, the overlay still on the last download status.
  */
 + (void)repairGameJars {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     if (!homeEnv) return;
 
-    // Canary: this entry lives in projectx-config.jar and is the first thing SK's
-    // ConfigManager asks for. If it is unreachable nothing else in that jar loads either,
-    // and the client dies in its config code long before it draws a frame.
+    // Canary: the first entry SK's ConfigManager asks for; unreachable means nothing else in that jar loads either.
     NSString *jar = [NSString stringWithFormat:@"%s/sk/code/projectx-config.jar", homeEnv];
     if (![fm fileExistsAtPath:jar]) return;
     if ([SKZipUtils zipFile:jar containsEntry:@"rsrc/config/manager.properties"]) return;
 
-    // Refetching replaces the jar wholesale, so any locale mod baked into it is lost. That
-    // is the right trade only because the alternative is a client that cannot start -- say
-    // so in the log, since the user will see their mods revert.
+    // Refetching replaces the jar, losing baked-in locale mods: right only because the alternative is a client that cannot start, so log it.
     NSLog(@"[SKInstaller] projectx-config.jar yields no resources; refetching (mods in it "
           @"will need re-applying)");
     [self dropGetdownResource:jar];
 }
 
 /**
- * Forces getdown to re-unpack the rsrc bundles when their unpacked tree has gone missing.
- *
- * The bundles are "uresource" entries: getdown unpacks them as a side effect the first
- * time it validates them, then writes a ".jarv" marker and never looks again. Our own mod
- * apply/remove purges the unpacked tree and rebuilds it by hand, so an interrupted run
- * leaves the jars and their markers in place with nothing extracted -- and the client dies
- * looking for its UI descriptors and sounds.
- *
- * Deleting only the markers is deliberate: the jars themselves still match digest.txt, so
- * getdown re-validates them without re-downloading half a gigabyte, and the unpack runs
- * as part of that. (Do not do this to a jar we have rewritten ourselves -- there the
- * digest will not match and getdown replaces it, silently undoing the mods.)
+ * Getdown unpacks "uresource" bundles once, writes a ".jarv" marker and never looks again, while mod apply/remove rebuilds the tree
+  * by hand, so an interrupted run leaves jars and markers with nothing extracted. Only the markers are deleted: the jars still match
+  * digest.txt, so nothing is re-downloaded. Never do this to a jar we rewrote: the digest mismatches and getdown undoes the mods.
  */
 + (void)repairUnpackedResources {
     const char *homeEnv = getenv("SKAPSULE_HOME");
@@ -202,9 +180,8 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
     unsigned long long size = [srcAttrs[NSFileSize] unsignedLongLongValue];
     if ([dstAttrs[NSFileSize] unsignedLongLongValue] != size)
         return NO;
-    // A small jar (the bootstrap, frenchpress, cacio) is compared byte for byte: it is native-coupled (the app registers
-    // JNI methods the jar must have), a rebuild can keep its size, and bundle mtimes are not a promise (a reproducible
-    // build or a re-signed IPA can reset them).
+    // Small jars are compared byte for byte: native-coupled (the app registers JNI methods the jar must have), a rebuild can keep its
+        // size, and bundle mtimes can be reset by a reproducible build or re-signed IPA.
     if (size <= kContentCompareLimit)
         return [fm contentsEqualAtPath:dst andPath:src];
     // Equal, not newer-or-equal: a downgrade (or any build that preserves timestamps)
@@ -236,9 +213,7 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
 
         NSString *src = [srcDir stringByAppendingPathComponent:file];
         NSString *dst = [dstDir stringByAppendingPathComponent:file];
-        // Compare against the bundle copy rather than trusting a build stamp: an app
-        // update that rebuilt a jar without moving the version marker would otherwise
-        // keep serving the stale one forever.
+        // Against the bundle copy, not a build stamp: an update that rebuilt a jar without moving the version marker would serve the stale one.
         if ([self staged:dst matchesSource:src])
             continue;
         [fm removeItemAtPath:dst error:nil];

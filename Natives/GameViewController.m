@@ -225,9 +225,7 @@ static void push_characters(NSString *characters) {
     }
 }
 
-/// `emitCharacters` is NO for pressesChanged, which fires when an already-held key's
-/// properties change (force, modifier flags) rather than on a repeat -- emitting there
-/// types the character a second time.
+/// `emitCharacters` is NO for pressesChanged (an already-held key's force or modifiers changed, not a repeat): emitting would type twice.
 static BOOL push_key_event(UIKey *key, int action, BOOL emitCharacters) {
     if (!key)
         return NO;
@@ -266,7 +264,6 @@ static BOOL push_key_event(UIKey *key, int action, BOOL emitCharacters) {
 
 typedef NS_ENUM(NSInteger, SKLoginMode);
 
-/// Colours of the Steam sign-in card: SKonstruct/brand tokens/colors.json, copied at a750940.
 static UIColor *skBrand(uint32_t rgb) {
     return [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0 green:((rgb >> 8) & 0xFF) / 255.0 blue:(rgb & 0xFF) / 255.0 alpha:1];
 }
@@ -280,7 +277,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @interface GameViewController () <SKTouchControlOverlayDelegate, UIPointerInteractionDelegate, UITextFieldDelegate>
 @property (nonatomic, strong) UIView *surfaceView;
 @property (nonatomic, strong) SKTouchControlOverlay *touchControls;
-/// Presets and export/import for the in-game editor (the standalone editor has its own).
 @property (nonatomic, strong) SKLayoutLibrary *layoutLibrary;
 @property (nonatomic, strong) UIButton *editLayoutButton;
 @property (nonatomic, strong) UIButton *keyboardButton;
@@ -291,8 +287,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, assign) BOOL gfxOffscreen;          // the offscreen pass is on (see SKGfxSettings.h)
 @property (nonatomic, strong) UIView *fpsPill;
 @property (nonatomic, strong) UILabel *fpsLabel;
-/// The game's own mouse cursor drawn over the game (a setting, off by default): the art it selected as its window
-/// cursor (glfw_ios.m), hotspot on the point the game last saw the pointer. A mouse's own pointer is hidden meanwhile.
+/// The art the game selected as its window cursor (glfw_ios.m), hotspot on the last pointer point; a mouse's own pointer is hidden meanwhile.
 @property (nonatomic, strong) UIImageView *cursorView;
 @property (nonatomic, strong) UIImage *gameCursorImage;
 @property (nonatomic, assign) CGPoint gameCursorHotspot;
@@ -310,10 +305,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, strong) UIImageView *signInQR;
 @property (nonatomic, strong) UIStackView *signInRow;
 @property (nonatomic, strong) UIStackView *signInText;
-/// Raised when the portrait sign-in phase ends: the drawable still has the portrait size.
 @property (nonatomic, assign) BOOL resyncDrawableAfterPortrait;
 @property (nonatomic, strong) UILabel *signInBody;
-// The username/password form, shown in the sign-in card in place of the QR code.
 @property (nonatomic, strong) UIStackView *signInForm;
 @property (nonatomic, strong) UILabel *signInFormTitle;
 @property (nonatomic, strong) UILabel *signInFormMessage;
@@ -333,7 +326,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, strong) NSTimer *bootWatchdog;
 @property (nonatomic, strong) UIButton *controlsToggle;
 @property (nonatomic, assign) int primaryTouchButton;
-/// Mouse buttons last reported down (bit 0 left, 1 right, 2 middle); a finger leaves this 0.
 @property (nonatomic, assign) unsigned pointerButtons;
 @property (nonatomic, assign) BOOL primaryTouchIsPointer;
 @end
@@ -344,7 +336,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.blackColor;
 
-    // GL surface
     EAGLView *surfaceView = [[EAGLView alloc] initWithFrame:self.view.bounds];
     surfaceView.inputDelegate = self;
     self.surfaceView = surfaceView;
@@ -355,15 +346,9 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
     gEAGLLayer = (CAEAGLLayer *)self.surfaceView.layer;
     gEAGLLayer.opaque = YES;
-    // Render scale is a framebuffer divisor: render smaller and let CoreAnimation upscale.
-    // It has to be in place before the first renderbufferStorage below, or SK asks
-    // nativeGetSurfaceSize during init, gets the full-resolution size, and lays its HUD out
-    // for a framebuffer that no longer exists.
-    //
-    // Set it through the view's contentScaleFactor, never on the layer: UIKit re-applies
-    // contentScaleFactor to layer.contentsScale whenever the view joins a window or lays
-    // out, so a value written straight to the layer here is silently reset to the screen
-    // scale and the game comes up at full resolution.
+    // Render scale is a framebuffer divisor, in place before the first renderbufferStorage or SK reads the full size during init
+        // and lays its HUD out for a framebuffer that no longer exists. Set via the view's contentScaleFactor, never the layer: UIKit
+        // re-applies it to layer.contentsScale on window join and layout, silently resetting a direct write to full resolution.
     self.layoutRenderScale = [SKTouchLayout loadLayout].renderScale;
     [self applyGfxConfig];
     self.surfaceView.contentScaleFactor = self.renderScaleFactor;
@@ -372,8 +357,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gEAGLLayer.drawableProperties =
         @{kEAGLDrawablePropertyRetainedBacking: @(NO), kEAGLDrawablePropertyColorFormat: kEAGLColorFormatRGBA8};
 
-    // The flag latches once per process; a second game launch would otherwise skip
-    // the render-ready callback and leave the boot overlay up forever.
+    // The flag latches once per process: a second launch would skip the render-ready callback and leave the boot overlay up.
     sk_gl_reset_render_ready();
     gEAGLContext = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
     if (!gEAGLContext) {
@@ -384,12 +368,10 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     glGenRenderbuffers(1, &gRenderbuffer);
     glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
 
-    // Sized to the surface rather than the view: with "avoid screen edges" on they differ,
-    // and controls laid out against the view would sit outside the game.
+    // Sized to the surface, not the view: with "avoid screen edges" they differ and controls would sit outside the game.
     self.touchControls = [[SKTouchControlOverlay alloc] initWithFrame:self.surfaceView.frame];
     self.touchControls.delegate = self;
     [self.view addSubview:self.touchControls];
-    // The handler is what reveals the panel's "Layouts…" button.
     self.layoutLibrary = [[SKLayoutLibrary alloc] initWithPresenter:self overlay:self.touchControls];
     __weak typeof(self) weakLibraryOwner = self;
     self.touchControls.layoutLibraryHandler = ^{ [weakLibraryOwner.layoutLibrary show]; };
@@ -401,8 +383,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                                   action:@selector(onToggleEditLayout)];
     self.keyboardButton = [self chromeButtonWithSymbol:@"keyboard"
                                                 action:@selector(onToggleKeyboard)];
-    // A shortcut for the editor's "Show Controls" switch, for hiding the controls to see the screen without opening
-    // the editor first.
+    // Shortcut for the editor's "Show Controls" switch.
     self.controlsToggle = [self chromeButtonWithSymbol:@"eye" action:@selector(onToggleControls)];
     [self refreshControlsToggleIcon];
     // The combat buttons follow the game (a level or not); the bootstrap reports it from the game's JVM thread.
@@ -423,8 +404,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                                name:SKGameCursorDidChangeNotification
                                              object:nil];
 
-    // Scroll wheel / two-finger trackpad scroll. A pan restricted to discrete scroll only
-    // fires for real scroll input, so it cannot swallow touches meant for the game.
+    // Scroll wheel / two-finger trackpad: a pan restricted to discrete scroll fires only for real scroll input, so it cannot swallow touches.
     UIPanGestureRecognizer *scroll =
       [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleScroll:)];
     scroll.allowedScrollTypesMask = UIScrollTypeMaskDiscrete;
@@ -453,7 +433,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     [self setDrawableSize:CGSizeMake(width, height)];
     [EAGLContext setCurrentContext:nil];
 
-    // Boot overlay (shown while getdown runs)
     self.bootOverlay = [[UIView alloc] initWithFrame:self.view.bounds];
     self.bootOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.bootOverlay.backgroundColor = UIColor.blackColor;
@@ -483,14 +462,12 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         [self.bootStatus.trailingAnchor constraintEqualToAnchor:self.bootOverlay.trailingAnchor constant:-32],
     ]];
 
-    // Register NativeBridge callbacks
     __weak typeof(self) weakSelf = self;
     self.signInTask = UIBackgroundTaskInvalid;
 
     [SKNativeBridge setBootStatusHandler:^(NSString *message) {
       weakSelf.bootStatus.text = message;
-      // A first launch downloads the game, which takes minutes while status keeps arriving:
-      // only a silence of kBootTimeout is a stall.
+      // A first launch downloads for minutes while status keeps arriving: only silence of kBootTimeout is a stall.
       if (weakSelf.bootWatchdog.valid) [weakSelf startBootWatchdog];
     }];
 
@@ -607,10 +584,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gamepad.dpad.left.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
       sk_gamepad_set_button(SKGamepadButtonDpadLeft, pressed);
     };
-    // GCControllerDirectionPad reports +1 for up. GLFW's standard layout, Android's
-    // MotionEvent.AXIS_Y, and both of our own touch joysticks are all up-negative, so the
-    // Y axes have to be flipped or a controller drives the character the wrong way while
-    // the on-screen stick works.
+    // GCControllerDirectionPad reports +1 up; GLFW, Android and our touch sticks are up-negative, so flip Y or a controller drives the wrong way.
     gamepad.leftThumbstick.valueChangedHandler = ^(GCControllerDirectionPad *stick, float xValue, float yValue) {
       sk_gamepad_set_axis(SKGamepadAxisLeftX, fabsf(xValue) < SKAxisDeadzone ? 0.0f : xValue);
       sk_gamepad_set_axis(SKGamepadAxisLeftY, fabsf(yValue) < SKAxisDeadzone ? 0.0f : -yValue);
@@ -651,11 +625,9 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gamepad.rightThumbstickButton.pressedChangedHandler = nil;
 }
 
-/// Points -> framebuffer pixels. Read from the size recorded when the drawable was last
-/// built, never by querying GL: this runs on the main thread for every touch move and
-/// hover, while SK's render thread has gEAGLContext current. Two threads issuing commands
-/// into one EAGLContext corrupts the driver's heap -- it is what made every libmalloc
-/// "corruption of free block" abort land in AppleMetalGLRenderer.
+/// Uses the size recorded at the last drawable build, never GL: this runs on the main thread per touch move while SK's render
+/// thread has gEAGLContext current, and two threads on one EAGLContext corrupt the driver heap (the libmalloc "corruption of free
+/// block" aborts in AppleMetalGLRenderer).
 - (void)setDrawableSize:(CGSize)size {
     self.lastDrawableSize = size;
     sk_gl_set_drawable_size((int)size.width, (int)size.height);
@@ -694,10 +666,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 - (void)handleScroll:(UIPanGestureRecognizer *)recognizer API_AVAILABLE(ios(13.4)) {
     CGPoint delta = [recognizer translationInView:self.surfaceView];
-    // ~16pt per notch, matching how far a discrete wheel step moves a scroll view. Only
-    // the consumed whole notches are subtracted: zeroing the translation outright would
-    // throw away the remainder, and a device reporting less than a notch per event would
-    // never scroll at all.
+    // ~16pt per notch. Only consumed whole notches are subtracted: zeroing the translation drops the remainder, and a device
+        // reporting under a notch per event would never scroll.
     static const CGFloat kPointsPerNotch = 16.0;
     int ticks = (int)(delta.y / kPointsPerNotch);
     if (ticks == 0) return;
@@ -707,7 +677,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     sk_input_push_scroll(ticks);
 }
 
-/// Sends the press or release of every mouse button whose state differs from the last report.
 - (void)syncPointerButtons:(unsigned)mask {
     unsigned pressed, released;
     SKMouseButtonChanges(self.pointerButtons, mask, &pressed, &released);
@@ -721,7 +690,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     UITouch *touch = touches.anyObject;
     if (self.primaryTouch) {
-        // Another button of the pointer already held down, if UIKit reports it as a new touch.
         if (self.primaryTouchIsPointer && touch.type == UITouchTypeIndirectPointer) {
             [self sendCursorForTouch:touch];
             [self syncPointerButtons:(unsigned)event.buttonMask];
@@ -733,7 +701,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     [self sendCursorForTouch:touch];
     if (self.primaryTouchIsPointer) {
         self.pointerButtons = 0;
-        // A press that reports no button is the primary one.
         [self syncPointerButtons:(unsigned)event.buttonMask ?: 1u];
     } else {
         self.primaryTouchButton = 0;
@@ -745,7 +712,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (self.primaryTouch && [touches containsObject:self.primaryTouch]) {
         [self sendCursorForTouch:self.primaryTouch];
-        // A button pressed or released while another is held shows up here as a new mask.
         if (self.primaryTouchIsPointer && event.buttonMask != 0) {
             [self syncPointerButtons:(unsigned)event.buttonMask];
         }
@@ -757,7 +723,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         return;
     [self sendCursorForTouch:self.primaryTouch];
     if (self.primaryTouchIsPointer) {
-        // The pointer lifting ends every button still held.
         [self syncPointerButtons:0];
     } else {
         sk_input_push_mouse_button(self.primaryTouchButton, NO);
@@ -807,8 +772,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 #pragma mark - Steam sign-in
 
-/// The module grid as an image: whitespace-free rows of '1' (dark) and '0', a white 4-module quiet zone,
-/// and an integer pixel size per module so scaling never blurs an edge.
+/// Rows of '1' (dark) and '0', a white 4-module quiet zone, an integer pixel size per module so scaling never blurs an edge.
 static UIImage *skQRImage(NSString *modules) {
     NSMutableArray<NSString *> *rows = [NSMutableArray array];
     NSUInteger cols = 0;
@@ -835,7 +799,6 @@ static UIImage *skQRImage(NSString *modules) {
         NSString *row = rows[r];
         for (NSUInteger c = 0; c < row.length; c++) {
             if ([row characterAtIndex:c] != '1') continue;
-            // The context's origin is bottom-left.
             CGContextFillRect(ctx, CGRectMake((c + quiet) * px, (totalH - 1 - (r + quiet)) * px, px, px));
         }
     }
@@ -901,7 +864,6 @@ static UIImage *skQRImage(NSString *modules) {
     buttons.spacing = 8;
     buttons.alignment = UIStackViewAlignmentCenter;
 
-    // For someone with no second device to show the code to, and no way to scan it from a screenshot.
     UIButtonConfiguration *passwordConfig = [UIButtonConfiguration plainButtonConfiguration];
     passwordConfig.title = NSLocalizedString(@"Use username and password", nil);
     passwordConfig.baseForegroundColor = skBrandPinkText();
@@ -921,15 +883,13 @@ static UIImage *skQRImage(NSString *modules) {
     row.alignment = UIStackViewAlignmentCenter;
     UIStackView *form = [self buildSignInForm];
 
-    // One of the two shows at a time; a stack skips the hidden one, so the card is sized by what is
-    // on screen rather than by the taller of the two.
+    // One shows at a time; a stack skips the hidden one, so the card is sized by what is on screen.
     UIStackView *container = [[UIStackView alloc] initWithArrangedSubviews:@[ row, form ]];
     container.axis = UILayoutConstraintAxisVertical;
     container.translatesAutoresizingMaskIntoConstraints = NO;
     [card addSubview:container];
 
     UILayoutGuide *safe = overlay.safeAreaLayoutGuide;
-    // Centred, but pushed up out of the keyboard's way while a field is being typed in.
     NSLayoutConstraint *centerY = [card.centerYAnchor constraintEqualToAnchor:overlay.centerYAnchor];
     centerY.priority = UILayoutPriorityDefaultHigh;
     [NSLayoutConstraint activateConstraints:@[
@@ -953,7 +913,6 @@ static UIImage *skQRImage(NSString *modules) {
     [self updateSignInLayout];
 }
 
-/// QR beside the text in landscape, QR above it in portrait (where the sign-in normally runs).
 - (void)updateSignInLayout {
     if (!self.signInRow) return;
     BOOL portrait = self.view.bounds.size.width < self.view.bounds.size.height;
@@ -965,7 +924,6 @@ static UIImage *skQRImage(NSString *modules) {
 
 /// Called again each time Steam rotates the challenge, so it updates the one overlay in place.
 - (void)showSignInURL:(NSString *)url modules:(NSString *)modules {
-    // A Cancel that landed first wins over a rotation already in flight.
     if ([SKNativeBridge signInCancelled]) return;
     UIImage *image = skQRImage(modules);
     if (!image) {
@@ -978,7 +936,6 @@ static UIImage *skQRImage(NSString *modules) {
     self.signInQR.image = image;
     if (!self.signInOverlay.superview) [self.view addSubview:self.signInOverlay];
     [self.view bringSubviewToFront:self.signInOverlay];
-    // A rotated code arrives while the user is already at the form: leave it be.
     if (![SKNativeBridge signInPasswordRequested]) [self showSignInQRRow];
     [self beginSignInBackgroundTask];
 }
@@ -1017,7 +974,6 @@ static UIImage *skQRImage(NSString *modules) {
     return field;
 }
 
-/// Hidden until asked for. Kind of form and what it says are set by presentSignInFormKind.
 - (UIStackView *)buildSignInForm {
     UILabel *title = [[UILabel alloc] init];
     title.text = NSLocalizedString(@"Sign in to Steam", nil);
@@ -1097,12 +1053,9 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self.signInOverlay endEditing:YES];
 }
 
-/// The JVM asks for a form: credentials (detail is why the last ones failed), or a Steam Guard code.
 - (void)showSignInFormKind:(NSString *)kind detail:(NSString *)detail retry:(BOOL)retry {
-    // A Cancel that landed first wins over a form already in flight.
     if ([SKNativeBridge signInCancelled]) return;
     if (!self.signInOverlay) [self buildSignInOverlay];
-    // The user's own tap already put the form up; the JVM's answer to it must not wipe what they typed.
     BOOL showing = [self.signInFormKind isEqualToString:kind] && !self.signInForm.hidden;
     if (showing && detail.length == 0 && !retry && self.signInFormPrimary.enabled) return;
     if (!self.signInOverlay.superview) [self.view addSubview:self.signInOverlay];
@@ -1157,7 +1110,6 @@ static NSString *skSignInFailureText(NSString *detail) {
     [SKNativeBridge setPasswordSignInRequested:NO];
     self.signInPassword.text = nil;
     self.signInCode.text = nil;
-    // The old code belongs to a sign-in that was dropped; frenchpress shows a new one in a moment.
     self.signInQR.image = nil;
     [self showSignInQRRow];
 }
@@ -1178,7 +1130,6 @@ static NSString *skSignInFailureText(NSString *detail) {
             return;
         }
         [SKNativeBridge submitSignInUsername:username password:password];
-        // Not kept past the hand-over: a failed attempt asks for it again.
         self.signInPassword.text = nil;
         waiting = NSLocalizedString(@"Signing in…", nil);
     }
@@ -1209,12 +1160,10 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self.signInOverlay removeFromSuperview];
     self.signInURL = nil;
     [self endSignInBackgroundTask];
-    // SkBootstrap hides once more when the sign-in phase is over, even if it never showed a code.
     [self endPortraitSignInPhase];
 }
 
-/// The sign-in runs in portrait and the game is landscape-only, so turn once it is over. iOS does
-/// not re-evaluate the supported orientations by itself (see the launcher's enforcePortraitOrientation).
+/// iOS does not re-evaluate supported orientations itself (see the launcher's enforcePortraitOrientation).
 - (void)endPortraitSignInPhase {
     if (!self.signInInPortrait) return;
     self.signInInPortrait = NO;
@@ -1238,7 +1187,6 @@ static NSString *skSignInFailureText(NSString *detail) {
 - (void)onSignInOpenSteam {
     NSURL *url = self.signInURL ? [NSURL URLWithString:self.signInURL] : nil;
     if (!url) return;
-    // Universal links only: without the Steam app this fails here instead of opening a web page.
     [UIApplication.sharedApplication openURL:url
                                      options:@{UIApplicationOpenURLOptionUniversalLinksOnly : @YES}
                            completionHandler:^(BOOL opened) {
@@ -1253,18 +1201,12 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self hideSignIn];
 }
 
-/// UIKit's safe area is far too generous for a fullscreen game: in landscape it applies the
-/// sensor-housing inset to *both* sides for symmetry and reserves the whole home-indicator
-/// strip, which on an iPhone 15 Pro costs 118 of 2556 px horizontally and 63 px vertically
-/// for nothing. Inset the sensor-housing edge only (so the surface runs right up to the
-/// Dynamic Island with no gap) and give the other three edges a small corner allowance.
-///
-/// A rect inset by ~0.29 * cornerRadius exactly touches the corner arc; the Android port
-/// uses radius/3 (0.33) and stays fully clear. We deliberately go under that, trading a few
-/// clipped corner pixels for a lot of rendered ones -- which is what the edges are for.
+/// UIKit's landscape safe area insets both sides for symmetry and reserves the whole home-indicator strip (118 of 2556 px
+/// horizontally, 63 px vertically on an iPhone 15 Pro). Inset the sensor-housing edge only and give the others a small corner
+/// allowance: ~0.29 x cornerRadius just touches the corner arc (Android uses radius/3 and stays clear); going under trades a few
+/// clipped corner pixels for many rendered ones.
 - (UIEdgeInsets)gameSafeAreaInsets {
-    // Shared with the standalone control editor: both must inset the overlay identically
-    // or a control placed against an edge lands somewhere else in play.
+    // Shared with the standalone editor: both must inset the overlay identically or a control lands elsewhere in play.
     return SKGameSafeAreaInsets(self.view);
 }
 
@@ -1288,20 +1230,16 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self layoutChromeButtons];
     [self layoutFpsPill];
 
-    // Rebuilding the drawable is GL work on the main thread. That is only safe before SK's
-    // render thread takes gEAGLContext; afterwards the two would be issuing commands into
-    // one context, which corrupts the driver's heap. The scale is applied once at layer
-    // creation (see viewDidLoad), so in practice there is nothing to do here after boot.
-    // Re-assert on every layout: UIKit resets it from the screen scale behind our back.
-    // Cheap, not a GL call, safe at any point in the session.
+    // Rebuilding the drawable is GL on the main thread, safe only before SK's render thread takes gEAGLContext (two threads on one
+        // context corrupt the driver heap). The scale is applied once at layer creation (viewDidLoad), so there is nothing to do here
+        // after boot. Re-assert on every layout: UIKit resets it from the screen scale; cheap, not GL.
     if (self.renderScaleFactor > 0)
         self.surfaceView.contentScaleFactor = self.renderScaleFactor;
 
     [self updateSignInLayout];
 
-    // The portrait sign-in phase is over and the screen is landscape now: the drawable still has the
-    // portrait size. Until the game's render thread has taken the context the renderbuffer is rebuilt
-    // right here; after that the render thread does it, as for the resolution slider.
+    // Portrait sign-in is over: the drawable still has the portrait size. Rebuilt here until the render thread takes the context,
+        // then by it, as for the resolution slider.
     BOOL leavingPortrait = self.resyncDrawableAfterPortrait && bounds.size.width > bounds.size.height;
     if (leavingPortrait && sk_gl_context_taken()) {
         self.resyncDrawableAfterPortrait = NO;
@@ -1313,8 +1251,7 @@ static NSString *skSignInFailureText(NSString *detail) {
         [EAGLContext setCurrentContext:gEAGLContext];
         CGFloat contentsScale = self.renderScaleFactor;
 
-        // Rebuilding the renderbuffer re-enters layout, so bail unless the target actually
-        // moved -- otherwise this spins forever.
+        // Rebuilding the renderbuffer re-enters layout: bail unless the target moved, or this spins forever.
         CGSize target = CGSizeMake(round(bounds.size.width * contentsScale), round(bounds.size.height * contentsScale));
         if (CGSizeEqualToSize(target, self.lastDrawableSize)) {
             [EAGLContext setCurrentContext:nil];
@@ -1338,8 +1275,7 @@ static NSString *skSignInFailureText(NSString *detail) {
             glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
         }
 
-        // Hand the context back: anything else running on the main thread must not inherit
-        // the renderer's context.
+        // Hand the context back: nothing else on the main thread may inherit the renderer's.
         [EAGLContext setCurrentContext:nil];
     }
 }
@@ -1360,10 +1296,8 @@ static NSString *skSignInFailureText(NSString *detail) {
 }
 
 static BOOL skJITReady(void) {
-    // isJITEnabled is TXM-aware: on iOS 26 TXM devices it only reports ready when
-    // a debugger (StikJIT) running the JIT script is attached to service the VM's
-    // brk codegen syscalls; a plain attached debugger (e.g. Xcode lldb) is not
-    // enough there and would crash at BreakGetJITMapping.
+    // TXM-aware: on iOS 26 it reports ready only with a debugger running the JIT script (StikJIT) attached; plain Xcode lldb would
+        // crash at BreakGetJITMapping.
     return isJITEnabled(NO);
 }
 
@@ -1431,14 +1365,12 @@ static BOOL skJITReady(void) {
     [self.spinner startAnimating];
 
     BOOL isSteam = (self.loginMode == 1);  // SKLoginModeSteam
-    // Deliberately the unscaled screen scale: this sizes Cacio's virtual AWT screen
-    // (dialogs, cursor), which must not shrink with the render-scale divisor.
+    // Deliberately unscaled: this sizes Cacio's virtual AWT screen (dialogs, cursor), which must not shrink with the divisor.
     CGSize surfaceSize = self.surfaceView.frame.size;
     CGFloat scale = UIScreen.mainScreen.scale;
     int w = (int)(surfaceSize.width * scale);
     int h = (int)(surfaceSize.height * scale);
-    // The game is always landscape; a launch that starts in portrait (the Steam sign-in) must not
-    // size the virtual screen with the portrait edges.
+    // Always landscape: a portrait start (the Steam sign-in) must not size the virtual screen with portrait edges.
     if (w < h) {
         int t = w;
         w = h;
@@ -1454,8 +1386,7 @@ static BOOL skJITReady(void) {
     self.webPass = nil;
 
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-      // Before the JVM: getdown runs inside SkBootstrap, so a jar dropped here is
-      // refetched on this launch rather than the next one.
+      // Before the JVM: getdown runs inside SkBootstrap, so a jar dropped here is refetched this launch.
       [SKInstaller repairGameJars];
       [SKInstaller repairUnpackedResources];
       dispatch_async(dispatch_get_main_queue(), ^{
@@ -1479,16 +1410,13 @@ static BOOL skJITReady(void) {
     });
 }
 
-// Three crashes in this port have been the same disease with a different victim each
-// time (G1's nmethod table, the GL driver's object table, then libmalloc's own freelist,
-// which trapped with "memory corruption of free block"). Walking the zone on a timer
-// brackets the corruption to a 5s window so it can be correlated with the game log.
+// Three crashes had one cause with different victims (G1's nmethod table, the GL driver's object table, libmalloc's freelist:
+// "memory corruption of free block"). Walking the zone on a timer brackets the corruption to a window to correlate with the log.
 #pragma mark - Chrome buttons
 
 static NSString *const kChromePrefsKey = @"game_chrome_prefs";
 static const CGFloat kChromeDragSlop = 20.0f;
 
-/// All the chrome buttons are the same square, so they read as one row of controls.
 static const CGFloat kChromeButtonSize = 44.0f;
 
 /// Default centres (fractions of the surface) of the chrome row, on ESC's line: ESC, gear, Show Controls, keyboard.
@@ -1531,13 +1459,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     out->y = y ? y.doubleValue : dy;
 }
 
-/**
- * Clears saved chrome positions once, when the row changed shape.
- *
- * The buttons went from two differently-sized text buttons to three squares sitting close
- * together; anyone who already had positions saved would keep the old spread-out layout
- * and never see the new arrangement.
- */
+/** The row changed from two text buttons to three squares: old saved positions would keep the spread-out layout. */
 - (void)migrateChromeLayoutOnce {
     static NSString *const kLayoutVersionKey = @"game_chrome_layout_version";
     static const NSInteger kLayoutVersion = 6;
@@ -1557,7 +1479,6 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     CGFloat alpha = MAX(self.touchControls.effectiveOpacity, 0.2);
     CGPoint fraction;
 
-    // Default row: ESC, gear, Show Controls, keyboard on one line, at fixed centres.
     CGFloat defaultY = kChromeY;
 
     [self chromePositionForKey:@"gear" defaultX:kChromeGearX defaultY:defaultY into:&fraction];
@@ -1607,8 +1528,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     if (pan.state == UIGestureRecognizerStateBegan) self.chromeDragActive = NO;
 
     if (pan.state == UIGestureRecognizerStateChanged) {
-        // The slop only separates a tap from a drag. Once the finger has crossed it the button follows the
-        // finger exactly: applying the slop to every move made it step along in jumps of the slop's size.
+        // The slop only separates tap from drag; after it the button follows the finger exactly (applying it to every move stepped in jumps).
         if (!self.chromeDragActive && hypot(translation.x, translation.y) < kChromeDragSlop) return;
         self.chromeDragActive = YES;
         button.center = CGPointMake(button.center.x + translation.x, button.center.y + translation.y);
@@ -1641,7 +1561,6 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self.touchControls toggleEditMode];
     [self setChromeSymbol:self.touchControls.isEditing ? @"checkmark" : @"gearshape"
                  onButton:self.editLayoutButton];
-    // The editor switch may have moved "Show Controls" while it was open.
     [self refreshControlsToggleIcon];
     [self layoutChromeButtons];
 }
@@ -1650,8 +1569,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self.keyboardBridge toggle];
 }
 
-/// The settings -> what the surface and the native pass do. With the offscreen pass the layer stays
-/// native-sized and the pass does the scaling; otherwise Core Animation upscales a smaller layer.
+/// With the offscreen pass the layer stays native-sized and the pass scales; otherwise Core Animation upscales a smaller layer.
 - (void)applyGfxConfig {
     float scale = (float)self.layoutRenderScale;
     int sharpen = SKGfxSharpenPercent();
@@ -1678,8 +1596,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self placeCursorView];
 }
 
-/// "Avoid screen edges" was switched in the editor's Settings page: re-inset the surface now, then hand the render
-/// thread the new size the way the resolution slider does.
+/// Re-inset the surface now, then hand the render thread the new size as the resolution slider does.
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeAvoidEdges:(BOOL)avoid {
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];  // viewDidLayoutSubviews reads the setting and resizes the surface and the overlay
@@ -1691,9 +1608,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 #pragma mark Mouse cursor
 
-/// The game's cursor art, in game pixels scaled to points (the way the game's own UI is), hotspot on the point the
-/// game sees as the cursor. Hidden until the setting is on and the game has both art and a pointer position; it
-/// never takes touches.
+/// Game pixels scaled to points, hotspot on the game's cursor point; hidden until the setting is on and the game has art and a
+/// position; never takes touches.
 - (void)placeCursorView {
     BOOL show = SKShowMouseCursor() && self.cursorSeen && self.gameCursorImage != nil;
     if (!self.cursorView) {
@@ -1730,8 +1646,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 #pragma mark FPS counter
 
-/// A native view above the game, so the game's own screenshots never contain it. The swap hook
-/// counts frames; this reads the count twice a second.
+/// Above the game, so its own screenshots never contain it; reads the swap hook's frame count twice a second.
 - (void)setupFpsPill {
     self.fpsPill = [[UIView alloc] init];
     self.fpsPill.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
@@ -1770,13 +1685,11 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     self.fpsLastTime = now;
 }
 
-/// Top-left corner of what the game fills, clear of the notch and any avoid-edges inset.
 - (void)layoutFpsPill {
     CGSize text = [@"FPS 999" sizeWithAttributes:@{NSFontAttributeName: self.fpsLabel.font}];
     CGFloat padX = 6, padY = 1;
     self.fpsLabel.frame = CGRectMake(padX, padY, ceil(text.width), ceil(text.height));
     UIEdgeInsets safe = self.view.safeAreaInsets;
-    // Top centre of the game surface.
     CGFloat width = ceil(text.width) + 2 * padX;
     CGFloat left = MAX(CGRectGetMinX(self.surfaceView.frame), safe.left);
     CGFloat right = MIN(CGRectGetMaxX(self.surfaceView.frame), self.view.bounds.size.width - safe.right);
@@ -1789,16 +1702,14 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 - (void)touchOverlay:(SKTouchControlOverlay *)overlay didChangeRenderScale:(CGFloat)renderScale {
     self.layoutRenderScale = renderScale;
     [self applyGfxConfig];
-    // contentScaleFactor is a UIKit property, not GL -- safe on the main thread, and it is
-    // what CoreAnimation hands to renderbufferStorage:fromDrawable:.
+    // UIKit, not GL: safe on the main thread, and what CoreAnimation hands to renderbufferStorage:fromDrawable:.
     self.surfaceView.contentScaleFactor = self.renderScaleFactor;
 
     CGSize bounds = self.surfaceView.bounds.size;
     [self setDrawableSize:CGSizeMake(round(bounds.width * self.renderScaleFactor),
                                      round(bounds.height * self.renderScaleFactor))];
 
-    // The rebuild itself has to happen on the thread that owns the context. Before the JVM
-    // is up there is no render thread yet, so do it inline via the layout path instead.
+    // The rebuild must run on the context's owner; before the JVM there is no render thread, so do it inline via layout.
     if (self.jvmKicked)
         sk_gl_request_resize();
     else
@@ -1806,12 +1717,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 }
 
 /**
- * Says something true when the game never draws.
- *
- * The boot overlay is dismissed only by the first frame, so anything that kills the client
- * before then -- a broken resource jar, a caught exception inside SK -- leaves it showing
- * whatever status text arrived last, forever. That is what "Validating  75%" was: not a
- * stall in validation, just the last thing getdown said before the client died.
+ * The overlay is dismissed only by the first frame, so a client dying earlier (broken resource jar, exception inside SK) would
+  * leave the last getdown status forever ("Validating 75%" was just that, not a stall).
  */
 - (void)startBootWatchdog {
     static const NSTimeInterval kBootTimeout = 90.0;
@@ -1824,8 +1731,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                                           }];
 }
 
-/// The JVM's JIT request went unanswered (see skInstallJITTrapGuard): the JVM cannot map its
-/// code cache and will fail, so say why now rather than leave the last status on screen.
+/// Unanswered JIT request (skInstallJITTrapGuard): the JVM cannot map its code cache and will fail.
 - (void)watchForUnservicedJITTrap {
     __weak typeof(self) weakSelf = self;
     [NSTimer scheduledTimerWithTimeInterval:0.5
@@ -1860,8 +1766,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
         return;
     __weak typeof(self) weakSelf = self;
     __block int tick = 0;
-    // 1s while the scene loads -- every corruption crash so far has landed inside the
-    // first ~10s of GL activity, and a 5s period barely sampled that window at all.
+    // 1s while the scene loads: every corruption crash so far landed in the first ~10s of GL activity, which 5s barely sampled.
     self.heapWatchdog =
         [NSTimer scheduledTimerWithTimeInterval:1.0
                                         repeats:YES

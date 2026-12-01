@@ -51,15 +51,12 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) UILabel *setupStatus;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 
-// JIT status pill (tap to enable via StikJIT)
 @property (nonatomic, strong) UIButton *jitStatusButton;
 @property (nonatomic, strong) NSTimer *jitStatusTimer;
 
-// Sidebar & Dimming Overlay
 @property (nonatomic, strong) UIView *dimmingView;
 @property (nonatomic, strong) UIButton *downloadModsButton;
 @property (nonatomic, assign) BOOL modSyncRunning;
-/// The mods folder state a sync failed on, so it is reported once, not again on every return to the launcher.
 @property (nonatomic, copy) NSString *modSyncFailedKey;
 @property (nonatomic, strong) UIView *sidebarView;
 @property (nonatomic, strong) NSLayoutConstraint *sidebarTrailingConstraint;
@@ -89,7 +86,6 @@ static const float kPlayerEstimateMult = 1.4f;
                                            blue:129.0 / 255.0
                                           alpha:1.0];  // #ab4a81
 
-    // 1. Top Options/Gear Button
     UIButton *btnOptions = [UIButton buttonWithType:UIButtonTypeSystem];
     [btnOptions setImage:[UIImage systemImageNamed:@"gearshape"] forState:UIControlStateNormal];
     btnOptions.tintColor = UIColor.whiteColor;
@@ -97,9 +93,8 @@ static const float kPlayerEstimateMult = 1.4f;
     [btnOptions addTarget:self action:@selector(toggleSidebar) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:btnOptions];
 
-    // 1a. Credit: "Built with <heart> by SirDank" over "Got a PC? Try SKradle!", quiet, top-leading and level with the
-    // gear. Only the two names are links (a text view hands the tap on them to the delegate); the heart is drawn in
-    // the brand colour.
+    // Credit, top-leading and level with the gear. Only the two names are links (a text view hands their taps to the
+        // delegate); the heart is brand colour.
     NSString *creditText = @"Built with \u2665\uFE0E by SirDank\nGot a PC? Try SKradle!";
     NSMutableAttributedString *credit = [[NSMutableAttributedString alloc]
         initWithString:creditText
@@ -132,7 +127,6 @@ static const float kPlayerEstimateMult = 1.4f;
     self.creditView.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.creditView];
 
-    // 1b. Donate: Buy Me a Coffee, in its brand yellow with its glyph, left of the gear.
     UIButton *btnDonate = [UIButton buttonWithType:UIButtonTypeCustom];
     [btnDonate setImage:[[UIImage imageNamed:@"BuyMeACoffee"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
                forState:UIControlStateNormal];
@@ -146,7 +140,6 @@ static const float kPlayerEstimateMult = 1.4f;
     [btnDonate addTarget:self action:@selector(onDonate) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:btnDonate];
 
-    // 2. Title & Subtitle Container
     UILabel *titleLabel = [[UILabel alloc] init];
     self.titleLabel = titleLabel;
     titleLabel.textColor = UIColor.whiteColor;
@@ -155,7 +148,6 @@ static const float kPlayerEstimateMult = 1.4f;
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:titleLabel];
 
-    // Set title with version name
     NSString *verStr = @CONFIG_VERSION;
     titleLabel.text = [NSString stringWithFormat:@"SKapsule v%@", verStr];
 
@@ -177,14 +169,12 @@ static const float kPlayerEstimateMult = 1.4f;
     [self.updateButton addTarget:self action:@selector(onUpdateTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.updateButton];
 
-    // 3. Segmented Control
     self.modeSegmentedControl = [[UISegmentedControl alloc] initWithItems:@[NSLocalizedString(@"Web", nil), @"Steam"]];
     self.modeSegmentedControl.selectedSegmentIndex = 0;
     self.modeSegmentedControl.translatesAutoresizingMaskIntoConstraints = NO;
 
     self.modeSegmentedControl.selectedSegmentTintColor = themeColor;
 
-    // Style text of segmented control
     [self.modeSegmentedControl setTitleTextAttributes:@{
         NSForegroundColorAttributeName: [UIColor colorWithWhite:0.6 alpha:1.0],
         NSFontAttributeName: [UIFont systemFontOfSize:13 weight:UIFontWeightRegular]
@@ -208,7 +198,6 @@ static const float kPlayerEstimateMult = 1.4f;
     self.serverStack.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.serverStack];
 
-    // Restore persistent segmented selection
     NSString *savedMode = [[NSUserDefaults standardUserDefaults] stringForKey:@"login_mode"] ?: @"Web";
     if ([savedMode isEqualToString:@"Steam"]) {
         self.modeSegmentedControl.selectedSegmentIndex = 1;
@@ -217,7 +206,6 @@ static const float kPlayerEstimateMult = 1.4f;
     }
 
 
-    // 4. Launch Button
     self.btnLaunch = [UIButton buttonWithType:UIButtonTypeCustom];
     [self.btnLaunch setTitle:NSLocalizedString(@" Launch", nil) forState:UIControlStateNormal];
     self.btnLaunch.titleLabel.font = [UIFont boldSystemFontOfSize:18];
@@ -232,7 +220,6 @@ static const float kPlayerEstimateMult = 1.4f;
     self.btnLaunch.tintColor = UIColor.whiteColor;
     [self.view addSubview:self.btnLaunch];
 
-    // 4b. JIT status pill (tap to enable JIT via StikJIT before playing)
     self.jitStatusButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.jitStatusButton.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     self.jitStatusButton.titleLabel.lineBreakMode = NSLineBreakByClipping;
@@ -240,9 +227,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.jitStatusButton.layer.borderWidth = 1;
     self.jitStatusButton.clipsToBounds = YES;
     self.jitStatusButton.translatesAutoresizingMaskIntoConstraints = NO;
-    // Icon<->title gap added via contentEdgeInsets and cancelled in the title/image
-    // insets so the button's intrinsic width stays correct (a bare titleEdgeInsets
-    // shifts the label without widening the button, which clips it).
+    // Icon-title gap via contentEdgeInsets, cancelled in the title/image insets so the intrinsic width stays right (a bare
+        // titleEdgeInsets shifts the label without widening the button, clipping it).
     const CGFloat spacing = 6;
     self.jitStatusButton.contentEdgeInsets = UIEdgeInsetsMake(8, 16 + spacing / 2, 8, 16 + spacing / 2);
     self.jitStatusButton.imageEdgeInsets = UIEdgeInsetsMake(0, -spacing / 2, 0, spacing / 2);
@@ -254,7 +240,6 @@ static const float kPlayerEstimateMult = 1.4f;
                    forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.jitStatusButton];
 
-    // 5. Setup Status & Spinner
     self.setupStatus = [[UILabel alloc] init];
     self.setupStatus.textColor = [UIColor colorWithWhite:0.7 alpha:1.0];
     self.setupStatus.font = [UIFont systemFontOfSize:13];
@@ -269,9 +254,7 @@ static const float kPlayerEstimateMult = 1.4f;
     self.spinner.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.spinner];
 
-    // 6. Setup Dimming Overlay
-    // News card: the current in-game announcement. Hidden until one arrives, so
-    // the screen is unchanged when there is nothing to show.
+    // News card: hidden until an announcement arrives.
     self.newsCard = [[UIView alloc] init];
     self.newsCard.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
     self.newsCard.layer.cornerRadius = 12;
@@ -285,7 +268,6 @@ static const float kPlayerEstimateMult = 1.4f;
                                                     action:@selector(onNewsTapped)]];
     [self.view addSubview:self.newsCard];
 
-    // The events are pages of a paging scroll view, built when the feed arrives (see fetchNews).
     self.newsScroll = [[UIScrollView alloc] init];
     self.newsScroll.pagingEnabled = YES;
     self.newsScroll.showsHorizontalScrollIndicator = NO;
@@ -300,7 +282,6 @@ static const float kPlayerEstimateMult = 1.4f;
 
     self.newsChipColor = themeColor;
 
-    // Display only: a tap on the card opens the event, and a swipe moves between them.
     self.newsDots = [[UIPageControl alloc] init];
     self.newsDots.userInteractionEnabled = NO;
     self.newsDots.hidden = YES;
@@ -320,13 +301,11 @@ static const float kPlayerEstimateMult = 1.4f;
                                                                                  action:@selector(toggleSidebar)];
     [self.dimmingView addGestureRecognizer:tapDismiss];
 
-    // 7. Setup Sidebar Container
     self.sidebarView = [[UIView alloc] init];
     self.sidebarView.backgroundColor = [UIColor colorWithWhite:0.08 alpha:1.0];
     self.sidebarView.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.sidebarView];
 
-    // Scrollable Stack for Sidebar
     UIScrollView *scrollView = [[UIScrollView alloc] init];
     scrollView.translatesAutoresizingMaskIntoConstraints = NO;
     // Runs to the screen's bottom edge: no safe-area inset or padding under the last row.
@@ -341,18 +320,15 @@ static const float kPlayerEstimateMult = 1.4f;
     stackView.translatesAutoresizingMaskIntoConstraints = NO;
     [scrollView addSubview:stackView];
 
-    // Sidebar Title
     UILabel *settingsTitle = [[UILabel alloc] init];
     settingsTitle.text = NSLocalizedString(@"Settings", nil);
     settingsTitle.textColor = UIColor.whiteColor;
     settingsTitle.font = [UIFont boldSystemFontOfSize:20];
     [stackView addArrangedSubview:settingsTitle];
 
-    // Add spacer under title
     UIView *titleSpacer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 16)];
     [stackView addArrangedSubview:titleSpacer];
 
-    // Sidebar Buttons Helper
     UIButton *btnShare = [self createSidebarButtonWithTitle:NSLocalizedString(@"Share Logs", nil)
                                                    iconName:@"square.and.arrow.up"
                                                      action:@selector(onShareLogs)];
@@ -412,13 +388,11 @@ static const float kPlayerEstimateMult = 1.4f;
                                                        action:@selector(onDiscord)];
     [stackView addArrangedSubview:btnDiscord];
 
-    // Logout divider
     self.logoutDivider = [[UIView alloc] init];
     self.logoutDivider.backgroundColor = [UIColor colorWithWhite:0.2 alpha:1.0];
     [self.logoutDivider.heightAnchor constraintEqualToConstant:1].active = YES;
     [stackView addArrangedSubview:self.logoutDivider];
 
-    // Logout button
     self.btnLogout = [UIButton buttonWithType:UIButtonTypeSystem];
     [self.btnLogout setTitle:NSLocalizedString(@"  Logout", nil) forState:UIControlStateNormal];
     [self.btnLogout setTitleColor:[UIColor colorWithRed:1.0 green:0.3 blue:0.3 alpha:1.0]
@@ -434,13 +408,11 @@ static const float kPlayerEstimateMult = 1.4f;
     self.btnLogout.titleEdgeInsets = UIEdgeInsetsMake(0, 8, 0, 0);
     [stackView addArrangedSubview:self.btnLogout];
 
-    // General divider
     UIView *generalDivider = [[UIView alloc] init];
     generalDivider.backgroundColor = [UIColor colorWithWhite:0.2 alpha:1.0];
     [generalDivider.heightAnchor constraintEqualToConstant:1].active = YES;
     [stackView addArrangedSubview:generalDivider];
 
-    // Max RAM stepper (kept above the avoid-edges row)
     UIView *ramRow = [[UIView alloc] init];
     ramRow.translatesAutoresizingMaskIntoConstraints = NO;
 
@@ -466,8 +438,7 @@ static const float kPlayerEstimateMult = 1.4f;
     ramStepper.axis = UILayoutConstraintAxisHorizontal;
     ramStepper.spacing = 2;
     ramStepper.alignment = UIStackViewAlignmentCenter;
-    // One rounded container around the whole stepper reads better than three separately
-    // bordered pieces, and lets the buttons lose their own borders.
+    // One rounded container reads better than three bordered pieces, and the buttons lose their own borders.
     ramStepper.layoutMargins = UIEdgeInsetsMake(2, 2, 2, 2);
     ramStepper.layoutMarginsRelativeArrangement = YES;
     ramStepper.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
@@ -485,7 +456,6 @@ static const float kPlayerEstimateMult = 1.4f;
     [stackView addArrangedSubview:self.ramFreeLabel];
     [self refreshRamLabels];
 
-    // Graphics: the same settings as the in-game panel
     self.shaderEffectsSwitch = [[UISwitch alloc] init];
     [self.shaderEffectsSwitch addTarget:self action:@selector(onShaderEffectsChanged:) forControlEvents:UIControlEventValueChanged];
     [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Shader effects (experimental)", nil)
@@ -494,7 +464,6 @@ static const float kPlayerEstimateMult = 1.4f;
 
     [self refreshGraphicsSettings];
 
-    // Crash reporting row
     UIView *crashRow = [[UIView alloc] init];
     crashRow.translatesAutoresizingMaskIntoConstraints = NO;
 
@@ -518,16 +487,13 @@ static const float kPlayerEstimateMult = 1.4f;
     [stackView addArrangedSubview:crashRow];
 
 
-    // Layout Constraints
     self.sidebarTrailingConstraint = [self.sidebarView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor
                                                                                      constant:280];
 
     [NSLayoutConstraint activateConstraints:@[
-        // Options Button
         [btnOptions.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
         [btnOptions.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
         [btnOptions.widthAnchor constraintEqualToConstant:44], [btnOptions.heightAnchor constraintEqualToConstant:44],
-        // Credit: top-leading, level with the gear.
         [self.creditView.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:20],
         [self.creditView.centerYAnchor constraintEqualToAnchor:btnOptions.centerYAnchor],
         [self.creditView.widthAnchor constraintLessThanOrEqualToConstant:220],
@@ -535,8 +501,7 @@ static const float kPlayerEstimateMult = 1.4f;
         [btnDonate.trailingAnchor constraintEqualToAnchor:btnOptions.leadingAnchor constant:-12],
         [btnDonate.widthAnchor constraintEqualToConstant:44], [btnDonate.heightAnchor constraintEqualToConstant:44],
 
-        // The title, server picker, Launch, status and news card are laid out by
-        // portraitConstraints / landscapeConstraints (built below), swapped on rotation.
+        // Title, picker, Launch, status and news card come from portraitConstraints / landscapeConstraints, swapped on rotation.
         [self.modeSegmentedControl.widthAnchor constraintEqualToConstant:240],
         [self.modeSegmentedControl.heightAnchor constraintEqualToConstant:48],
         [self.btnLaunch.widthAnchor constraintEqualToConstant:240],
@@ -557,31 +522,26 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.newsDots.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor constant:-2],
         [self.newsDots.heightAnchor constraintEqualToConstant:20],
 
-        // Dimming overlay constraints
         [self.dimmingView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.dimmingView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [self.dimmingView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.dimmingView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
-        // Sidebar constraints
         self.sidebarTrailingConstraint, [self.sidebarView.widthAnchor constraintEqualToConstant:280],
         [self.sidebarView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.sidebarView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
-        // Scroll view inside sidebar
         [scrollView.leadingAnchor constraintEqualToAnchor:self.sidebarView.leadingAnchor constant:16],
         [scrollView.trailingAnchor constraintEqualToAnchor:self.sidebarView.trailingAnchor constant:-16],
         [scrollView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
         [scrollView.bottomAnchor constraintEqualToAnchor:self.sidebarView.bottomAnchor],
 
-        // Stack view constraints inside scroll view
         [stackView.leadingAnchor constraintEqualToAnchor:scrollView.leadingAnchor],
         [stackView.trailingAnchor constraintEqualToAnchor:scrollView.trailingAnchor],
         [stackView.topAnchor constraintEqualToAnchor:scrollView.topAnchor],
         [stackView.bottomAnchor constraintEqualToAnchor:scrollView.bottomAnchor],
         [stackView.widthAnchor constraintEqualToAnchor:scrollView.widthAnchor],
 
-        // Avoid Edges row contents
 
         [crashLabel.leadingAnchor constraintEqualToAnchor:crashRow.leadingAnchor constant:8],
         [crashLabel.centerYAnchor constraintEqualToAnchor:crashRow.centerYAnchor],
@@ -595,16 +555,14 @@ static const float kPlayerEstimateMult = 1.4f;
         [ramLabel.centerYAnchor constraintEqualToAnchor:ramRow.centerYAnchor],
         [ramStepper.trailingAnchor constraintEqualToAnchor:ramRow.trailingAnchor constant:-8],
         [ramStepper.centerYAnchor constraintEqualToAnchor:ramRow.centerYAnchor],
-        // The label had no trailing constraint, so nothing kept it clear of the stepper.
         [ramStepper.leadingAnchor constraintGreaterThanOrEqualToAnchor:ramLabel.trailingAnchor
                                                              constant:8],
         [self.ramValueLabel.widthAnchor constraintEqualToConstant:62],
         [ramRow.heightAnchor constraintEqualToConstant:40]
     ]];
 
-    // The home screen's two arrangements. Portrait stacks everything down the middle; landscape
-    // puts the title, update link and news on the left half and the server, Launch and status on the right,
-    // so it fits a short screen. viewWillLayoutSubviews swaps the active set.
+    // Portrait stacks everything down the middle; landscape puts title, update link and news left and server, Launch and status
+        // right, to fit a short screen. viewWillLayoutSubviews swaps the active set.
     UILayoutGuide *leftColumn = [[UILayoutGuide alloc] init];
     UILayoutGuide *rightColumn = [[UILayoutGuide alloc] init];
     [self.view addLayoutGuide:leftColumn];
@@ -617,7 +575,6 @@ static const float kPlayerEstimateMult = 1.4f;
     ]];
 
     self.portraitConstraints = @[
-        // Title & Subtitle Layout
         [titleLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [titleLabel.bottomAnchor constraintEqualToAnchor:self.subtitleLabel.topAnchor constant:-4],
         [self.subtitleLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
@@ -625,15 +582,12 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.updateButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.updateButton.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:2],
 
-        // Server picker + segmented control
         [self.serverStack.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.serverStack.bottomAnchor constraintEqualToAnchor:self.btnLaunch.topAnchor constant:-20],
 
-        // Launch Button Layout
         [self.btnLaunch.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.btnLaunch.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:30],
 
-        // Setup status / spinner
         [self.spinner.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.jitStatusButton.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.jitStatusButton.topAnchor constraintEqualToAnchor:self.btnLaunch.bottomAnchor constant:16],
@@ -643,8 +597,7 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.setupStatus.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:32],
         [self.setupStatus.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-32],
 
-        // Pinned to the bottom; the >= keeps it from colliding with the status
-        // line on a short screen rather than overlapping it.
+        // Pinned to the bottom; the >= keeps it off the status line on a short screen.
         [self.newsCard.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
                                                    constant:24],
         [self.newsCard.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
@@ -656,7 +609,6 @@ static const float kPlayerEstimateMult = 1.4f;
     ];
 
     self.landscapeConstraints = @[
-        // Left: title, subtitle, update link, with the news card under them.
         [titleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
         [titleLabel.bottomAnchor constraintEqualToAnchor:self.subtitleLabel.topAnchor constant:-4],
         [self.subtitleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
@@ -670,7 +622,6 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.newsCard.topAnchor constraintGreaterThanOrEqualToAnchor:self.updateButton.bottomAnchor
                                                             constant:12],
 
-        // Right: server picker, Launch, JIT pill and setup status, centred in the half.
         [self.serverStack.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
         [self.serverStack.bottomAnchor constraintEqualToAnchor:self.btnLaunch.topAnchor constant:-16],
         [self.btnLaunch.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
@@ -691,12 +642,9 @@ static const float kPlayerEstimateMult = 1.4f;
     [self fetchPlayerCount];
     [self fetchNews];
     [self checkForUpdate];
-    // After init_redirectStdio has rotated latestlog.txt -> latestlog.old.txt, so the
-    // tail we attach belongs to the run that crashed.
-    // Order matters: the scan closes the previous session as "crashed" if it finds an
-    // hs_err, so it has to run before the new one opens.
-    // Off the main thread: it reads and scrubs files of up to half a megabyte each. Both calls
-    // stay in one block so the order above holds.
+    // After init_redirectStdio rotates latestlog.txt, so the tail attached belongs to the run that crashed. The scan closes the
+        // previous session as "crashed" if it finds an hs_err, so it runs before the new one opens. Off the main thread (files up to
+        // half a megabyte each); both calls stay in one block to hold that order.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       SKReportScanCrashArtifacts();
       SKReportSessionStart();
@@ -713,18 +661,15 @@ static const float kPlayerEstimateMult = 1.4f;
                     object:nil
                      queue:NSOperationQueue.mainQueue
                 usingBlock:^(NSNotification *note) {
-                  // Without this everything after the first background sits outside any
-                  // session, so later crashes are never attributed and adoption undercounts.
+                  // Else everything after the first background sits outside any session and later crashes are never attributed.
                   SKReportSessionStart();
                 }];
     [self ensureRuntime];
 
-    // Refresh the JIT pill whenever we come back from StikJIT.
     [NSNotificationCenter.defaultCenter addObserver:self
                                            selector:@selector(refreshJITStatus)
                                                name:UIApplicationDidBecomeActiveNotification
                                              object:nil];
-    // Files app edits the mods folder while we are in the background.
     [NSNotificationCenter.defaultCenter addObserver:self
                                            selector:@selector(syncModsIfNeeded)
                                                name:UIApplicationDidBecomeActiveNotification
@@ -732,13 +677,7 @@ static const float kPlayerEstimateMult = 1.4f;
     [self refreshJITStatus];
 }
 
-/**
- * Let the launcher follow the device again when it comes back.
- *
- * The launcher turns either way, but iOS does not re-evaluate the supported
- * orientations on its own after the landscape-only game controller is dismissed --
- * the launcher would stay as the game left it until the device was physically rotated.
- */
+/** iOS does not re-evaluate orientations after the landscape-only game controller is dismissed: the launcher would stay as the game left it. */
 - (void)refreshOrientation {
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
@@ -750,7 +689,6 @@ static const float kPlayerEstimateMult = 1.4f;
     }
 }
 
-/// Swaps the centre column between its portrait and landscape arrangement as the screen turns.
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
     if (!self.portraitConstraints) return;
@@ -763,11 +701,9 @@ static const float kPlayerEstimateMult = 1.4f;
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    // Not viewDidLoad: presenting from there silently drops the alert, and the trap is
-    // marked reported either way, so the one chance to explain it would be lost.
+    // Not viewDidLoad: presenting there silently drops the alert, and the one chance to explain the trap would be lost.
     [self warnIfJITTrapWentUnserviced];
-    // In viewDidAppear, not viewWillAppear: the window scene is nil until the view
-    // is actually in a window, and the scene is what performs the rotation.
+    // viewDidAppear, not viewWillAppear: the window scene (which performs the rotation) is nil until the view is in a window.
     [self refreshOrientation];
     [self syncModsIfNeeded];
 }
@@ -779,7 +715,6 @@ static const float kPlayerEstimateMult = 1.4f;
     [self updateLogoutButtonVisibility];
     [self refreshJITStatus];
     [self startNewsRotation];
-    // Poll while visible so the pill flips to "enabled" the moment JIT is granted.
     [self.jitStatusTimer invalidate];
     self.jitStatusTimer = [NSTimer scheduledTimerWithTimeInterval:1.5
                                                            target:self
@@ -817,9 +752,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.jitStatusButton.backgroundColor = [color colorWithAlphaComponent:0.12];
     NSString *icon = enabled ? @"checkmark.seal.fill" : @"bolt.slash.fill";
     [self.jitStatusButton setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
-    // Not `enabled`: a disabled UIButton draws in UIControlStateDisabled, which ignores the
-    // colours set above for UIControlStateNormal and greys the badge out exactly when it
-    // should be green. This keeps the normal appearance and just stops taps.
+    // Not `enabled`: UIControlStateDisabled ignores the Normal colours and would grey the badge out exactly when it should be
+        // green; this keeps the appearance and just stops taps.
     self.jitStatusButton.userInteractionEnabled = !enabled;
 }
 
@@ -827,7 +761,6 @@ static const float kPlayerEstimateMult = 1.4f;
     if (isJITEnabled(NO)) {
         return;
     }
-    // Built-in JIT with nothing paired yet has only one thing to offer: the way to pair.
     if (SKBuiltinJIT.selected && !SKBuiltinJIT.hasPairingFile) {
         [self onJITSetup:self.jitStatusButton];
         return;
@@ -1004,16 +937,9 @@ static const float kPlayerEstimateMult = 1.4f;
     }
 }
 
-/**
- * The one JIT failure the pill cannot see. isJITEnabled() only checks that *a*
- * debugger is attached, so StikDebug attached without skapsule-jit.js assigned to
- * this bundle id looks identical to a working setup -- and the launch then dies on
- * an unserviced trap with no crash report to explain it. Say so plainly instead.
- */
+/** isJITEnabled() only checks that a debugger is attached, so StikDebug without skapsule-jit.js assigned to this bundle id looks like a working setup and the launch dies on an unserviced trap with no crash report. */
 - (void)warnIfJITTrapWentUnserviced {
-    // viewDidAppear runs again after every modal dismiss and on returning from the game,
-    // and the underlying check stays true for the whole launch -- so gate it here or the
-    // alert re-appears every time.
+    // viewDidAppear runs after every modal dismiss and return from the game while the check stays true: gate it or the alert repeats.
     static BOOL warned = NO;
     if (warned) return;
     if (!SKPreviousRunDiedOnJITTrap()) return;
@@ -1028,12 +954,9 @@ static const float kPlayerEstimateMult = 1.4f;
 #pragma mark - News
 
 /**
- * Fills the home-screen card from the feed as a paging carousel. With more than one event it
- * starts on a random one and slides to the next every SKNewsRotateInterval, as KnightLauncher
- * rotates, and the user can swipe between them. The first event is repeated after the last so
- * the slide from the end wraps forward instead of rewinding; the repeat is swapped for the real
- * first page once the slide settles. The card stays hidden when there is nothing to show, and
- * only slides while this screen is visible.
+ * Paging carousel: with several events it starts on a random one and slides every SKNewsRotateInterval, as KnightLauncher
+  * does. The first event is repeated after the last so the slide wraps forward, swapped for the real first page once it
+  * settles. Hidden when there is nothing to show; slides only while visible.
  */
 - (void)fetchNews {
     __weak typeof(self) weakSelf = self;
@@ -1075,8 +998,7 @@ static const float kPlayerEstimateMult = 1.4f;
     self.newsScroll.scrollEnabled = count > 1;
 }
 
-/// One event's page: banner, the scrim that keeps the text legible over any art, the status chip,
-/// title and body.
+/// Banner, a scrim that keeps the text legible over any art, status chip, title and body.
 - (UIView *)newsPageForItem:(SKNewsItem *)item image:(UIImageView **)imageOut {
     UIView *page = [[UIView alloc] init];
     page.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1088,24 +1010,20 @@ static const float kPlayerEstimateMult = 1.4f;
     image.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:image];
 
-    // The banner art is arbitrary, so the text carries its own contrast rather
-    // than trusting whatever image arrives.
+    // The banner art is arbitrary: the text carries its own contrast.
     UIView *scrim = [[UIView alloc] init];
     scrim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
     scrim.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:scrim];
 
-    // Evergreen events carry no window; drop the chip rather than inventing a countdown. It is
-    // collapsed rather than merely hidden: a hidden view keeps its frame, which would leave the
-    // chip's gap above the title.
+    // Evergreen events have no window: collapse the chip (a hidden view keeps its frame, leaving a gap above the title).
     NSString *status = SKNewsStatusLabel(item.startsAt, item.endsAt);
     BOOL endingSoon = item.isEndingSoon;
     UIView *chip = [[UIView alloc] init];
     chip.layer.cornerRadius = 4;
     chip.clipsToBounds = YES;
     chip.hidden = (status == nil);
-    // The brand's warning amber with its ground (black) text when the event is running out, brand pink with white text
-    // otherwise (SKonstruct/brand tokens/colors.json).
+    // Brand warning amber with black text when ending soon, else brand pink with white (SKonstruct/brand tokens/colors.json).
     chip.backgroundColor = endingSoon ? [UIColor colorWithRed:242 / 255.0 green:191 / 255.0 blue:58 / 255.0 alpha:1.0]
                                       : self.newsChipColor;
     chip.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1162,7 +1080,6 @@ static const float kPlayerEstimateMult = 1.4f;
 - (void)startNewsRotation {
     [self.newsTimer invalidate];
     self.newsTimer = nil;
-    // The feed can land after the game screen was pushed; viewWillAppear restarts it.
     if (self.newsItems.count < 2 || !self.viewIfLoaded.window) return;
     __weak typeof(self) weakSelf = self;
     self.newsTimer = [NSTimer scheduledTimerWithTimeInterval:SKNewsRotateInterval
@@ -1172,15 +1089,13 @@ static const float kPlayerEstimateMult = 1.4f;
                                                        }];
 }
 
-/// Slides to the next page; from the last event that is the repeat of the first.
 - (void)advanceNews {
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || self.newsItems.count < 2) return;
     [self.newsScroll setContentOffset:CGPointMake((self.newsIndex + 1) * width, 0) animated:YES];
 }
 
-/// Puts the scroll view back on the current event after the card's width changed (rotation, first
-/// layout), so it never rests between two pages.
+/// After a width change (rotation, first layout), so it never rests between two pages.
 - (void)syncNewsOffset {
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || width == self.newsLaidOutWidth) return;
@@ -1193,18 +1108,15 @@ static const float kPlayerEstimateMult = 1.4f;
     [self syncNewsOffset];
 }
 
-/// The page under the viewport, counting the wrap repeat as the first event.
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
     CGFloat width = scrollView.bounds.size.width;
     NSUInteger count = self.newsItems.count;
-    // A width that has not been synced yet means a relayout is pending and the offset is stale.
     if (scrollView != self.newsScroll || width <= 0 || width != self.newsLaidOutWidth || count == 0) return;
     NSInteger page = lround(scrollView.contentOffset.x / width);
     self.newsIndex = (NSUInteger)MAX(page, 0) % count;
     self.newsDots.currentPage = self.newsIndex;
 }
 
-/// Swaps the wrap repeat for the real first page; they look the same, so nothing visibly moves.
 - (void)settleNewsPage {
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width > 0 && self.newsScroll.contentOffset.x >= self.newsItems.count * width - 0.5) {
@@ -1218,7 +1130,6 @@ static const float kPlayerEstimateMult = 1.4f;
 
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
     if (scrollView != self.newsScroll) return;
-    // Hold the slide while a finger is on the card; the interval restarts when it settles.
     [self.newsTimer invalidate];
     self.newsTimer = nil;
 }
@@ -1236,7 +1147,6 @@ static const float kPlayerEstimateMult = 1.4f;
     [self startNewsRotation];
 }
 
-/// Fetches an event's banner into newsImages, then puts it on that event's page(s).
 /// Each URL is requested once per feed load, so a failing one is not retried every rotation.
 - (void)loadNewsImage:(SKNewsItem *)item {
     if (!item.imageURL || [self.newsImageRequests containsObject:item.imageURL]) return;
@@ -1260,8 +1170,7 @@ static const float kPlayerEstimateMult = 1.4f;
 
 #pragma mark - Update check
 
-/// The dotted numeric part of a version: a leading "v" and any "-dev" / "-rc.1" / "+build" suffix
-/// are dropped, so a suffix cannot add components or throw off the comparison.
+/// Drops a leading "v" and "-dev"/"-rc.1"/"+build" suffixes so they cannot add components.
 static NSArray<NSString *> *SKVersionParts(NSString *version) {
     NSRange suffix = [version rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"-+"]];
     if (suffix.location != NSNotFound) version = [version substringToIndex:suffix.location];
@@ -1269,8 +1178,7 @@ static NSArray<NSString *> *SKVersionParts(NSString *version) {
     return [version componentsSeparatedByString:@"."];
 }
 
-/// Compares dotted numeric versions; a component that is not a number counts as 0.
-/// Returns -1 if a < b, 1 if a > b, 0 if equal.
+/// Non-numeric components count as 0.
 static int SKCompareVersions(NSString *a, NSString *b) {
     NSArray<NSString *> *ap = SKVersionParts(a);
     NSArray<NSString *> *bp = SKVersionParts(b);
@@ -1283,21 +1191,18 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     return 0;
 }
 
-/// A sideloaded app cannot install its own update, so iOS only notifies and links out.
-/// The API allows 60 unauthenticated requests an hour per IP, so a good response is
-/// cached for six hours rather than re-fetched on every launch.
+/// A sideloaded app cannot install its own update, so iOS only notifies and links out. The API allows 60 unauthenticated
+/// requests an hour per IP, so a good response is cached six hours.
 - (void)checkForUpdate {
     [self checkForUpdateForced:NO completion:nil];
 }
 
-/// `force` skips the six-hour cache, for when the user asks to check. `completion`, if given,
-/// runs on the main queue with the latest release ({version, url}), or nil if it could not be read.
+/// `force` skips the cache. `completion` runs on the main queue with {version, url}, or nil if unreadable.
 - (void)checkForUpdateForced:(BOOL)force completion:(void (^)(NSDictionary *result))completion {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSDate *lastCheck = [defaults objectForKey:@"update_check_time"];
     NSDictionary *cached = [defaults dictionaryForKey:@"update_check_result"];
-    // A cached answer belongs to the version that fetched it: after an update it was written when
-    // "latest" was something else, and would call a fresh install a development build.
+    // A cached answer belongs to the version that fetched it: after an update it would call a fresh install a development build.
     BOOL cacheIsCurrent = [[defaults stringForKey:@"update_check_app_version"] isEqualToString:@CONFIG_VERSION];
     if (!force && cacheIsCurrent && cached && lastCheck && -lastCheck.timeIntervalSinceNow < 6 * 60 * 60) {
         [self applyUpdateResult:cached];
@@ -1345,9 +1250,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
           }] resume];
 }
 
-/// The sidebar's Check for Updates. Unlike the quiet check at launch it always answers.
+/// Unlike the quiet launch check it always answers.
 - (void)onCheckForUpdates {
-    // A second tap while the first request is out would only stack another request.
     if (self.checkingForUpdates) return;
     self.checkingForUpdates = YES;
     UIButton *button = self.checkUpdatesButton;
@@ -1377,7 +1281,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                           return;
                       }
                       if (cmp == 0) {
-                          // A stale answer may have painted the title as a development build.
                           self.titleLabel.text = [NSString stringWithFormat:@"SKapsule v%s", CONFIG_VERSION];
                           self.titleLabel.textColor = UIColor.whiteColor;
                           [self showAlertWithTitle:NSLocalizedString(@"Up to Date", nil)
@@ -1412,7 +1315,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
     int cmp = SKCompareVersions(@CONFIG_VERSION, remote);
     if (cmp > 0) {
-        // Ahead of the newest release: a local build between tags.
         self.titleLabel.text = [NSString stringWithFormat:@"SKapsule v%s-dev", CONFIG_VERSION];
         self.titleLabel.textColor = [UIColor colorWithRed:0.95 green:0.75 blue:0.23 alpha:1.0];
         self.updateButton.hidden = YES;
@@ -1433,7 +1335,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     if (self.updateURL) [self openURLWithSafariFallback:self.updateURL];
 }
 
-/// The credit's link: open it ourselves (in Safari), never inside the text view.
 - (BOOL)textView:(UITextView *)textView
     shouldInteractWithURL:(NSURL *)URL
                   inRange:(NSRange)characterRange
@@ -1443,7 +1344,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 }
 
 - (void)openURLWithSafariFallback:(NSString *)urlString {
-    // SFSafariViewController raises for anything but http(s), and the string can come from the network.
     NSURL *url = [NSURL URLWithString:urlString];
     NSString *scheme = url.scheme.lowercaseString;
     if (!url.host.length || !([scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"])) return;
@@ -1459,19 +1359,16 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                              }];
 }
 
-/// Opens the touch-control editor on its Settings page, where the graphics settings are.
 - (void)onGraphicsSettings {
     [self openControlsEditorOnSettingsPage:YES];
 }
 
-/// Opens the touch-control editor without launching the game.
 - (void)onEditControls {
     [self openControlsEditorOnSettingsPage:NO];
 }
 
 - (void)openControlsEditorOnSettingsPage:(BOOL)settings {
-    // The sidebar is a sibling view, not a presented one, so it would still be sitting
-    // there behind the editor when we come back.
+    // The sidebar is a sibling view, not presented: it would still sit behind the editor on return.
     if (self.sidebarOpen) {
         [self toggleSidebar];
     }
@@ -1488,9 +1385,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         return;
     }
     NSURL *docsURL = [NSURL fileURLWithPath:docsDir];
-    // The Files app opens straight onto the game folder (shareddocuments:// + the Documents path,
-    // which UIFileSharingEnabled makes visible to it). Only if that cannot be opened, fall back to
-    // the folder picker, which at least starts in the same place.
+    // shareddocuments:// + the Documents path (visible via UIFileSharingEnabled) opens Files on the game folder; the folder
+        // picker, which starts there too, is the fallback.
     NSString *escaped = [docsDir stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
     NSURL *filesURL = escaped ? [NSURL URLWithString:[@"shareddocuments://" stringByAppendingString:escaped]] : nil;
     __weak typeof(self) weakSelf = self;
@@ -1553,7 +1449,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
 #pragma mark - JIT setup
 
-/// The JIT walkthrough, as a bottom sheet: ways to get JIT, their steps, and the pairing.
 - (void)onJITSetup:(UIView *)sender {
     [self presentViewController:[SKJITSetupViewController sheet] animated:YES completion:nil];
 }
@@ -1580,9 +1475,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     }];
 }
 
-/// Writes the server's connection settings (Official's when nil) into the game's config.jar, then runs
-/// @c proceed. Official is written too, so a game left pointing at a private server is healed before
-/// anything of Official's (a Steam token) is sent; that write failing stops the launch.
+/// Official is written too, so a game left on a private server is healed before anything of Official's (a Steam token) is
+/// sent; that write failing stops the launch.
 - (void)pointGameAtServer:(NSDictionary *)server then:(void (^)(void))proceed {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     NSString *jar = homeEnv ? [[[NSString stringWithUTF8String:homeEnv] stringByAppendingPathComponent:@"sk"]
@@ -1620,8 +1514,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     });
 }
 
-/// The picker above the Web/Steam switch: a split control, the server name (tap to choose) and
-/// an action (add when Official is selected, edit for a private server).
+/// Split control: the server name (tap to choose) and an action (add on Official, edit on a private server).
 - (UIView *)makeServerSelector {
     UIColor *dim = [UIColor colorWithWhite:0.6 alpha:1.0];
     UIView *box = [[UIView alloc] init];
@@ -1636,7 +1529,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     pick.isAccessibilityElement = YES;
     pick.accessibilityTraits = UIAccessibilityTraitButton;
     pick.accessibilityHint = NSLocalizedString(@"Choose a server", nil);
-    // A dropdown: the menu opens from the control itself (rebuilt on every open, so it is never stale).
     pick.showsMenuAsPrimaryAction = YES;
     pick.menu = [UIMenu menuWithChildren:@[ [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
                  completion([self serverMenuItems]);
@@ -1711,15 +1603,13 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     pick.backgroundColor = UIColor.clearColor;
 }
 
-/// The "Fight alongside ~N other Spiral Knights!" subtitle, or nil until a count has arrived.
 - (nullable NSString *)playerCountText {
     NSInteger total = (NSInteger)roundf(self.liveSteamPlayers * kPlayerEstimateMult) +
                       (NSInteger)roundf(self.previewSteamPlayers * kPlayerEstimateMult);
     return total > 0 ? [NSString stringWithFormat:NSLocalizedString(@"Fight alongside ~%ld other Spiral Knights!", nil), (long)total] : nil;
 }
 
-/// Shows which server Play connects to. Steam sign-in belongs to Official, so the Web/Steam switch is
-/// hidden for a private server and Play uses Web (onLaunchPressed); the saved choice is left alone.
+/// Steam sign-in belongs to Official: a private server hides the Web/Steam switch and Play uses Web; the saved choice is kept.
 - (void)showSelectedServer {
     NSDictionary *server = SKServers.selectedServer;
     NSString *name = server[SKServerNameKey] ?: NSLocalizedString(@"Official", nil);
@@ -1728,17 +1618,13 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     [self.serverActionButton setImage:[UIImage systemImageNamed:server ? @"pencil" : @"plus"] forState:UIControlStateNormal];
     self.serverActionButton.accessibilityLabel = server ? NSLocalizedString(@"Edit server", nil) : NSLocalizedString(@"Add server", nil);
     self.modeSegmentedControl.hidden = server != nil;
-    // The player count is Official's.
     self.subtitleLabel.text = (server ? nil : [self playerCountText]) ?: NSLocalizedString(@"Spiral Knights for iOS", nil);
 }
 
-/// The pencil edits the selected private server; the plus (Official selected) adds one.
 - (void)onServerAction {
     [self presentServerForm:SKServers.selectedServer draft:nil];
 }
 
-/// The dropdown's rows: Official and the saved servers (a check on the one in use), then Add Server.
-/// The pencil beside the picker edits the selected one.
 - (NSArray<UIMenuElement *> *)serverMenuItems {
     NSDictionary *selected = SKServers.selectedServer;
     __weak typeof(self) weakSelf = self;
@@ -1774,7 +1660,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     ];
 }
 
-/// Add a server, or edit or delete @c existing. @c draft holds what was typed when a previous try was rejected.
 - (void)presentServerForm:(NSDictionary *)existing draft:(NSDictionary *)draft {
     NSDictionary *shown = draft ?: existing;
     UIAlertController *alert = [UIAlertController
@@ -1892,9 +1777,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 - (void)ensureRuntime {
     if ([SKInstaller isInstalled]) {
         NSLog(@"[Launcher] Runtime already installed");
-        // Still refresh the jars: an update built from the same commit leaves the version
-        // marker untouched, and the game would keep loading the old ones. Launch stays
-        // disabled until it finishes -- starting the JVM mid-copy would load half a jar.
+        // Still refresh the jars: a same-commit update leaves the version marker untouched and the game would load the old ones. Launch
+                // stays disabled until done: starting the JVM mid-copy would load half a jar.
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
           [SKInstaller refreshStagedJars];
           dispatch_async(dispatch_get_main_queue(), ^{
@@ -1960,11 +1844,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     return NO;
 }
 
-/**
- * Steam only knows about Steam players, so both servers' counts are scaled by
- * kPlayerEstimateMult to account for standalone installs and then summed -- the
- * same arithmetic KnightLauncher does, so the two agree.
- */
+/** Both servers' counts are scaled by kPlayerEstimateMult for standalone installs and summed, as KnightLauncher does. */
 - (void)fetchPlayerCount {
     static const int kAppIdLive = 99900;
     static const int kAppIdPreview = 99920;
@@ -2000,13 +1880,11 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     dispatch_group_notify(group, dispatch_get_main_queue(), ^{
       typeof(self) self = weakSelf;
       if (!self) return;
-      // Only give up when neither server answered; a dead preview leg must not
-      // hide the live number.
+      // Give up only when neither server answered; a dead preview leg must not hide the live number.
       if (live < 0 && preview < 0) return;
 
       self.liveSteamPlayers = MAX(live, 0);
       self.previewSteamPlayers = MAX(preview, 0);
-      // The count is Official's.
       NSString *countText = [self playerCountText];
       if (countText && !SKServers.selectedServer) {
           self.subtitleLabel.text = countText;
@@ -2022,7 +1900,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     });
 }
 
-/// Explains where the number in the subtitle comes from.
 - (void)onPlayerCountTapped {
     if (SKServers.selectedServer) return;
     NSInteger live = (NSInteger)roundf(self.liveSteamPlayers * 1.4f);
@@ -2071,7 +1948,6 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     }
 }
 
-/// "Get SirDank's Modpack", "Update Modpack" when the modpack changed, "Modpack up to date" when it matches.
 - (void)refreshModpackButton {
     SKModPackStatus *status = SKModManager.sharedManager.modpackStatus;
     NSString *title = NSLocalizedString(@"Get SirDank's Modpack", nil);
@@ -2118,8 +1994,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         }];
 }
 
-/// Applies or restores the mods by itself when the mods folder or the game changed (SKModSync.h). Quiet when it
-/// works, a progress alert while it runs; warnings and failures say so.
+/// When the mods folder or the game changed (SKModSync.h); quiet when it works, a progress alert while it runs.
 - (void)syncModsIfNeeded {
     if (self.modSyncRunning || self.presentedViewController || !self.view.window) return;
     SKModManager *manager = SKModManager.sharedManager;

@@ -17,9 +17,8 @@ static NSString *const kMethodKey = @"jit_method";
 // Before Automatic existed: YES chose built-in, NO chose the StikDebug app.
 static NSString *const kLegacySelectedKey = @"jit_builtin_selected";
 static NSString *const kHelperName = @"SKJITHelper.appex";
-// Preparing may download and mount the Developer Disk Image, so this only has to be longer than
-// a healthy run. It guards a helper that never answers, not one that is attached: an enable
-// request lasts as long as the debugger does.
+// Preparing may download and mount the Developer Disk Image: longer than a healthy run. Guards a helper that never answers, not an
+// attached one (an enable request lasts as long as the debugger).
 static const NSTimeInterval kHelperTimeout = 180;
 // A pairing file is a few KB of keys and certificates.
 static const NSUInteger kMaxPairingBytes = 1024 * 1024;
@@ -36,9 +35,8 @@ static const NSUInteger kMaxPairingBytes = 1024 * 1024;
 - (void)setRequestInterruptionBlock:(void (^)(NSUUID *requestIdentifier))block;
 @end
 
-/// The interface traffic to the device's debug service (StikJIT's 10.7.0.1, LocalDevVPN's
-/// side of the tunnel) would leave by, asked of the kernel with an unsent UDP connect: no
-/// packets. NULL when there is no route at all.
+/// The interface traffic to the debug service (StikJIT's 10.7.0.1) would leave by, asked of the kernel with an unsent UDP connect (no
+/// packets). NULL without a route.
 static NSString *_Nullable skRouteInterfaceToDevice(void) {
     int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (fd < 0) return nil;
@@ -190,9 +188,8 @@ static BOOL gDebuggedAtLaunch;
     return [NSFileManager.defaultManager fileExistsAtPath:self.pairingPath];
 }
 
-/// Files left in Documents, which Finder, Files and sideloading tools can fill: StikJIT's own
-/// documented `StikJIT/pairingFile.plist`, and the plain `pairingFile.plist` that iloader and
-/// most JIT apps use. A file that imports is taken into Library and removed from Documents.
+/// Left in Documents by Finder, Files or sideloading tools: StikJIT's `StikJIT/pairingFile.plist` and the plain `pairingFile.plist`
+/// iloader and most JIT apps use. An imported file moves to Library.
 + (void)adoptDroppedPairingFile {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     for (NSString *name in @[ @"StikJIT/pairingFile.plist", @"pairingFile.plist" ]) {
@@ -240,9 +237,8 @@ static BOOL gDebuggedAtLaunch;
     void (^completion)(BOOL, NSString *) = ^(BOOL ok, NSString *message) {
       userCompletion(ok, ok ? message : SKJITMessageWithAdvice(message, skOnlyCellular()));
     };
-    // Without a VPN interface carrying the route the helper can only time out. LocalDevVPN is
-    // what provides it, so open it to connect, wait for the user to come back, and carry on.
-    // Another VPN's interface passes this check; its case is told from the helper's error.
+    // Without a VPN interface carrying the route the helper only times out; LocalDevVPN provides it, so open it, wait for the user to
+        // return, carry on. Another VPN's interface passes this check; its case is told from the helper's error.
     if (![operation isEqualToString:@"reset"] && !skRouteIsVPN()) {
         [self connectLocalDevVPNThen:^(NSString *_Nullable problem) {
           if (problem) return completion(NO, problem);

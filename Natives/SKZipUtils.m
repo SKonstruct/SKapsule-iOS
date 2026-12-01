@@ -55,19 +55,14 @@ typedef struct {
 static const size_t kSKZipMaxEntrySize = 512u << 20;
 static const size_t kSKZipMaxTotalSize = 2048u << 20;
 
-/// Resolves a zip entry against the extraction root, or nil if it escapes it.
-///
-/// Zip entry names are attacker-controlled -- mod archives come from a third-party GitHub
-/// repo -- and nothing in the format stops one being "../../jre25/lib/libjvm.dylib". The
-/// sandbox keeps that inside our container, which is still where the JRE, the game jars,
+/// Entry names are attacker-controlled (third-party mod archives) and the format allows "../../jre25/lib/libjvm.dylib"; the sandbox
+/// keeps that in our container, which is where the JRE, game jars,
 /// the preferences and the Steam credentials live.
 static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) {
     if (entryName.length == 0 || [entryName hasPrefix:@"/"]) return nil;
 
-    // Validate the entry name itself rather than the resolved destination. Standardizing
-    // the destination cannot work here: it resolves symlinks only for paths that exist, so
-    // the (existing) root became /private/var/... while the (not-yet-written) entry stayed
-    // /var/..., and every ordinary entry failed the prefix test.
+    // Validate the entry name, not the resolved destination: standardizing resolves symlinks only for existing paths, so the root became
+        // /private/var/... while the unwritten entry stayed /var/..., failing every entry's prefix test.
     for (NSString *component in entryName.pathComponents) {
         if ([component isEqualToString:@".."]) {
             NSLog(@"[SKZipUtils] Rejected entry escaping the extraction root: %@", entryName);
@@ -80,20 +75,13 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
 @implementation SKZipUtils
 
 /**
- * Enumerates a zip through its central directory, the way java.util.zip does, and hands
- * each entry to @c handler.
+ * Walks the central directory, as java.util.zip does, and hands each entry to @c handler. Walking local headers and trusting their
+  * sizes (the old way) desynchronised on any entry with a data descriptor (bit 3, sizes stored as zero), silently dropping everything
+  * after it: rebuilt jars were unreadable to Java and applied mods came back vanilla.
  *
- * The previous implementation walked local file headers front to back and trusted their
- * size fields. Any entry written with a data descriptor (general-purpose bit 3) stores
- * zeros there, so the walk desynchronised and every entry after it was silently dropped --
- * which is why rebuilding a jar from an extracted tree produced one that Java could not
- * read, and why applied mods came back looking vanilla. The central directory always
- * carries the real sizes.
  *
- * Mod archives are third-party input, so the declared sizes are capped before anything is
- * allocated. The entry count is not capped below the format's own 16-bit field: the base
- * game jars unpacked here can hold far more than a few thousand entries, and the loop is
- * already bounded by the central directory's bytes.
+ * Mod archives are third-party: declared sizes are capped before allocation. The entry count is not capped below the format's 16-bit
+  * field (the base game jars hold far more than a few thousand entries); the loop is bounded by the central directory's bytes.
  *
  * @param filter if given, entries it rejects are skipped without being inflated.
  * @param handler receives each entry name and its decompressed bytes; return NO to stop.
@@ -442,12 +430,8 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
 }
 
 /**
- * Reads the central directory, the way java.util.zip does.
- *
- * Deliberately not the sequential local-header walk the rest of this file uses: the point
- * is to answer "would URLClassLoader find this entry", and it reads the central directory.
- * A jar whose central directory is missing or truncated yields no resources at all and no
- * error, which is exactly the failure this is meant to catch.
+ * Deliberately not the sequential local-header walk: this answers "would URLClassLoader find this entry". A jar with a missing or
+  * truncated central directory yields no resources and no error, exactly the failure this catches.
  */
 + (BOOL)zipFile:(NSString *)zipPath containsEntry:(NSString *)entryName {
     NSData *data = [NSData dataWithContentsOfFile:zipPath options:NSDataReadingMappedIfSafe
@@ -491,9 +475,7 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
     return NO;
 }
 
-/// Drops a comma that directly precedes a closing brace or bracket, outside strings. Mod authors
-/// write `"version": "1.0",` before the final `}`; the desktop launcher's JSON library accepts
-/// it and NSJSONSerialization does not.
+/// Mod authors write `"version": "1.0",` before the final `}`; the desktop launcher's JSON library accepts it and NSJSONSerialization does not.
 + (NSString *)stripTrailingCommas:(NSString *)json {
     NSMutableString *out = [NSMutableString stringWithCapacity:json.length];
     BOOL inString = NO, escaped = NO;

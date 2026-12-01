@@ -1,5 +1,4 @@
-// JavaLauncher — boots the embedded JRE 25 to run Spiral Knights via SkBootstrap.
-// Translates sklauncher.c's JVM args to JLI_Launch for iOS.
+// Boots the embedded JRE 25 for SkBootstrap, translating sklauncher.c's JVM args to JLI_Launch.
 
 #include <dlfcn.h>
 #include <errno.h>
@@ -26,7 +25,6 @@ void register_sk_natives_if_needed(void);
 JLI_Launch_func *pJLI_Launch = NULL;
 
 static void init_loadSKEnv(void) {
-    // GL4ES environment
     setenv("LD_LIBRARY_PATH", "", 1);
     setenv("LIBGL_NOINTOVLHACK", "1", 1);
     setenv("LIBGL_NORMALIZE", "1", 1);
@@ -34,10 +32,8 @@ static void init_loadSKEnv(void) {
     // Run JVM on its own thread (iOS requires main thread for UI)
     setenv("HACK_IGNORE_START_ON_FIRST_THREAD", "1", 1);
 
-    // iOS 26+ Trusted Execution Monitor. The AngelAuraMC libjvm probes for TXM by
-    // dlsym'ing DeviceHasTXM() from the host app (exported in utils.m) and, failing
-    // that, reading XNU_HAS_TXM. We set the env var too as a belt-and-suspenders
-    // fallback so the VM takes its mirror-mapped codegen path on real TXM devices.
+    // iOS 26+ TXM: the AngelAuraMC libjvm dlsym's DeviceHasTXM() from the host (utils.m), else reads XNU_HAS_TXM; the env var is a
+        // fallback so the VM takes its mirror-mapped codegen path on real TXM devices.
     if (DeviceHasJITFlags(JIT_FLAG_HAS_TXM)) {
         setenv("XNU_HAS_TXM", "1", 1);
     }
@@ -54,8 +50,7 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
 
     init_loadSKEnv();
 
-    // The JRE and native libraries are now properly codesigned at build-time.
-    // Dyld validation bypass is no longer required and corrupts dyld4 memory on iOS 17.
+    // Codesigned at build time; a dyld validation bypass is no longer needed and corrupts dyld4 memory on iOS 17.
 
     NSString *javaHome = [[NSBundle mainBundle].bundlePath stringByAppendingPathComponent:@"jre25"];
     if (![fm fileExistsAtPath:[javaHome stringByAppendingPathComponent:@"lib/libjli.dylib"]]) {
@@ -66,8 +61,7 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
 
     setenv("JAVA_HOME", javaHome.UTF8String, 1);
     NSLog(@"[JavaLauncher] JAVA_HOME = %@", javaHome);
-    // What the VM needs to start is <java.home>/lib/modules; log what is actually installed,
-    // since a signing service can alter the bundle and an early VM failure leaves no other trace.
+    // The VM needs <java.home>/lib/modules: log what is installed, as a signing service can alter the bundle and leave no other trace.
     for (NSString *rel in @[ @"lib/modules", @"lib/libjimage.dylib", @"lib/server/libjvm.dylib" ]) {
         NSDictionary *attrs = [fm attributesOfItemAtPath:[javaHome stringByAppendingPathComponent:rel] error:nil];
         NSLog(@"[JavaLauncher] %@: %@", rel,
@@ -77,7 +71,6 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
     const char *home = getenv("SKAPSULE_HOME");
     NSString *bundlePath = NSBundle.mainBundle.bundlePath;
 
-    // Load JLI
     NSString *libjliPath = [NSString stringWithFormat:@"%@/lib/libjli.dylib", javaHome];
     setenv("INTERNAL_JLI_PATH", libjliPath.UTF8String, 1);
 
@@ -97,14 +90,11 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
         return 1;
     }
 
-    // Register SkBootstrap JNI natives on a background thread once the VM is up.
-    // main() no longer parks the libjli re-entry (it forwards into JLI_Launch), so
-    // registration can't happen there anymore.
+    // Natives are registered on a background thread once the VM is up (main() forwards into JLI_Launch, so not there).
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
       register_sk_natives_if_needed();
     });
 
-    // Build JVM args — translated from sklauncher.c
     int margc = -1;
     const char *margv[200];
     // Every dynamic argument is strdup'd: UTF8String of an ARC temporary can dangle once the
@@ -117,7 +107,6 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
     margv[++margc] = "-Xms128M";
     margv[++margc] = strdup([NSString stringWithFormat:@"-Xmx%dM", allocMB].UTF8String);
 
-    // Paths — match sklauncher.c layout
     margv[++margc] = strdup([NSString stringWithFormat:@"-Djava.library.path=%@/Frameworks", bundlePath].UTF8String);
     margv[++margc] = strdup([NSString stringWithFormat:@"-Dappdir=%s/sk", home].UTF8String);
     margv[++margc] = strdup([NSString stringWithFormat:@"-Dresource_dir=%s/sk/rsrc", home].UTF8String);
@@ -133,22 +122,18 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
                                                 (int)UIScreen.mainScreen.maximumFramesPerSecond]
                          .UTF8String);
 
-    // LWJGL / OpenGL
     margv[++margc] = "-Dorg.lwjgl.glfw.checkThread0=false";
     margv[++margc] = "-Dorg.lwjgl.system.allocator=system";
     margv[++margc] =
         strdup([NSString stringWithFormat:@"-Dorg.lwjgl.system.SharedLibraryExtractPath=%@/Frameworks", bundlePath].UTF8String);
     margv[++margc] = "-Dorg.lwjgl.util.NoChecks=true";
 
-    // SK-specific
     margv[++margc] = "-Dcom.threerings.froth.disable_steam_api=true";
     margv[++margc] = "-Dno_log_redir=true";
-    // Re-drives getdown's resource unpack from unpacked.dat rather than depending on the
-    // one-time side effect at install; without it a wiped sk/rsrc is never repopulated.
+    // Re-drives getdown's unpack from unpacked.dat instead of the install-time side effect: a wiped sk/rsrc stays empty otherwise.
     margv[++margc] = "-Dcheck_unpacked=true";
     margv[++margc] = "-Dsilent=launch";
 
-    // Frenchpress (Steam login)
     NSString *frenchpressJar = [NSString stringWithFormat:@"%s/frenchpress/frenchpress.jar", home];
     if (isSteam && [fm fileExistsAtPath:frenchpressJar]) {
         margv[++margc] = strdup([NSString stringWithFormat:@"-Dfrenchpress.jar=%@", frenchpressJar].UTF8String);
@@ -156,7 +141,6 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
 
         NSString *credFile = [NSString stringWithFormat:@"%s/home/.local/share/frenchpress/steam.creds", home];
         setenv("FRENCHPRESS_CRED_FILE", credFile.UTF8String, 1);
-        // Ensure cred directory exists
         [fm createDirectoryAtPath:[credFile stringByDeletingLastPathComponent]
             withIntermediateDirectories:YES
                              attributes:nil
@@ -170,78 +154,52 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
         if (loginHost.length > 0) setenv("SK_LOGIN_HOST", loginHost.UTF8String, 1);
     }
 
-    // Module opens/exports for LWJGL + cacio
     margv[++margc] = "--add-opens=java.base/java.lang=ALL-UNNAMED";
     margv[++margc] = "--add-opens=java.base/java.util=ALL-UNNAMED";
     margv[++margc] = "--enable-native-access=ALL-UNNAMED";
 
-    // HotSpot options
-    // NOTE: -XstartOnFirstThread is intentionally NOT passed. On this JIT JRE it
-    // drives the macOS launcher's first-thread marshaling; SK's GL runs off the
-    // main thread (org.lwjgl.glfw.checkThread0=false), and the libjli main()
-    // re-entry is forwarded back into JLI_Launch (see main.m) rather than parked.
+    // -XstartOnFirstThread is deliberately not passed: it drives the macOS launcher's first-thread marshaling, SK's GL runs off the main
+        // thread (org.lwjgl.glfw.checkThread0=false) and the libjli main() re-entry is forwarded into JLI_Launch (main.m).
     margv[++margc] = "-XX:-CreateCoredumpOnCrash";
-    // Write the HotSpot crash report into SKAPSULE_HOME (Documents) so it can be
-    // retrieved via Files / Share Logs — the default lands in the container tmp,
-    // which isn't user-accessible.
+    // The crash report goes to SKAPSULE_HOME (Documents) so Files / Share Logs can reach it; the default container tmp is not user-accessible.
     margv[++margc] = strdup([NSString stringWithFormat:@"-XX:ErrorFile=%s/hs_err_pid%%p.log", home].UTF8String);
-    // The VM's own output, written straight to a file. A failure during VM init prints its
-    // reason and then _exit()s before main.m's pipe reader can copy it to latestlog.txt, so
-    // that log only ever showed "Error occurred during initialization of VM".
+    // The VM's own output goes straight to a file: an init failure prints its reason and _exit()s before main.m's pipe reader can
+        // copy it to latestlog.txt, which only ever showed "Error occurred during initialization of VM".
     margv[++margc] = "-XX:+UnlockDiagnosticVMOptions";
     margv[++margc] = "-XX:+LogVMOutput";
     margv[++margc] = strdup([NSString stringWithFormat:@"-XX:LogFile=%s/vmout-%%p.log", home].UTF8String);
-    // NMT brackets every os::malloc with canaries and validates them on free. The
-    // 2026-08-19 12:14 crash tripped over a corrupted free block from inside a JVM
-    // os::malloc, so a stray write into JVM C-heap gets caught here with the block's own
-    // allocation site instead of taking down a random later victim.
+    // NMT canaries every os::malloc and validates on free: a stray write into the JVM C-heap (as in the 2026-08-19 12:14 crash) is caught
+        // with its allocation site instead of taking down a random later victim.
     margv[++margc] = "-XX:NativeMemoryTracking=summary";
-    // The JIT mapping is sized from this, and StikDebug maps the whole thing RW+RX as
-    // file-backed memory -- so every code-cache write is counted against iOS's daily
-    // disk-write allowance. The app was dirtying 1073 MB in 66s and tripping the cap
-    // (which throttles it) while vmlog reported max_used=15MB. 64M is 4x observed peak.
+    // The JIT mapping is sized from this and StikDebug maps all of it RW+RX file-backed, so every code-cache write counts against iOS's
+        // daily disk-write allowance (1073 MB dirtied in 66s tripped the cap and throttled the app; max_used was 15MB). 64M is 4x peak.
     margv[++margc] = "-XX:ReservedCodeCacheSize=64M";
     margv[++margc] = "-XX:+UnlockExperimentalVMOptions";
     margv[++margc] = "-XX:+DisablePrimordialThreadGuardPages";
-    // SerialGC, matching KnightLauncher's default for this same game (it exposes
-    // G1/Parallel/ZGC only as opt-in). Two reasons:
-    //  1. G1 crashed on this JRE when entering Haven — SIGSEGV on a GC worker in
-    //     G1CodeRootSetHashTable::bulk_remove, walking a corrupt bucket chain in the
-    //     per-region nmethod table. That path is only reached from
-    //     unload_classes_and_code -> bulk_unregister_nmethods, which G1 runs after
-    //     unloading LambdaForm hidden classes during zone load. Serial/Parallel have
-    //     no G1CodeRootSet at all (nmethods live on one global ScavengableNMethods
-    //     list), so those frames cannot execute. Class unloading still works, so the
-    //     code cache and metaspace are still reclaimed.
-    //  2. SK's live set is small (~200MB in Haven), which is what Serial suits.
+    // SerialGC, as KnightLauncher's default for this game. G1 crashed entering Haven (SIGSEGV on a GC worker in
+        // G1CodeRootSetHashTable::bulk_remove, a corrupt bucket in the per-region nmethod table, reached via unload_classes_and_code
+        // after LambdaForm hidden classes unload during zone load). Serial/Parallel have no G1CodeRootSet (one global
+        // ScavengableNMethods list) so those frames cannot run, and class unloading still reclaims code cache and metaspace. SK's live
+        // set is small (~200MB in Haven), which suits Serial.
     margv[++margc] = "-XX:+UseSerialGC";
-    // KnightLauncher's recommended settings pair G1 with this one. Here it matters more than
-    // there: an explicit System.gc() under SerialGC is a full stop-the-world collection.
+    // From KnightLauncher; matters more here: an explicit System.gc() under SerialGC is a full stop-the-world collection.
     margv[++margc] = "-XX:+DisableExplicitGC";
-    // Also from KnightLauncher. SK holds textures/models behind soft references and
-    // the default (1000 ms per MB of free heap) retains them far too long for a phone.
+    // Also from KnightLauncher: SK keeps textures and models behind soft references and the default (1000 ms per free MB) retains them too long.
     margv[++margc] = "-XX:SoftRefLRUPolicyMSPerMB=10";
-    // GC / class-unload / code-cache log next to the hs_err file, so Share Logs picks
-    // it up. Cheap, and it is how we confirm the GC change above behaves on-device.
+    // Next to the hs_err file so Share Logs picks it up; confirms the GC change on-device.
     margv[++margc] = strdup([NSString stringWithFormat:@"-Xlog:gc,class+unload=info,codecache=info:file=%s/vmlog-%%p.log:uptime,level,tags:filecount=3,filesize=4M", home].UTF8String);
-    // iOS 26+ Trusted Execution Monitor forbids plain RWX JIT pages. This JRE
-    // build's mirror-mapped CodeCache (separate RW-write / RX-execute views of the
-    // same physical pages) is the W^X-compliant path it needs. Matches Amethyst-iOS.
+    // iOS 26+ TXM forbids plain RWX JIT pages: the mirror-mapped CodeCache (separate RW and RX views of the same pages) is the W^X
+        // path. As Amethyst-iOS.
     if (NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 26) {
         margv[++margc] = "-XX:+MirrorMappedCodeCache";
     }
-    // UseCompressedClassPointers is broken on Java 25 in a jailed iOS address
-    // space: without the extended-virtual-addressing entitlement the compressed
-    // class space lands too high to encode with shift 0 and the VM aborts at
-    // compressedKlass.cpp. Disable it unless that entitlement is present. Matches
-    // Amethyst-iOS.
+    // Broken on Java 25 in a jailed iOS address space: without the extended-virtual-addressing entitlement the compressed class space
+        // lands too high for shift 0 and the VM aborts at compressedKlass.cpp. Disabled unless the entitlement is present. As Amethyst-iOS.
     if (!getEntitlementValue(@"com.apple.developer.kernel.extended-virtual-addressing")) {
         margv[++margc] = "-XX:-UseCompressedClassPointers";
     }
-    // -XX:+SuppressFatalErrorMessage intentionally omitted while bringing up the
-    // JIT VM so HotSpot's crash report reaches the console. Re-add once stable.
+    // -XX:+SuppressFatalErrorMessage is omitted during JIT bring-up so HotSpot's crash report reaches the console; re-add once stable.
 
-    // Caciocavallo AWT bridge
     NSString *cacioDir = [NSString stringWithFormat:@"%s/cacio", home];
     if ([fm fileExistsAtPath:cacioDir]) {
         NSString *cacioBootcp =
@@ -254,18 +212,15 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
         int sw = width > 0 ? width : 1280;
         int sh = height > 0 ? height : 720;
         margv[++margc] = strdup([NSString stringWithFormat:@"-Dcacio.managed.screensize=%dx%d", sw, sh].UTF8String);
-        // Force the use of cacio's custom CTCFontManager instead of macOS default CFontManager
         margv[++margc] = "-Dsun.font.fontmanager=com.github.caciocavallosilano.cacio.ctc.CTCFontManager";
         margv[++margc] = "-Dcacio.font.fontmanager=com.github.caciocavallosilano.cacio.ctc.CTCFontManager";
         margv[++margc] = "-Dcacio.font.fontscaler=sun.font.FreetypeFontScaler";
         margv[++margc] = strdup([NSString stringWithFormat:@"-Dsun.java2d.fontpath=%@/jre25/lib/fonts", bundlePath].UTF8String);
-    // JDK 25's text shaping defaults to an FFM HarfBuzz binding (sun.font.HBShaper) whose static
-    // initialiser builds upcall stubs, and those crash this mirror-mapped code cache (SIGBUS in
-    // CodeBlob::CodeBlob from UpcallStub::create). false selects the older JNI path, which
-    // libfontmanager still exports (Java_sun_font_SunLayoutEngine_shape) and which needs none.
+    // JDK 25 shapes text with an FFM HarfBuzz binding (sun.font.HBShaper) whose clinit builds upcall stubs, which crash this
+        // mirror-mapped code cache (SIGBUS in CodeBlob::CodeBlob from UpcallStub::create). false selects the older JNI path, which
+        // libfontmanager still exports (Java_sun_font_SunLayoutEngine_shape) and needs none.
     margv[++margc] = "-Dsun.font.layout.ffm=false";
 
-        // Module exports for cacio
         margv[++margc] = "--add-exports=java.desktop/java.awt=ALL-UNNAMED";
         margv[++margc] = "--add-exports=java.desktop/java.awt.peer=ALL-UNNAMED";
         margv[++margc] = "--add-exports=java.desktop/sun.awt=ALL-UNNAMED";
@@ -284,23 +239,19 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
         NSLog(@"[JavaLauncher] cacio AWT bridge enabled (dir=%@)", cacioDir);
     }
 
-    // Set LWJGL library paths for OpenGL (gl4es) and OpenAL
     margv[++margc] =
         strdup([NSString stringWithFormat:@"-Dorg.lwjgl.opengl.libname=%@/Frameworks/libgl4es.dylib", bundlePath].UTF8String);
     margv[++margc] =
         strdup([NSString stringWithFormat:@"-Dorg.lwjgl.openal.libname=%@/Frameworks/libopenal.dylib", bundlePath].UTF8String);
     setenv("BUNDLE_PATH", bundlePath.UTF8String, 1);
 
-    // Classpath: bootstrap + getdown JARs
     NSString *libsPath = [NSString stringWithFormat:@"%@/libs", bundlePath];
     NSString *classpath = [NSString stringWithFormat:@"%@/*", libsPath];
     margv[++margc] = "-cp";
     margv[++margc] = strdup(classpath.UTF8String);
 
-    // Main class: SkBootstrap
     margv[++margc] = "com.skarm.launcher.bootstrap.SkBootstrap";
 
-    // SkBootstrap args: appdir
     margv[++margc] = strdup([NSString stringWithFormat:@"%s/sk", home].UTF8String);
 
     NSLog(@"[JavaLauncher] JLI_Launch with %d args", margc + 1);
@@ -344,8 +295,7 @@ JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeComba
 
 JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeSteamKeepAlive(JNIEnv *env, jclass clazz,
                                                                                           jboolean active) {
-    // iOS doesn't strictly need a keep-alive foreground service like Android, but we stub it here
-    // so frenchpress doesn't crash.
+    // Stubbed so frenchpress does not crash; iOS needs no keep-alive service.
 }
 
 static NSString *skJString(JNIEnv *env, jstring s) {
@@ -386,7 +336,7 @@ JNIEXPORT jboolean JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeS
     return [SKNativeBridge signInPasswordRequested] ? JNI_TRUE : JNI_FALSE;
 }
 
-/// A string, or NULL for nil, which is how the JVM side tells "nothing submitted" from an empty value.
+/// NULL for nil: how the JVM side tells "nothing submitted" from an empty value.
 static jstring skNewJString(JNIEnv *env, NSString *s) {
     return s ? (*env)->NewStringUTF(env, s.UTF8String) : NULL;
 }
@@ -415,8 +365,7 @@ static void register_sk_natives(void) {
     typedef jint (*JNI_GetCreatedJavaVMs_func)(JavaVM **, jsize, jsize *);
     JNI_GetCreatedJavaVMs_func getVMs = NULL;
 
-    // Poll until libjvm is loaded and JNI_GetCreatedJavaVMs is available. Bounded so a
-    // JVM that never comes up fails loudly here instead of spinning this thread forever.
+    // Bounded, so a JVM that never comes up fails loudly instead of spinning this thread forever.
     const int kPollIntervalUs = 10000;
     const int kMaxPolls = 120 * (1000000 / kPollIntervalUs);  // 120 s
     int polls = 0;
@@ -434,7 +383,6 @@ static void register_sk_natives(void) {
     JavaVM *jvm = NULL;
     jsize count = 0;
 
-    // Poll until JVM is fully created
     polls = 0;
     while (count == 0 || jvm == NULL) {
         getVMs(&jvm, 1, &count);
@@ -455,7 +403,6 @@ static void register_sk_natives(void) {
 
     if (env) {
         jclass cls = NULL;
-        // Poll until SkBootstrap is loaded by the classloader
         polls = 0;
         while (!cls) {
             cls = (*env)->FindClass(env, "com/skarm/launcher/bootstrap/SkBootstrap");
@@ -508,10 +455,8 @@ static void register_sk_natives(void) {
         registered = YES;
         NSLog(@"[JavaLauncher] Successfully registered JNI natives for SkBootstrap!");
 
-        // Force load libawt_headless and libprefs into the Bootstrap ClassLoader
-        // By calling System.loadLibrary from JNI, Reflection.getCallerClass() is null,
-        // which makes it use the Bootstrap ClassLoader. This fixes the iOS two-level
-        // namespace issue natively by ensuring our stubs are available to all core Java classes.
+        // Loading libawt_headless and libprefs via System.loadLibrary from JNI (null caller class) puts them in the Bootstrap
+                // ClassLoader, which fixes the iOS two-level-namespace issue for all core classes.
         jclass sysCls = (*env)->FindClass(env, "java/lang/System");
         if (sysCls) {
             jmethodID loadLib = (*env)->GetStaticMethodID(env, sysCls, "loadLibrary", "(Ljava/lang/String;)V");
@@ -535,10 +480,8 @@ static void register_sk_natives(void) {
             }
         }
 
-        // Steam credentials were passed to frenchpress through the environment. Force Java
-        // to capture it into ProcessEnvironment (the same trick as the Android port), then
-        // unset the variables so the password is no longer readable from the process
-        // environment for the rest of the session.
+        // Credentials reached frenchpress through the environment: force Java to capture it into ProcessEnvironment (as on Android), then
+                // unset the variables so the password is not readable from the process environment for the session.
         if (sysCls) {
             jmethodID getenvAll = (*env)->GetStaticMethodID(env, sysCls, "getenv",
                                                             "()Ljava/util/Map;");

@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "重設遊戲檔案";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "正在重設遊戲檔案";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "重設失敗";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "套用模組時出現警告";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "顯示滑鼠游標";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "使用使用者名稱與密碼";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "改用QR碼";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Steam帳號名稱";
 
-"Password" = "Password";
+"Password" = "密碼";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Steam Guard驗證碼";
 
-"Sign in" = "Sign in";
+"Sign in" = "登入";
 
-"Continue" = "Continue";
+"Continue" = "繼續";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "正在登入…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "正在檢查驗證碼…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "使用您的Steam帳號名稱與密碼登入。密碼僅用於登入，絕不會儲存。";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "請輸入您的Steam帳號名稱與密碼。";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "帳號名稱或密碼錯誤。";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam正在限制登入嘗試。請稍候幾分鐘後重試。";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steam未接受此次登入。請檢查網路連線後重試。";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "請輸入Steam應用程式中的Steam Guard驗證碼。";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "請輸入Steam寄至%@的驗證碼。";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "請輸入Steam透過電子郵件寄給您的驗證碼。";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "該驗證碼未獲接受。";

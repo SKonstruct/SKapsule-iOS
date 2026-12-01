@@ -8,17 +8,9 @@
 NSString *const SKReportingEnabledKey = @"crash_reporting";
 
 /**
- * Minimal Sentry client: builds an envelope and POSTs it.
- *
- * The Cocoa SDK is deliberately not used. Its crash handler installs a Mach
- * exception port and signal handlers, but the bundled HotSpot uses SIGSEGV and
- * SIGBUS for implicit null checks and JavaLauncher resets those to SIG_DFL right
- * before JLI_Launch; on-device runs also happen under StikDebug, which the SDK
- * detects as a debugger and stops reporting under. With crash handling,
- * app-hang tracking and swizzling all off, what remains of the SDK is an HTTPS
- * POST -- which is this file. The signal it cannot see either way is the one
- * that matters here: the JVM writes its own crash report to disk, and that is
- * what gets picked up on the next launch.
+ * Minimal Sentry client (envelope + POST). The Cocoa SDK's crash handler installs Mach exception and signal handlers, but HotSpot
+  * uses SIGSEGV/SIGBUS for implicit null checks (JavaLauncher resets them to SIG_DFL before JLI_Launch), and under StikDebug the SDK
+  * sees a debugger and stops reporting. The JVM writes its own crash report to disk, picked up on the next launch.
  */
 
 static NSString *const kDSN =
@@ -53,12 +45,7 @@ static BOOL sk_backedOff(void) {
 
 #pragma mark - Scrubbing
 
-/**
- * Redacts what the JVM's output is known to carry: Steam/getdown credentials and
- * tokens (as key=value, JSON, or an Authorization header), SteamID64s, the player's
- * account email, and the container path (which embeds the device username on
- * TrollStore installs).
- */
+/** Redacts credentials and tokens (key=value, JSON, Authorization), SteamID64s, account email and the container path (embeds the device username on TrollStore). */
 static NSString *sk_scrub(NSString *text) {
     if (text.length == 0) return text;
     static NSRegularExpression *lineSecrets, *bearer, *secrets, *steamIds, *emails;
@@ -192,11 +179,7 @@ static void sk_appendItem(NSMutableData *envelope, NSDictionary *header, NSData 
     [envelope appendBytes:"\n" length:1];
 }
 
-/**
- * @param onSent  called with YES when the event is delivered, or when the server
- *                rejects it in a way retrying cannot fix. NO means "try again
- *                next launch" — that is the whole of the offline handling.
- */
+/** [onSent]: YES when delivered or rejected beyond retrying; NO means try again next launch (the whole offline handling). */
 static void sk_send(NSDictionary *event, NSArray<NSDictionary *> *attachments,
                     void (^onSent)(BOOL)) {
     NSData *eventData = [NSJSONSerialization dataWithJSONObject:event options:0 error:nil];
@@ -252,12 +235,8 @@ static void sk_send(NSDictionary *event, NSArray<NSDictionary *> *attachments,
 #pragma mark - hs_err parsing
 
 /**
- * Pulls a title and a grouping key out of a HotSpot crash report. Only the header
- * is read: everything below it rides along as the attachment.
- *
- * The fingerprint must not contain the faulting address or the load-relative
- * offset — those differ on every run, so leaving them in files each crash as its
- * own issue.
+ * Only the header is read; the rest rides along as the attachment. The fingerprint must not contain the faulting address or
+  * load-relative offset: they differ every run and would file each crash as its own issue.
  */
 static void sk_parseHsErr(NSString *text, NSString **outType, NSString **outValue,
                           NSString **outGroup) {
@@ -446,10 +425,8 @@ BOOL SKPreviousRunDiedOnJITTrap(void) {
     NSString *text = sk_utf8(tail);
     if (text.length == 0) return NO;
 
-    // The JVM prints "Requesting N MB" and then executes brk #0x69, expecting the
-    // debugger to map the region and print "mapping at RW=..., RX=...". Seeing the
-    // request without the result means the trap went unserviced and the kernel took
-    // the process down -- no signal handler runs, so nothing else records it.
+    // The JVM prints "Requesting N MB" then runs brk #0x69 expecting the debugger to map the region; a request without the result means
+        // the trap went unserviced and the kernel killed the process with no signal handler to record it.
     NSRange requested = [text rangeOfString:@"[JIT26] Requesting"
                                     options:NSBackwardsSearch];
     if (requested.location == NSNotFound) return NO;

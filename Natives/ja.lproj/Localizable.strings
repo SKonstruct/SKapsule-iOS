@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "ゲームファイルをリセット";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "ゲームファイルをリセット中";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "リセット失敗";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "警告付きでModを適用しました";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "マウスカーソルを表示";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "ユーザー名とパスワードを使用";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "代わりにQRコードを使用";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Steamアカウント名";
 
-"Password" = "Password";
+"Password" = "パスワード";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Steam Guardコード";
 
-"Sign in" = "Sign in";
+"Sign in" = "サインイン";
 
-"Continue" = "Continue";
+"Continue" = "続行";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "サインイン中…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "コードを確認中…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Steamアカウント名とパスワードでサインインします。パスワードはサインインにのみ使用され、保存されません。";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "Steamアカウント名とパスワードを入力してください。";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "アカウント名またはパスワードが間違っています。";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steamがサインイン試行を制限しています。数分待ってから再試行してください。";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steamがサインインを受け付けませんでした。接続を確認して再試行してください。";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "SteamアプリのSteam Guardコードを入力してください。";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "Steamが%@に送信したコードを入力してください。";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "Steamからメールで届いたコードを入力してください。";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "そのコードは承認されませんでした。";

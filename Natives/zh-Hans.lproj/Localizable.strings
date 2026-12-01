@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "重置游戏文件";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "正在重置游戏文件";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "重置失败";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "应用模组时出现警告";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "显示鼠标光标";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "使用用户名和密码";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "改用二维码";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Steam账号名称";
 
-"Password" = "Password";
+"Password" = "密码";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Steam令牌验证码";
 
-"Sign in" = "Sign in";
+"Sign in" = "登录";
 
-"Continue" = "Continue";
+"Continue" = "继续";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "正在登录…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "正在检查验证码…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "使用您的Steam账号名称和密码登录。密码仅用于登录，绝不会保存。";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "请输入您的Steam账号名称和密码。";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "账号名称或密码错误。";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam正在限制登录尝试。请等待几分钟后重试。";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steam未接受该登录。请检查网络连接后重试。";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "请输入Steam应用中的Steam令牌验证码。";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "请输入Steam发送到%@的验证码。";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "请输入Steam通过电子邮件发送给您的验证码。";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "该验证码未被接受。";

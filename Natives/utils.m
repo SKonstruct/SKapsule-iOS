@@ -19,9 +19,7 @@ BOOL isJailbroken = NO;
 #define CS_DEBUGGED 0x10000000
 int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
 
-// SecTask lives in Security.framework on iOS but isn't in the public headers. This is the
-// same approach Amethyst-iOS uses; the project already relies on comparable API for
-// the ptrace path.
+// SecTask is in Security.framework but not the public headers; as Amethyst-iOS.
 typedef struct __SecTask *SecTaskRef;
 extern SecTaskRef SecTaskCreateFromSelf(CFAllocatorRef allocator);
 extern CFTypeRef SecTaskCopyValueForEntitlement(SecTaskRef task, CFStringRef entitlement,
@@ -29,11 +27,9 @@ extern CFTypeRef SecTaskCopyValueForEntitlement(SecTaskRef task, CFStringRef ent
 
 static NSMutableDictionary *_entitlements = nil;
 
-// --- iOS 26 / Trusted Execution Monitor JIT detection --------------------
-// Ported from AngelAuraMC / Amethyst-iOS. On iOS 26 the process can no longer
-// create executable pages itself (W^X, enforced in hardware by the TXM on
-// A17+/M-series). JIT then requires a debugger (StikJIT) running a script that
-// services the VM's brk-based codegen syscalls — see assets/skapsule-jit.js.
+// iOS 26 TXM JIT detection, ported from AngelAuraMC / Amethyst-iOS: the process cannot create executable pages itself (W^X in
+// hardware on A17+/M-series), so JIT needs a debugger (StikJIT) running a script that services the VM's brk codegen syscalls
+// (assets/skapsule-jit.js).
 
 // Can this process turn writable memory into executable memory on its own?
 static BOOL DeviceCanCreateRXMap(void) {
@@ -136,10 +132,8 @@ NSURL *skJITEnableURL(void) {
     NSMutableArray<NSURLQueryItem *> *query = [NSMutableArray arrayWithObjects:
         [NSURLQueryItem queryItemWithName:@"bundle-id" value:NSBundle.mainBundle.bundleIdentifier ?: @""],
         [NSURLQueryItem queryItemWithName:@"pid" value:@(getpid()).stringValue], nil];
-    // StikDebug runs a script handed over inline, so nothing has to be imported or assigned
-    // to this app first; builds that predate script-data ignore it and use the script
-    // assigned to the bundle id. Without a TXM, an attached debugger alone is enough, and
-    // StikJIT's guide says to send no script then.
+    // StikDebug runs an inline script, so none needs importing or assigning; builds before script-data ignore it and use the script
+        // assigned to the bundle id. Without a TXM an attached debugger suffices and StikJIT's guide says to send no script.
     NSString *scriptPath = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"skapsule-jit.js"];
     NSData *script = DeviceHasTXM() ? [NSData dataWithContentsOfFile:scriptPath] : nil;
     if (script) {
@@ -231,9 +225,8 @@ BOOL isJITEnabled(BOOL checkCSFlags) {
 }
 
 id getEntitlementValue(NSString *key) {
-    // Was previously a lookup into a dictionary nothing ever populated, so it always
-    // returned nil -- which silently disabled the TrollStore PT_TRACE_ME JIT path in
-    // main.m and pinned -XX:-UseCompressedClassPointers on in JavaLauncher.m.
+    // Once a lookup into a never-populated dictionary: it always returned nil, silently disabling the TrollStore PT_TRACE_ME JIT path
+        // (main.m) and pinning -XX:-UseCompressedClassPointers on (JavaLauncher.m).
     if (!key) return nil;
 
     static dispatch_once_t onceToken;
@@ -306,17 +299,11 @@ void sk_ram_set_mb(int mb) {
 }
 
 UIEdgeInsets SKGameSafeAreaInsets(UIView *view) {
-    // Along an edge's middle the display curve clips nothing -- only the corners do -- so
-    // the long edges can be inset far less than the short ones. 8pt on the sides matches
-    // what looks right on device; 2pt top and bottom keeps the corners from eating HUD
-    // while reclaiming the strip that was going to waste.
+    // The display curve clips only the corners, so the long edges inset far less: 8pt sides, 2pt top and bottom keep corners off the HUD.
     static const CGFloat kSideAllowance = 8.0f;
     static const CGFloat kEndAllowance = 2.0f;
 
-    // UIKit's inset on the sensor-housing side clears the housing *and* adds its own
-    // margin, which shows up as a visible gap between the Dynamic Island and the game.
-    // That margin is ~11pt on Island devices (portrait: island ends ~48pt down, safe area
-    // is 59pt). Give it back. Clamped so a device with a smaller inset can't go negative.
+    // UIKit's sensor-housing inset adds ~11pt of margin (Island: ends ~48pt, safe area 59pt) that shows as a gap; give it back, clamped.
     static const CGFloat kHousingMargin = 11.0f;
 
     UIEdgeInsets insets = UIEdgeInsetsZero;
@@ -325,11 +312,8 @@ UIEdgeInsets SKGameSafeAreaInsets(UIView *view) {
     UIInterfaceOrientation orientation = UIInterfaceOrientationUnknown;
     orientation = view.window.windowScene.interfaceOrientation;
 
-    // UIInterfaceOrientation is defined against the *device* orientation it corresponds to,
-    // which inverts the reading its name suggests: LandscapeRight == UIDeviceOrientation-
-    // LandscapeLeft == home-button edge on the right, so the top of the device -- and with
-    // it the sensor housing -- is on the LEFT. Confirmed on device; getting this backwards
-    // paints the game under the Dynamic Island, which is the whole thing this avoids.
+    // UIInterfaceOrientation inverts its name: LandscapeRight == UIDeviceOrientationLandscapeLeft == home-button edge right, so the
+        // sensor housing is on the LEFT (confirmed on device). Backwards paints the game under the Dynamic Island.
     CGFloat housing = MAX(MAX(insets.left, insets.right) - kHousingMargin, 0.0f);
     CGFloat left = kSideAllowance, right = kSideAllowance;
     if (orientation == UIInterfaceOrientationLandscapeRight) {

@@ -7,8 +7,7 @@ extern void sk_gamepad_set_virtual_active(BOOL active);
 extern void sk_gamepad_set_button(int index, BOOL pressed);
 extern void sk_gamepad_set_axis(int index, float value);
 
-/// The app's accent, matching the launcher and the Android build. UIKit's defaults are
-/// system green and blue, which look like a different app bolted on.
+/// The app's accent, as in the launcher and Android: UIKit's system green and blue look like a different app bolted on.
 static UIColor *SKThemeColor(void) {
     static UIColor *color;
     static dispatch_once_t onceToken;
@@ -18,27 +17,20 @@ static UIColor *SKThemeColor(void) {
     return color;
 }
 
-/// A stick's zone is this many stick-diameters across.
 static const CGFloat SKFloatZoneFactor = 1.5f;
-/// Every button, ESC included, is drawn at this fraction of the base button size (times its own scale).
 static const CGFloat SKButtonSizeFactor = 0.8f;
 static const CGFloat kEditMinOpacity = 0.85f;
 static const CGFloat kEditHiddenOpacity = 0.3f;
 static const CGFloat kResetConfirmWindow = 2.5f;
-/// The knob reaches full deflection at 60% of the visual radius, so the stick doesn't need
-/// to be pushed all the way to the rim.
+/// Full deflection at 60% of the visual radius, so the stick need not be pushed to the rim.
 static const CGFloat kJoystickTravel = 0.6f;
-/// How long the right stick keeps reporting its last direction after release, so the
-/// attack fires where it was aimed rather than at centre.
+/// The right stick keeps its last direction after release so the attack fires where it was aimed.
 static const NSTimeInterval kAimHold = 0.2;
 
-/// The game's Strafe input (R3). Held, the game keeps the player facing where they are: the left stick then moves them
-/// without turning them. So it is held by the Strafe button's latch, and for the left stick alone:
-///  - while "Auto rotate player" is off and the left stick moves the player, unless the right stick or a screen tap is
-///    aiming (they must be able to turn the player, and the right stick wins over the left stick's facing);
-///  - while a screen tap has had a moment to turn the player and the left stick is still moving them, so the stick
-///    cannot turn them away from what the tap aimed at.
-/// One owner for the button, so none of these can release what another still holds.
+/// Held, the game keeps the player facing where they are, so the left stick moves them without turning them. Held by the Strafe
+/// latch, and for the left stick alone while "Auto rotate player" is off (unless the right stick or a tap is aiming, which must
+/// be able to turn the player), or after a tap has had a moment to turn the player, so the stick cannot turn them away from what
+/// the tap aimed at. One owner for the button, so none releases what another holds.
 static const int kStrafeButton = 10;
 static const NSTimeInterval kTapSettle = 0.12;
 static const NSTimeInterval kTapLinger = 0.25;
@@ -63,8 +55,7 @@ static void SKStrafePush(void) {
     sk_gamepad_set_button(kStrafeButton, now);
 }
 
-/// A finger on the game screen (a tap or drag that hit no control). Strafe stays off for the first moment, so the tap
-/// can turn the player, and is held after it while the left stick moves them.
+/// Strafe stays off briefly so the tap can turn the player, and is held after it while the left stick moves them.
 void SKStrafeSetTapping(BOOL on) {
     NSInteger generation = ++sStrafeTapGeneration;
     if (on) {
@@ -86,8 +77,7 @@ void SKStrafeSetTapping(BOOL on) {
     });
 }
 
-/// The game stops treating Strafe as held after a menu interaction (changing a pet or gear), but the state we
-/// report never changed, so it sees no new press. Releasing for a moment and holding again gives it one.
+/// After a menu interaction the game stops treating Strafe as held but our reported state never changed: release for a moment and hold again.
 void SKStrafeReassert(void) {
     if (!SKStrafeHolding()) return;
     sk_gamepad_set_button(kStrafeButton, NO);
@@ -97,7 +87,6 @@ void SKStrafeReassert(void) {
     });
 }
 
-/// A node emits exactly one of: a GLFW key, a gamepad axis held at +1/-1, or a button.
 static void SKEmitNode(SKControlNode *node, BOOL pressed) {
     if (node.isToggle && node.buttonCode == kStrafeButton) {
         sStrafeLatched = pressed;
@@ -115,16 +104,13 @@ static void SKEmitNode(SKControlNode *node, BOOL pressed) {
 
 #pragma mark - Button glyphs
 
-/// Icons for the combat buttons, vector glyphs on a 24x24 grid instead of text. The path data and colours
-/// are identical to Android's (ControlGlyphs.kt): keep the two in step. The colours come from the game's own
-/// HUD icons: attack red, buff-ring cyan for Dodge, the stun star's gold for Bash; Defend is a deeper blue so
-/// it reads apart from Dodge, Strafe stays neutral.
+/// Vector glyphs on a 24x24 grid; path data and colours identical to Android's ControlGlyphs.kt (keep in step). Colours from the
+/// game's HUD icons: attack red, buff-ring cyan for Dodge, stun-star gold for Bash; Defend a deeper blue to read apart from Dodge.
 static const CGFloat SKGlyphGrid = 24.0f;
 
 @interface SKGlyph : NSObject
 @property (nonatomic, copy) NSString *pathData;
 @property (nonatomic, strong) UIColor *color;
-/// Neutral glyphs keep the plain dark button; the rest are tinted in their colour.
 @property (nonatomic, assign) BOOL tinted;
 @end
 @implementation SKGlyph
@@ -145,21 +131,16 @@ static SKGlyph *SKGlyphForNode(NSString *nodeId) {
         return glyph;
       };
       glyphs = @{
-          // Two opposed arrows: strafe lock.
           @"btn_strafe" : make(@"M2 6 L15 6 L15 3.5 L22 7.5 L15 11.5 L15 9 L2 9 Z "
                                @"M22 15 L9 15 L9 12.5 L2 16.5 L9 20.5 L9 18 L22 18 Z", 0xFFFFFF, NO),
-          // Shield.
           @"btn_defend" : make(@"M12 2 L20 5 L20 11 C20 16.5 16.5 20.5 12 22 C7.5 20.5 4 16.5 4 11 L4 5 Z",
                                0x3B82F6, YES),
-          // Sword, tip up and to the right.
           @"btn_attack" : make(@"M19.4 4.6 L18.6 8.7 L11.5 15.7 L8.3 12.5 L15.3 5.4 Z "
                                @"M5.8 10.0 L14.0 18.2 L12.3 19.9 L4.1 11.7 Z "
                                @"M7.3 15.0 L9.0 16.7 L6.5 19.2 L4.8 17.5 Z "
                                @"M4.2 16.9 L7.1 19.8 L6.0 21.0 L3.0 18.0 Z", 0xEB2121, YES),
-          // Double chevron: a dash.
           @"btn_dodge" : make(@"M3 5 L10 12 L3 19 L6.6 19 L13.6 12 L6.6 5 Z "
                               @"M11 5 L18 12 L11 19 L14.6 19 L21.6 12 L14.6 5 Z", 0x28D9FF, YES),
-          // The stun star.
           @"btn_shieldbash" : make(@"M12.0 1.5 L14.6 8.4 L22.0 8.8 L16.2 13.4 L18.2 20.5 L12.0 16.4 "
                                    @"L5.8 20.5 L7.8 13.4 L2.0 8.8 L9.4 8.4 Z", 0xFEB200, YES),
       };
@@ -167,7 +148,6 @@ static SKGlyph *SKGlyphForNode(NSString *nodeId) {
     return glyphs[nodeId];
 }
 
-/// Parses the glyphs' path data: absolute M, L, C and Z only, which is all they use.
 static UIBezierPath *SKGlyphPath(NSString *data) {
     UIBezierPath *path = [UIBezierPath bezierPath];
     NSRegularExpression *token = [NSRegularExpression regularExpressionWithPattern:@"[MLCZ]|-?[0-9]*\\.?[0-9]+"
@@ -206,7 +186,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 @property (nonatomic, assign) BOOL selectedForEdit;
 @property (nonatomic, strong) CAShapeLayer *outline;
 - (instancetype)initWithNode:(SKControlNode *)node;
-/// Drop any input this control is currently asserting (used when controls are disabled).
 - (void)releaseInput;
 @end
 
@@ -251,7 +230,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 @implementation SKButtonControl {
     UILabel *_label;
-    /// The icon, for a combat button; the label is hidden then.
     SKGlyph *_glyph;
     CAShapeLayer *_glyphLayer;
     UIBezierPath *_glyphPath;
@@ -295,7 +273,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     CGFloat size = MIN(self.bounds.size.width, self.bounds.size.height);
     self.layer.cornerRadius = size * 0.24f;
     if (_glyphLayer) {
-        // The glyph fills 56% of the button, centred.
         CGFloat glyphSize = size * 0.56f;
         CGFloat scale = glyphSize / SKGlyphGrid;
         UIBezierPath *placed = [_glyphPath copy];
@@ -313,7 +290,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)refreshFill {
     BOOL lit = _pressed || _toggledOn;
     if (_glyph.tinted) {
-        // The dark button with a wash of the glyph's colour, stronger while pressed.
         CGFloat r, g, b, a;
         [_glyph.color getRed:&r green:&g blue:&b alpha:&a];
         CGFloat wash = lit ? 0.50 : 0.20, base = 0.12;
@@ -339,7 +315,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     _pressed = NO;
-    // A toggle latches: it reported its new state on press and says nothing on release.
     if (!self.node.isToggle) SKEmitNode(self.node, NO);
     [self refreshFill];
 }
@@ -361,14 +336,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 #pragma mark - Joystick
 
 @interface SKJoystickControl : SKControlView
-/// Radius of the stick itself. The view is the larger square zone the stick moves in, so the
-/// overlay says how big the stick inside it is.
+/// The view is the larger zone the stick moves in, so the overlay says how big the stick inside it is.
 @property (nonatomic, assign) CGFloat stickRadius;
 @end
 
 @implementation SKJoystickControl {
     CGPoint _knob;
-    /// Where the stick's centre is inside the view: the middle at rest, then wherever the thumb lands.
     CGPoint _base;
     BOOL _dragging;
     NSInteger _aimGeneration;
@@ -390,7 +363,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return CGPointMake(CGRectGetMidX(self.bounds), CGRectGetMidY(self.bounds));
 }
 
-/// Moves the base to [point] (view coordinates), kept inside the zone; returns how far it moved.
 - (CGPoint)placeBase:(CGPoint)point {
     CGFloat r = [self radius];
     CGFloat x = MIN(MAX(point.x, r), MAX(r, self.bounds.size.width - r));
@@ -425,8 +397,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)drawRect:(CGRect)rect {
     CGFloat radius = [self radius];
 
-    // The zone the stick may start in: a rounded square, always shown so the player knows where
-    // to put a thumb. The stick itself only appears under a held thumb.
+    // The zone the stick may start in, always shown so the player knows where to put a thumb; the stick appears only under a held thumb.
     CGRect zone = CGRectInset(self.bounds, 0.5f, 0.5f);
     UIBezierPath *square = [UIBezierPath bezierPathWithRoundedRect:zone
                                                       cornerRadius:MIN(zone.size.width, zone.size.height) * 0.12f];
@@ -441,7 +412,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
                                                     startAngle:0
                                                       endAngle:M_PI * 2
                                                      clockwise:YES];
-    // A stick waiting for a thumb is only a faint hint of where it will appear.
     BOOL ghost = !_dragging;
     [[UIColor colorWithWhite:0.12 alpha:ghost ? 0.19 : 0.40] setFill];
     [base fill];
@@ -461,8 +431,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     CGFloat maxDistance = radius * kJoystickTravel;
     CGPoint point = [touch locationInView:self];
 
-    // Past its travel the stick's base is dragged along, so the thumb never runs out of room.
-    // It stays inside the zone.
+    // Past its travel the base is dragged along so the thumb never runs out of room; kept inside the zone.
     if (maxDistance > 0) {
         CGFloat ex = point.x - _base.x, ey = point.y - _base.y;
         CGFloat d = hypot(ex, ey);
@@ -487,8 +456,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     if (maxDistance <= 0) return;  // degenerate bounds would push NaN into the axis
 
-    // No deadzone: the touch stick already rests exactly at centre when untouched, and a
-    // deadzone here would just eat small deliberate movements.
+    // No deadzone: the stick rests exactly at centre untouched, and one would eat small deliberate movements.
     sk_gamepad_set_axis(_axisX, (float)(dx / maxDistance));
     sk_gamepad_set_axis(_axisY, (float)(dy / maxDistance));
 }
@@ -502,7 +470,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         sStrafeLeftActive = YES;
     }
     SKStrafePush();
-    // The stick starts anywhere in its zone, under the thumb.
     [self placeBase:[touches.anyObject locationInView:self]];
     // Right stick doubles as attack: holding it charges, a tap fires.
     if (self.isRightStick) sk_gamepad_set_axis(5, 1.0f);
@@ -516,14 +483,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!_dragging) return;
     _dragging = NO;
-    // The stick goes back to the middle of its zone.
     _base = [self middle];
     _knob = _base;
     [self setNeedsDisplay];
 
     if (self.isRightStick) {
         sk_gamepad_set_axis(5, -1.0f);
-        // Keep reporting the aim briefly so the released attack goes where it was pointed.
         NSInteger generation = ++_aimGeneration;
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAimHold * NSEC_PER_SEC)),
@@ -598,7 +563,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     UISlider *_scaleSlider;
     UIStackView *_nodeStack;
     UISegmentedControl *_tabs;
-    /// 0 = arranging controls (a small dialog only for the selected one), 1 = the full settings panel.
     NSInteger _page;
 
     BOOL _resetArmed;
@@ -626,13 +590,11 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return self;
 }
 
-/// In play mode the overlay itself must be transparent to touches so taps in the gaps
-/// reach the GL surface underneath; in edit mode it swallows everything so it can drag.
+/// Play mode: transparent to touches so taps in the gaps reach the GL surface; edit mode: swallows everything to drag.
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
     if (self.editing) return hit ?: self;
-    // A stick's view is its zone, so it is hit like any control; buttons are added after
-    // the sticks, so one lying over the zone wins. Anything else falls through to the game.
+    // A stick's view is its zone, hit like any control; buttons are added after, so one over the zone wins. Else it falls through.
     return hit == self ? nil : hit;
 }
 
@@ -647,8 +609,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         SKControlNode *node = view.node;
         CGFloat base = (node.type == SKControlTypeButton) ? baseButton * SKButtonSizeFactor : baseJoystick;
         CGFloat size = base * node.scale;
-        // A stick lives in a square zone around its saved spot (kept on screen); the stick
-        // appears inside it, under the thumb.
         if ([view isKindOfClass:SKJoystickControl.class]) {
             CGFloat zone = MIN(MIN(size * SKFloatZoneFactor, height * 0.62f), width * 0.36f);
             CGFloat half = zone * 0.5f;
@@ -662,21 +622,17 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         view.center = CGPointMake(width * node.xPercent, height * node.yPercent);
     }
 
-    // The tab strip sits at the top centre; everything else keeps clear of it.
-    // Centred, but clear of the game's chrome row (its right edge is the keyboard button's: kChromeKeyboardX plus half
-    // a 44 pt button, then a gap).
+    // Centred, clear of the chrome row (its right edge is kChromeKeyboardX plus half a 44 pt button, then a gap).
     CGFloat tabsWidth = MIN(210.0f, width - 180.0f);
     CGFloat tabsLeft = MAX((width - tabsWidth) * 0.5f, width * 0.3563f + 22.0f + 12.0f);
     _tabs.frame = CGRectMake(MIN(tabsLeft, width - tabsWidth - 150.0f), 10, tabsWidth, 32);
     CGFloat top = CGRectGetMaxY(_tabs.frame) + 10;
 
-    // The panel's height comes from its stack's constraints; sizeToFit would return the
-    // frame unchanged because the panel itself is autoresizing-sized.
+    // Height comes from its stack's constraints; sizeToFit returns the frame unchanged for an autoresizing-sized panel.
     CGFloat panelWidth = MIN(320.0f, width - 40.0f);
     CGFloat contentHeight = [_panelStack systemLayoutSizeFittingSize:CGSizeMake(panelWidth - 32.0f, 0)
                                        withHorizontalFittingPriority:UILayoutPriorityRequired
                                              verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 32.0f;
-    // Taller than the screen: the panel scrolls. It centres in the room below the tab strip.
     CGFloat room = height - top - 12.0f;
     CGFloat panelHeight = MIN(contentHeight, room);
     _panel.frame = CGRectMake((width - panelWidth) * 0.5f, top + (room - panelHeight) * 0.5f,
@@ -685,7 +641,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self dockNodePanel];
 }
 
-/// The selected control's dialog goes at the middle of the screen, or nearest to it clear of the control (see SKDockPlacement.h).
 - (void)dockNodePanel {
     if (_nodeSection.hidden || !_selected) return;
     CGFloat width = self.bounds.size.width, height = self.bounds.size.height;
@@ -700,10 +655,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _nodeSection.frame = CGRectMake(origin.x, origin.y, dialogWidth, dialogHeight);
 }
 
-/**
- * Outside a level every button except ESC is hidden; only the joysticks and ESC stay. ESC stays because without a
- * hardware keyboard it is the only way out of a menu. The editor shows every button, or they could not be arranged.
- */
+/** Outside a level only the sticks and ESC stay (the only way out of a menu without a keyboard); the editor shows every button. */
 - (BOOL)isHiddenByShowButtons:(SKControlNode *)node {
     return !_layout.actionBarVisible && !self.editing && node.type == SKControlTypeButton &&
            ![node.nodeId isEqualToString:@"btn_esc"];
@@ -724,7 +676,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     if (_editing) [self showPage:1];
 }
 
-/// Flips "Show Controls" from outside the editor (the chrome Show Controls button).
 - (BOOL)toggleControlsEnabled {
     _layout.controlsEnabled = !_layout.controlsEnabled;
     _enableSwitch.on = _layout.controlsEnabled;
@@ -734,7 +685,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)applyAppearance {
-    // Only the Edit page shows the arranging look; the Settings page shows the controls as they play, untouchable.
     BOOL editLook = self.editing && _page == 0;
     for (SKControlView *view in _controls) {
         SKControlNode *node = view.node;
@@ -744,17 +694,14 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
             view.alpha = shown ? MAX(_layout.globalOpacity, kEditMinOpacity) : kEditHiddenOpacity;
             view.outline.hidden = NO;
         } else {
-            // Show Controls off leaves ESC up: it is the way out of a menu, and the eye button is no reason to lose it.
             BOOL up = _layout.controlsEnabled || [node.nodeId isEqualToString:@"btn_esc"];
             view.hidden = !(up && node.visible && ![self isHiddenByShowButtons:node]);
             view.alpha = _layout.globalOpacity;
             view.outline.hidden = YES;
         }
-        // While editing the overlay drives selection/drag itself, and the Settings page must not press anything.
         view.userInteractionEnabled = !self.editing;
     }
-    // SK only reads the virtual pad while it reports as connected, so this gate is what
-    // actually disables the controls rather than merely hiding them.
+    // SK reads the virtual pad only while it reports connected: this gate disables the controls rather than hiding them.
     sk_gamepad_set_virtual_active(_layout.controlsEnabled);
     [self syncFacingLock];
 
@@ -774,8 +721,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)toggleEditMode {
-    // A control held when the mode flips stops receiving touches, so release it here or
-    // its button/axis stays latched in the gamepad mailbox.
+    // A control held when the mode flips stops receiving touches: release it or its input stays latched in the gamepad mailbox.
     for (SKControlView *view in _controls) [view releaseInput];
     _editing = !_editing;
     _tabs.hidden = !_editing;
@@ -786,8 +732,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self showPage:0];
 }
 
-/// 0 = Edit, 1 = Settings. The tab strip is the way between them; the panel and the selected
-/// control's dialog are never up together.
+/// 0 = Edit, 1 = Settings; the panel and the selected control's dialog are never up together.
 - (void)showPage:(NSInteger)page {
     _page = page;
     _tabs.selectedSegmentIndex = page;
@@ -829,11 +774,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    // Only the Edit page arranges controls; on Settings a tap on the bare backdrop does nothing.
     if (!self.editing || _page != 0) return;
     CGPoint point = [touches.anyObject locationInView:self];
-    // Only the panels actually on screen swallow a tap: a hidden one keeps its frame, and the Settings
-    // panel's frame is the middle of the screen, which is where most of the bottom row of buttons sits.
+    // Only panels on screen swallow a tap: a hidden one keeps its frame, and the Settings panel's is where most bottom-row buttons sit.
     if (!_panel.hidden && CGRectContainsPoint(_panel.frame, point)) return;
     if (!_nodeSection.hidden && CGRectContainsPoint(_nodeSection.frame, point)) return;
 
@@ -883,8 +826,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return row;
 }
 
-/// A slider on its own full-width row, under a title (with the current value in it) and a reset-to-default icon at
-/// the far end.
+/// Title (with the value) and a reset-to-default icon above a full-width slider.
 - (UIView *)sliderBlockWithLabel:(UILabel *)label slider:(UISlider *)slider reset:(SEL)reset {
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     [button setImage:[UIImage systemImageNamed:@"arrow.counterclockwise"] forState:UIControlStateNormal];
@@ -907,14 +849,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     return block;
 }
 
-/// The panel's text buttons in the brand colours: outlined, or filled when they need attention.
 - (void)styleBrandButton:(UIButton *)button filled:(BOOL)filled {
     UIColor *pink = SKThemeColor();
     button.backgroundColor = filled ? pink : UIColor.clearColor;
     button.layer.cornerRadius = 8;
     button.layer.borderWidth = 1;
     button.layer.borderColor = pink.CGColor;
-    // brand pinkText on the dark panel; white on the filled pink.
     [button setTitleColor:filled ? UIColor.whiteColor : [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1]
                  forState:UIControlStateNormal];
     button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
@@ -955,8 +895,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _resolutionSlider.minimumValue = SKGfxMinRenderScale(SKGfxUnlockLowResolutions());
     _resolutionSlider.maximumValue = SKMaxRenderScale;
     _resolutionSlider.value = _layout.renderScale;
-    // Applied on release rather than per-step: each one rebuilds the drawable and makes SK
-    // re-lay out its HUD, which is not something to do on every slider tick.
+    // On release, not per step: each rebuilds the drawable and makes SK re-lay out its HUD.
     [_resolutionSlider addTarget:self
                           action:@selector(onResolutionCommitted)
                 forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
@@ -967,13 +906,11 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _resolutionLabel = [self panelLabel:@""];
     [self refreshSliderLabels];
 
-    // Graphics (skgfx.c). Stored apart from the touch layout, so Reset Layout leaves them alone.
     _fpsSwitch = [UISwitch new];
     _fpsSwitch.onTintColor = SKThemeColor();
     _fpsSwitch.on = SKGfxShowFps();
     [_fpsSwitch addTarget:self action:@selector(onFpsChanged) forControlEvents:UIControlEventValueChanged];
 
-    // The same setting as the launcher sidebar's "Avoid screen edges"; absent means off.
     _avoidEdgesSwitch = [UISwitch new];
     _avoidEdgesSwitch.onTintColor = SKThemeColor();
     _avoidEdgesSwitch.on = [[NSUserDefaults.standardUserDefaults objectForKey:@"avoid_screen_edges"] boolValue];
@@ -991,7 +928,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _sharpenSlider.maximumValue = 100;
     _sharpenSlider.value = SKGfxSharpenPercent();
     [_sharpenSlider addTarget:self action:@selector(onSharpenMoved) forControlEvents:UIControlEventValueChanged];
-    // Applied on release, like the resolution: the drawable may be rebuilt.
     [_sharpenSlider addTarget:self
                        action:@selector(onSharpenCommitted)
              forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
@@ -1008,8 +944,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     [self refreshGfxPanel];
 
-    // Layout library: presets, export, import. The host provides it (it presents the file
-    // pickers), so the button stays hidden until a host sets one.
+    // The host provides the layout library (it presents the file pickers); the button stays hidden until one is set.
     _layoutsButton = [UIButton buttonWithType:UIButtonTypeCustom];
     [_layoutsButton setTitle:NSLocalizedString(@"Layouts…", nil) forState:UIControlStateNormal];
     [self styleBrandButton:_layoutsButton filled:NO];
@@ -1030,14 +965,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _scaleSlider.maximumValue = SKMaxNodeScale;
     [_scaleSlider addTarget:self action:@selector(onScaleChanged) forControlEvents:UIControlEventValueChanged];
     _scaleLabel = [self panelLabel:@""];
-    // Left stick only: whether the stick turns the player towards where it moves them.
     _autoRotateSwitch = [UISwitch new];
     _autoRotateSwitch.onTintColor = SKThemeColor();
     [_autoRotateSwitch addTarget:self action:@selector(onAutoRotateChanged) forControlEvents:UIControlEventValueChanged];
     _autoRotateRow = [self rowWithLabel:@"Auto rotate player" control:_autoRotateSwitch];
     _autoRotateRow.hidden = YES;
 
-    // The selected control's dialog: its own card, docked clear of the control (dockNodePanel), not part of the panel.
     _nodeStack = [[UIStackView alloc] initWithArrangedSubviews:@[
         _nodeTitle,
         [self rowWithLabel:@"Visible" control:_visibleSwitch],
@@ -1069,7 +1002,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _tabs.hidden = YES;
     [_tabs addTarget:self action:@selector(onTabChanged) forControlEvents:UIControlEventValueChanged];
 
-    // Layouts and Reset Layout share a row; with no layout library to open, Layouts hides and Reset takes it all.
     UIStackView *actions = [[UIStackView alloc] initWithArrangedSubviews:@[_layoutsButton, _resetButton]];
     actions.axis = UILayoutConstraintAxisHorizontal;
     actions.distribution = UIStackViewDistributionFillEqually;
@@ -1091,7 +1023,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     stack.spacing = 10;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
     _panelStack = stack;
-    // The panel scrolls: the graphics rows make it taller than a landscape phone.
     UIScrollView *scroll = [UIScrollView new];
     scroll.translatesAutoresizingMaskIntoConstraints = NO;
     scroll.alwaysBounceVertical = NO;
@@ -1114,12 +1045,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self addSubview:_tabs];
 }
 
-/// Reset Layout's title, marked when the default has changed since this layout was made or reset.
 - (BOOL)defaultIsNewer {
     return _layout.defaultVersion < SKDefaultLayoutVersion;
 }
 
-/// A dot flashes in the Reset Layout button's corner while the default has changed since this layout was made.
 - (void)updateResetDot {
     if (!_resetDot) {
         _resetDot = [[UIView alloc] init];
@@ -1175,8 +1104,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self applyAppearance];
 }
 
-/// "Unlock lower resolutions" changed: the slider's range changes with it. Locking again lifts a scale below the floor
-/// back up to it and tells the game; otherwise the scale stays and only the range moves.
+/// Locking again lifts a scale below the floor back up and tells the game; otherwise the scale stays and only the range moves.
 - (void)onUnlockChanged {
     SKGfxSetUnlockLowResolutions(_unlockSwitch.on);
     float floor = SKGfxMinRenderScale(_unlockSwitch.on);
@@ -1192,11 +1120,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     CGFloat before = _layout.renderScale;
     _resolutionSlider.value = [SKTouchLayout defaultLayout].renderScale;
     [self refreshGfxPanel];
-    // Setting the value from code sends no touch-up, so apply it here.
     if (_resolutionSlider.value != before) [self onResolutionCommitted];
 }
 
-/// "Auto rotate player" off on the left stick (and the controls on): Strafe is held while only the left stick moves the player, so it keeps facing where it is (see the Strafe note at the top).
 - (void)syncFacingLock {
     BOOL lock = NO;
     for (SKControlNode *node in _layout.nodes) {
@@ -1230,8 +1156,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 #pragma mark Graphics
 
-/// Sharp HUD needs a scene smaller than the window, so it is greyed out at 100% resolution, with the
-/// hint saying what to change. The hint also says what the offscreen features have in common.
+/// Greyed out at 100% resolution (needs a scene smaller than the window); the hint says what to change and what the offscreen features share.
 - (void)refreshGfxPanel {
     int percent = (int)lround(_sharpenSlider.value);
     _sharpenLabel.text = percent > 0 ? [NSString stringWithFormat:@"Sharpening: %d%%", percent] : @"Sharpening: off";
@@ -1300,7 +1225,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self setNeedsLayout];
 }
 
-/// Two-step so a stray tap can't wipe a layout the user spent time arranging.
 - (void)onResetTapped {
     if (!_resetArmed) {
         _resetArmed = YES;
@@ -1322,7 +1246,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     SKTouchLayout *defaults = [SKTouchLayout defaultLayout];
     _layout.globalOpacity = defaults.globalOpacity;
     _layout.controlsEnabled = defaults.controlsEnabled;
-    // Whether the combat buttons show follows the game, not the layout: a reset does not flip it.
     _layout.defaultVersion = defaults.defaultVersion;
     _layout.renderScale = defaults.renderScale;
     for (SKControlNode *fresh in defaults.nodes) {

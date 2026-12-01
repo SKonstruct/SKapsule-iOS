@@ -211,7 +211,8 @@ Common types: `feat`, `fix`, `perf`, `chore`, `test`, `docs`.
 ### Objective-C (Natives/)
 
 - Match the surrounding file. Indentation, brace placement, import order.
-- **Comments: write fewer.** Only comment the _why_ when non-obvious.
+- **Comments: write fewer.** Only comment the _why_ when non-obvious, one line each; keep license, toolchain and provenance
+  comments. The `skonstruct-comment-cleanup` Claude skill audits them.
 - No `TODO(agent):` or agent-attribution markers.
 - Don't reformat code you aren't changing.
 

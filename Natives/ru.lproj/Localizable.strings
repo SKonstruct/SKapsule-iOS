@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "Сбросить файлы игры";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "Сброс файлов игры";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "Сбой сброса";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "Моды применены с предупреждениями";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "Показывать курсор мыши";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "Войти по логину и паролю";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "Использовать QR-код";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Логин Steam";
 
-"Password" = "Password";
+"Password" = "Пароль";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Код Steam Guard";
 
-"Sign in" = "Sign in";
+"Sign in" = "Войти";
 
-"Continue" = "Continue";
+"Continue" = "Продолжить";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "Выполняется вход…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "Проверка кода…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Войдите с помощью логина и пароля Steam. Пароль используется только для входа и никогда не сохраняется.";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "Введите логин и пароль Steam.";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "Неверный логин или пароль.";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam ограничивает попытки входа. Подождите несколько минут и повторите попытку.";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steam отклонил вход. Проверьте подключение и повторите попытку.";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "Введите код Steam Guard из приложения Steam.";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "Введите код, отправленный Steam на %@.";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "Введите код, отправленный Steam на вашу почту.";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "Этот код не принят.";

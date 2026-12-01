@@ -1,13 +1,8 @@
 #import "SKNewsFeed.h"
 
 /**
- * The home-screen events, from KnightLauncher's "Flamingo" service — the
- * same feed the desktop launcher renders, maintained by its author, so both
- * launchers show the same thing at the same time.
- *
- * The service speaks plain HTTP on port 6060 (it has no TLS listener at all), so
- * everything it returns is treated as hostile: the image and the link are dropped
- * unless they are HTTPS, and the image download is size-capped.
+ * From KnightLauncher's "Flamingo" service (the desktop launcher's feed, so both show the same thing). The service is plain HTTP on
+  * port 6060, so everything it returns is hostile: image and link are dropped unless HTTPS, and the image download is size-capped.
  */
 
 // machineId is a constant, not a device id: Flamingo uses it to bind beta codes,
@@ -43,11 +38,8 @@ static NSString *sk_str(NSDictionary *d, NSString *key) {
 }
 
 /**
- * One event, or nil if it has no title. The service is cleartext, so the image and link
- * are only kept when they are HTTPS; an event without them still shows, as it does
- * upstream, just without a banner or a tap target. Each field packs two values: banner
- * is `url|intensity` (the intensity is the desktop launcher's dimming factor; we use our
- * own scrim) and content is `title|body`. Timestamps are milliseconds, as strings.
+ * Nil without a title. Image and link are kept only when HTTPS (such an event still shows, as upstream, without a banner or tap
+  * target). `banner` is `url|intensity` (we use our own scrim), `content` is `title|body`; timestamps are millisecond strings.
  */
 static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link,
                             NSString *startsAt, NSString *endsAt) {
@@ -71,10 +63,8 @@ static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link,
 }
 
 /**
- * Mirrors KnightLauncher 2.8's LauncherEventHandler.updateBanner: the Official server's
- * `events`, minus any that have already ended (upcoming ones stay), and `defaultEvent*`
- * only when nothing else is left. The legacy `announce*` fields are still sent for older
- * launchers but KnightLauncher no longer reads them, so neither do we.
+ * Mirrors KnightLauncher 2.8's updateBanner: Official's `events` minus ended ones (upcoming stay), `defaultEvent*` only when nothing else
+  * is left; the legacy `announce*` fields are ignored, as upstream does.
  */
 static NSArray<SKNewsItem *> *sk_parse(NSData *data) {
     // Flamingo writes a trailing comma after the last field of every `events` entry.

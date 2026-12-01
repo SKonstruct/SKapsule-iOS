@@ -290,48 +290,48 @@
 
 
 /* Mods applied by themselves, and the mouse cursor */
-"Reset Game Files" = "Reset Game Files";
+"Reset Game Files" = "Lähtesta mängufailid";
 
-"Resetting Game Files" = "Resetting Game Files";
+"Resetting Game Files" = "Mängufailide lähtestamine";
 
-"Reset Failed" = "Reset Failed";
+"Reset Failed" = "Lähtestamine nurjus";
 
-"Mods applied with warnings" = "Mods applied with warnings";
+"Mods applied with warnings" = "Modid rakendati hoiatustega";
 
-"Show mouse cursor" = "Show mouse cursor";
+"Show mouse cursor" = "Kuva hiirekursor";
 
-"Use username and password" = "Use username and password";
+"Use username and password" = "Kasuta kasutajanime ja parooli";
 
-"Use QR code instead" = "Use QR code instead";
+"Use QR code instead" = "Kasuta hoopis QR-koodi";
 
-"Steam account name" = "Steam account name";
+"Steam account name" = "Steami konto nimi";
 
-"Password" = "Password";
+"Password" = "Parool";
 
-"Steam Guard code" = "Steam Guard code";
+"Steam Guard code" = "Steam Guardi kood";
 
-"Sign in" = "Sign in";
+"Sign in" = "Logi sisse";
 
-"Continue" = "Continue";
+"Continue" = "Jätka";
 
-"Signing in…" = "Signing in…";
+"Signing in…" = "Sisselogimine…";
 
-"Checking the code…" = "Checking the code…";
+"Checking the code…" = "Koodi kontrollimine…";
 
-"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Sign in with your Steam account name and password. The password is only used to sign in and is never saved.";
+"Sign in with your Steam account name and password. The password is only used to sign in and is never saved." = "Logi sisse oma Steami konto nime ja parooliga. Parooli kasutatakse ainult sisselogimiseks ja seda ei salvestata kunagi.";
 
-"Enter your Steam account name and password." = "Enter your Steam account name and password.";
+"Enter your Steam account name and password." = "Sisesta oma Steami konto nimi ja parool.";
 
-"Wrong account name or password." = "Wrong account name or password.";
+"Wrong account name or password." = "Vale konto nimi või parool.";
 
-"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam is limiting sign-in attempts. Wait a few minutes and try again.";
+"Steam is limiting sign-in attempts. Wait a few minutes and try again." = "Steam piirab sisselogimiskatseid. Oota paar minutit ja proovi uuesti.";
 
-"Steam did not accept the sign-in. Check your connection and try again." = "Steam did not accept the sign-in. Check your connection and try again.";
+"Steam did not accept the sign-in. Check your connection and try again." = "Steam ei aktsepteerinud sisselogimist. Kontrolli ühendust ja proovi uuesti.";
 
-"Enter the Steam Guard code from the Steam app." = "Enter the Steam Guard code from the Steam app.";
+"Enter the Steam Guard code from the Steam app." = "Sisesta Steam Guardi kood Steami rakendusest.";
 
-"Enter the code Steam emailed to %@." = "Enter the code Steam emailed to %@.";
+"Enter the code Steam emailed to %@." = "Sisesta kood, mille Steam saatis aadressile %@.";
 
-"Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
+"Enter the code Steam emailed to you." = "Sisesta kood, mille Steam sulle meiliga saatis.";
 
-"That code was not accepted." = "That code was not accepted.";
+"That code was not accepted." = "Seda koodi ei aktsepteeritud.";
