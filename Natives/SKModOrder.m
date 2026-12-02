@@ -1,4 +1,5 @@
 #import "SKModOrder.h"
+#import "SKEntryName.h"
 
 /// False for an empty or absolute name, or one whose `..` components leave the root.
 static BOOL SKStaysInside(NSString *name) {
@@ -23,7 +24,7 @@ static BOOL SKStaysInside(NSString *name) {
         if ([name hasSuffix:@"/"]) continue;
         NSString *base = name.lastPathComponent;
         if ([base isEqualToString:@"mod.json"] || [base isEqualToString:@"mod.png"]) continue;
-        if ([protectedFiles containsObject:name.lowercaseString]) continue;
+        if ([protectedFiles containsObject:SKNormalizedEntryName(name)]) continue;
         if (!SKStaysInside(name)) continue;
         count++;
     }

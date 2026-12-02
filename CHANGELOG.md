@@ -82,6 +82,12 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Fixed
 
+- **A failed game update shows its error at once.** The launcher waited two minutes for a stall before reporting
+  "the updater stopped responding"; it now reports what the updater failed on straight away.
+- **Mods cannot replace the protected game configs through a different spelling of their path** (`./config/...`,
+  `config//...`, `a/../config/...`).
+- **Game log no longer stops partway.** A signal arriving while the log was being copied ended the copy, and the game
+  stalled once the log pipe filled.
 - **The right stick turns the player again when Auto rotate player is off.** Strafe was held the whole time, and the
   game keeps the player facing where they are while it is held. It is now held only while the left stick moves the
   player alone; the right stick (and a tap) turn them freely.

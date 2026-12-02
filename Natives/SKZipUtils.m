@@ -1,4 +1,5 @@
 #import "SKZipUtils.h"
+#import "SKEntryName.h"
 #import <libkern/OSByteOrder.h>
 #import <CommonCrypto/CommonDigest.h>
 #import <zlib.h>
@@ -72,6 +73,16 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
     return [targetDir stringByAppendingPathComponent:entryName];
 }
 
+@interface SKZipEntry : NSObject
+@property(nonatomic, copy) NSString *name;
+@property(nonatomic) uint16_t method;
+@property(nonatomic) uint32_t compressedSize;
+@property(nonatomic) uint32_t uncompressedSize;
+@property(nonatomic) size_t dataStart;
+@end
+@implementation SKZipEntry
+@end
+
 @implementation SKZipUtils
 
 /**
@@ -88,6 +99,19 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
  */
 + (BOOL)enumerateZip:(NSString *)zipPath
             matching:(nullable BOOL (^)(NSString *entryName))filter
+          usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
+    return [self enumerateZip:zipPath matching:filter sortedByName:NO usingBlock:handler];
+}
+
+/// Same, in Java's String.compareTo order (UTF-16 code units, NSLiteralSearch), inflating one entry at a time: Getdown's digest needs
+/// that order without holding the whole jar in memory.
++ (BOOL)enumerateZip:(NSString *)zipPath sortedByNameUsingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
+    return [self enumerateZip:zipPath matching:nil sortedByName:YES usingBlock:handler];
+}
+
++ (BOOL)enumerateZip:(NSString *)zipPath
+            matching:(nullable BOOL (^)(NSString *entryName))filter
+        sortedByName:(BOOL)sorted
           usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
     NSData *file = [NSData dataWithContentsOfFile:zipPath
                                           options:NSDataReadingMappedIfSafe
@@ -111,6 +135,8 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
     size_t cursor = OSReadLittleInt32(bytes, eocd + 16);
     size_t totalSize = 0;
 
+    // Metadata first, so a bad central directory or an oversized entry fails before any handler ran.
+    NSMutableArray<SKZipEntry *> *entries = [NSMutableArray arrayWithCapacity:entryCount];
     for (uint16_t i = 0; i < entryCount; i++) {
         if (cursor > length || length - cursor < 46 || OSReadLittleInt32(bytes, cursor) != 0x02014b50) return NO;
 
@@ -151,28 +177,45 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
                            OSReadLittleInt16(bytes, localOffset + 28);
         if (dataStart > length || compressedSize > length - dataStart) continue;
 
-        NSData *contents = nil;
-        if (uncompressedSize == 0) {
-            // An empty entry has nothing to inflate, and inflate() with avail_out == 0
-            // reports a buffer error rather than Z_STREAM_END, which would drop the file.
-            contents = NSData.data;
-        } else if (method == 0) {
-            contents = [file subdataWithRange:NSMakeRange(dataStart, compressedSize)];
-        } else if (method == 8) {
-            NSMutableData *out = [NSMutableData dataWithLength:uncompressedSize];
-            z_stream strm;
-            memset(&strm, 0, sizeof(strm));
-            strm.next_in = (Bytef *)(bytes + dataStart);
-            strm.avail_in = compressedSize;
-            strm.next_out = out.mutableBytes;
-            strm.avail_out = uncompressedSize;
-            if (out && inflateInit2(&strm, -15) == Z_OK) {
-                if (inflate(&strm, Z_FINISH) == Z_STREAM_END && strm.total_out == uncompressedSize) contents = out;
-                inflateEnd(&strm);
+        SKZipEntry *entry = [SKZipEntry new];
+        entry.name = entryName;
+        entry.method = method;
+        entry.compressedSize = compressedSize;
+        entry.uncompressedSize = uncompressedSize;
+        entry.dataStart = dataStart;
+        [entries addObject:entry];
+    }
+    if (sorted) {
+        [entries sortWithOptions:NSSortStable
+                 usingComparator:^NSComparisonResult(SKZipEntry *a, SKZipEntry *b) {
+                   return [a.name compare:b.name options:NSLiteralSearch];
+                 }];
+    }
+
+    for (SKZipEntry *entry in entries) {
+        @autoreleasepool {  // each inflated buffer is freed here, not when the whole jar is done
+            NSData *contents = nil;
+            if (entry.uncompressedSize == 0) {
+                // An empty entry has nothing to inflate, and inflate() with avail_out == 0
+                // reports a buffer error rather than Z_STREAM_END, which would drop the file.
+                contents = NSData.data;
+            } else if (entry.method == 0) {
+                contents = [file subdataWithRange:NSMakeRange(entry.dataStart, entry.compressedSize)];
+            } else if (entry.method == 8) {
+                NSMutableData *out = [NSMutableData dataWithLength:entry.uncompressedSize];
+                z_stream strm;
+                memset(&strm, 0, sizeof(strm));
+                strm.next_in = (Bytef *)(bytes + entry.dataStart);
+                strm.avail_in = entry.compressedSize;
+                strm.next_out = out.mutableBytes;
+                strm.avail_out = entry.uncompressedSize;
+                if (out && inflateInit2(&strm, -15) == Z_OK) {
+                    if (inflate(&strm, Z_FINISH) == Z_STREAM_END && strm.total_out == entry.uncompressedSize) contents = out;
+                    inflateEnd(&strm);
+                }
             }
+            if (contents && !handler(entry.name, contents)) return NO;
         }
-        if (!contents) continue;
-        if (!handler(entryName, contents)) return NO;
     }
     return YES;
 }
@@ -200,7 +243,7 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
                          return YES;
                      }
                      if (checkProtected && protectedFiles &&
-                         [protectedFiles containsObject:entryName.lowercaseString]) {
+                         [protectedFiles containsObject:SKNormalizedEntryName(entryName)]) {
                          return YES;
                      }
 
@@ -264,97 +307,99 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
     BOOL ok = YES;
 
     for (NSString *filePath in files) {
-        NSString *relPath = [filePath substringFromIndex:sourceDir.length + 1];
-        if ([relPath isEqualToString:@"mod.json"] || [relPath isEqualToString:@"mod.png"]) {
-            continue;
-        }
+        @autoreleasepool {  // the file and its compressed copy are freed per entry
+            NSString *relPath = [filePath substringFromIndex:sourceDir.length + 1];
+            if ([relPath isEqualToString:@"mod.json"] || [relPath isEqualToString:@"mod.png"]) {
+                continue;
+            }
 
-        // A file that cannot be read is an error, not something to leave out of the jar.
-        NSData *data = [NSData dataWithContentsOfFile:filePath];
-        NSData *nameData = [relPath dataUsingEncoding:NSUTF8StringEncoding];
-        if (!data || data.length > kSKZipMaxEntrySize || !nameData || nameData.length > UINT16_MAX) {
-            ok = NO;
-            break;
-        }
+            // A file that cannot be read is an error, not something to leave out of the jar.
+            NSData *data = [NSData dataWithContentsOfFile:filePath];
+            NSData *nameData = [relPath dataUsingEncoding:NSUTF8StringEncoding];
+            if (!data || data.length > kSKZipMaxEntrySize || !nameData || nameData.length > UINT16_MAX) {
+                ok = NO;
+                break;
+            }
 
-        uLong crc = crc32(0L, Z_NULL, 0);
-        crc = crc32(crc, [data bytes], (uInt)[data length]);
+            uLong crc = crc32(0L, Z_NULL, 0);
+            crc = crc32(crc, [data bytes], (uInt)[data length]);
 
-        NSMutableData *compressed = [NSMutableData data];
-        z_stream strm;
-        memset(&strm, 0, sizeof(strm));
-        int ret = deflateInit2(&strm, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY);
-        if (ret != Z_OK) {
-            ok = NO;
-            break;
-        }
+            NSMutableData *compressed = [NSMutableData data];
+            z_stream strm;
+            memset(&strm, 0, sizeof(strm));
+            int ret = deflateInit2(&strm, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -15, 8, Z_DEFAULT_STRATEGY);
+            if (ret != Z_OK) {
+                ok = NO;
+                break;
+            }
 
-        uint8_t outBuffer[8192];
-        strm.next_in = (Bytef *)[data bytes];
-        strm.avail_in = (uInt)[data length];
+            uint8_t outBuffer[8192];
+            strm.next_in = (Bytef *)[data bytes];
+            strm.avail_in = (uInt)[data length];
 
-        do {
-            strm.next_out = outBuffer;
-            strm.avail_out = sizeof(outBuffer);
-            ret = deflate(&strm, Z_FINISH);
-            [compressed appendBytes:outBuffer length:sizeof(outBuffer) - strm.avail_out];
-        } while (ret == Z_OK);
+            do {
+                strm.next_out = outBuffer;
+                strm.avail_out = sizeof(outBuffer);
+                ret = deflate(&strm, Z_FINISH);
+                [compressed appendBytes:outBuffer length:sizeof(outBuffer) - strm.avail_out];
+            } while (ret == Z_OK);
 
-        deflateEnd(&strm);
-        if (ret != Z_STREAM_END) {
-            ok = NO;
-            break;
-        }
+            deflateEnd(&strm);
+            if (ret != Z_STREAM_END) {
+                ok = NO;
+                break;
+            }
 
-        iOSLocalFileHeader localHeader;
-        localHeader.signature = 0x04034b50;
-        localHeader.version_needed = 20;
-        localHeader.flags = 0;
-        localHeader.compression_method = 8;
-        localHeader.last_mod_time = 0;
-        localHeader.last_mod_date = 0;
-        localHeader.crc32 = (uint32_t)crc;
-        localHeader.compressed_size = (uint32_t)[compressed length];
-        localHeader.uncompressed_size = (uint32_t)[data length];
-        localHeader.filename_length = (uint16_t)[nameData length];
-        localHeader.extra_field_length = 0;
+            iOSLocalFileHeader localHeader;
+            localHeader.signature = 0x04034b50;
+            localHeader.version_needed = 20;
+            localHeader.flags = 0;
+            localHeader.compression_method = 8;
+            localHeader.last_mod_time = 0;
+            localHeader.last_mod_date = 0;
+            localHeader.crc32 = (uint32_t)crc;
+            localHeader.compressed_size = (uint32_t)[compressed length];
+            localHeader.uncompressed_size = (uint32_t)[data length];
+            localHeader.filename_length = (uint16_t)[nameData length];
+            localHeader.extra_field_length = 0;
 
-        if (!SKWriteAll(f, &localHeader, sizeof(iOSLocalFileHeader)) ||
-            !SKWriteAll(f, [nameData bytes], [nameData length]) ||
-            !SKWriteAll(f, [compressed bytes], [compressed length])) {
-            ok = NO;
-            break;
-        }
+            if (!SKWriteAll(f, &localHeader, sizeof(iOSLocalFileHeader)) ||
+                !SKWriteAll(f, [nameData bytes], [nameData length]) ||
+                !SKWriteAll(f, [compressed bytes], [compressed length])) {
+                ok = NO;
+                break;
+            }
 
-        NSMutableData *cdRecord = [NSMutableData data];
-        iOSCentralHeader cdHeader;
-        cdHeader.signature = 0x02014b50;
-        cdHeader.version_made = 20;
-        cdHeader.version_needed = 20;
-        cdHeader.flags = 0;
-        cdHeader.compression_method = 8;
-        cdHeader.last_mod_time = 0;
-        cdHeader.last_mod_date = 0;
-        cdHeader.crc32 = (uint32_t)crc;
-        cdHeader.compressed_size = (uint32_t)[compressed length];
-        cdHeader.uncompressed_size = (uint32_t)[data length];
-        cdHeader.filename_length = (uint16_t)[nameData length];
-        cdHeader.extra_field_length = 0;
-        cdHeader.comment_length = 0;
-        cdHeader.disk_start = 0;
-        cdHeader.internal_attrs = 0;
-        cdHeader.external_attrs = 0;
-        cdHeader.local_header_offset = (uint32_t)currentOffset;
+            NSMutableData *cdRecord = [NSMutableData data];
+            iOSCentralHeader cdHeader;
+            cdHeader.signature = 0x02014b50;
+            cdHeader.version_made = 20;
+            cdHeader.version_needed = 20;
+            cdHeader.flags = 0;
+            cdHeader.compression_method = 8;
+            cdHeader.last_mod_time = 0;
+            cdHeader.last_mod_date = 0;
+            cdHeader.crc32 = (uint32_t)crc;
+            cdHeader.compressed_size = (uint32_t)[compressed length];
+            cdHeader.uncompressed_size = (uint32_t)[data length];
+            cdHeader.filename_length = (uint16_t)[nameData length];
+            cdHeader.extra_field_length = 0;
+            cdHeader.comment_length = 0;
+            cdHeader.disk_start = 0;
+            cdHeader.internal_attrs = 0;
+            cdHeader.external_attrs = 0;
+            cdHeader.local_header_offset = (uint32_t)currentOffset;
 
-        [cdRecord appendBytes:&cdHeader length:sizeof(iOSCentralHeader)];
-        [cdRecord appendData:nameData];
-        [centralHeaders addObject:cdRecord];
+            [cdRecord appendBytes:&cdHeader length:sizeof(iOSCentralHeader)];
+            [cdRecord appendData:nameData];
+            [centralHeaders addObject:cdRecord];
 
-        currentOffset += sizeof(iOSLocalFileHeader) + [nameData length] + [compressed length];
-        // 32-bit offsets and a 16-bit count: this writer has no ZIP64.
-        if (currentOffset > UINT32_MAX || centralHeaders.count >= UINT16_MAX) {
-            ok = NO;
-            break;
+            currentOffset += sizeof(iOSLocalFileHeader) + [nameData length] + [compressed length];
+            // 32-bit offsets and a 16-bit count: this writer has no ZIP64.
+            if (currentOffset > UINT32_MAX || centralHeaders.count >= UINT16_MAX) {
+                ok = NO;
+                break;
+            }
         }
     }
 

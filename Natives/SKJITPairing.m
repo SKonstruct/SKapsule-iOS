@@ -99,8 +99,11 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
                                   continued.progress.completedUnitCount = gShowingPin ? 1 : 0;
                                   gContinuedTask = continued;
                                   continued.expirationHandler = ^{
-                                    gContinuedTask = nil;
-                                    [self cancelWithReason:@"iOS stopped the pairing in the background. Try again."];
+                                    // gSession is freed on the main queue, so cancel there too.
+                                    dispatch_async(dispatch_get_main_queue(), ^{
+                                      gContinuedTask = nil;
+                                      [self cancelWithReason:@"iOS stopped the pairing in the background. Try again."];
+                                    });
                                   };
                                 }];
             if (!ok) {

@@ -10,18 +10,10 @@
 // the first mapping is created the whole reserved code cache is mirror-mapped,
 // so we detach immediately afterwards to let HotSpot's SIGSEGV-based mechanisms
 // (implicit null checks, safepoints) run natively at full speed.
-const CMD_DETACH = 0;
-const CMD_PREPARE_REGION = 1;
-const CMD_NEW_BREAKPOINTS = 2;
-const commands = {
-    [CMD_DETACH]: JIT26Detach,
-    [CMD_PREPARE_REGION]: JIT26PrepareRegion,
-    [CMD_NEW_BREAKPOINTS]: JIT26NewBreakpoints
-};
+// Only brk #0x69 is serviced: the app never sends scripts (brk #0x68) or x16 commands (brk #0xf00d), and handling them would run
+// memory from the game process through eval() in the debugger's context.
 const legacyCommands = {
-    [0x68]: JIT26NewBreakpoints,
-    [0x69]: JIT26HandleBrk0x69,
-    [0xf00d]: JIT26HandleBrk0xf00d
+    [0x69]: JIT26HandleBrk0x69
 };
 
 // Detach right after servicing the first JIT mapping request. HotSpot only asks
@@ -124,27 +116,6 @@ function JIT26Detach() {
     detached = true;
 }
 
-// brk 0x68
-function JIT26NewBreakpoints(brkResponse) {
-    let instructionResponse = send_command(`m${pc.toString(16)},4`);
-    log(`instruction at pc: ${instructionResponse}`);
-    let instrU32 = littleEndianHexToU32(instructionResponse);
-    let brkImmediate = extractBrkImmediate(instrU32);
-
-    let memResponse = send_command(`m${x0.toString(16)},${x1}`);
-
-    let scriptText = hexToAscii(memResponse);
-    log_verbose(`Script text: ${scriptText}`);
-
-    const res = runScriptAndCapture(scriptText);
-    if (res.ok) {
-        log('Script succeeded:', res.value);
-    } else {
-        log('Script failed:', res.name, res.message);
-        log(res.stack);
-    }
-}
-
 // brk 0x69 — libjvm's BreakGetJITMapping(size): size arrives in x0. Allocate an
 // RX region of that size and return its address in x0, then detach.
 function JIT26HandleBrk0x69(brkResponse) {
@@ -154,18 +125,6 @@ function JIT26HandleBrk0x69(brkResponse) {
     if (detachAfterFirstBr) {
         JIT26Detach();
     }
-}
-
-// brk 0xf00d
-function JIT26HandleBrk0xf00d(brkResponse) {
-    // dispatch command via x16
-    const command = commands[x16];
-    if (command === undefined) {
-        log(`Unknown command ${x16.toString(16)}`);
-        return;
-    }
-    log(`Invoking command ${x16.toString(16)}`);
-    command(brkResponse);
 }
 
 function JIT26PrepareRegion(brkResponse) {
@@ -201,7 +160,7 @@ function littleEndianHexStringToNumber(hexStr) {
         bytes.push(parseInt(hexStr.substr(i, 2), 16));
     }
     let num = 0n;
-    for (let i = 4; i >= 0; i--) {
+    for (let i = 7; i >= 0; i--) {
         num = (num << 8n) | BigInt(bytes[i]);
     }
     return num;
@@ -209,12 +168,9 @@ function littleEndianHexStringToNumber(hexStr) {
 
 function numberToLittleEndianHexString(num) {
     const bytes = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
         bytes.push(Number(num & 0xFFn));
         num >>= 8n;
-    }
-    while (bytes.length < 8) {
-        bytes.push(0);
     }
     return bytes.map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -227,26 +183,3 @@ function extractBrkImmediate(u32) {
     return (u32 >> 5) & 0xFFFF;
 }
 
-function hexToAscii(hexStr) {
-    let str = '';
-    for (let i = 0; i < hexStr.length; i += 2) {
-        const byte = parseInt(hexStr.substr(i, 2), 16);
-        if (byte === 0) break;
-        str += String.fromCharCode(byte);
-    }
-    return str;
-}
-
-function runScriptAndCapture(scriptText) {
-    try {
-        const value = eval(scriptText);
-        return { ok: true, value };
-    } catch (err) {
-        return {
-            ok: false,
-            name: err && err.name,
-            message: err && err.message,
-            stack: err && err.stack
-        };
-    }
-}

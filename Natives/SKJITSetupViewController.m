@@ -675,9 +675,11 @@ static BOOL SKLocalDevVPNInstalled(void) {
 }
 
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
-    self.error = [SKBuiltinJIT importPairingFileFromURL:urls.firstObject];
+    NSURL *url = urls.firstObject;
+    if (!url) return;
+    self.error = [SKBuiltinJIT importPairingFileFromURL:url];
     // The picker handed us a private copy of a device credential; nothing else needs it.
-    [NSFileManager.defaultManager removeItemAtURL:urls.firstObject error:nil];
+    [NSFileManager.defaultManager removeItemAtURL:url error:nil];
     [self reload];
 }
 

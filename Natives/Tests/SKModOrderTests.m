@@ -29,6 +29,7 @@ int main(void) {
         CHECK(Written(@[ @"dir/", @"dir/sub/", @"dir/f.txt" ]) == 1, "directories do not count");
         CHECK(Written(@[ @"mod.json", @"mod.png", @"pack/mod.json", @"pack/mod.png", @"x.txt" ]) == 1, "metadata at any depth");
         CHECK(Written(@[ @"config/item.dat", @"Config/WALL.DAT", @"config/other.dat" ]) == 1, "protected files, any case");
+        CHECK(Written(@[ @"./config/item.dat", @"config//wall.dat", @"a/../Config/item.dat" ]) == 0, "protected files, any path spelling");
         CHECK(Written(@[ @"../evil.txt", @"/abs.txt", @"a/../../b.txt", @"ok.txt" ]) == 1, "paths that leave the root");
         CHECK(Written(@[ @"a/../b.txt" ]) == 1, "a .. that stays inside is fine");
         CHECK(Written(@[]) == 0, "nothing");

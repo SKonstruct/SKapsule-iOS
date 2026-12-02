@@ -125,25 +125,14 @@ static NSDictionary<NSString *, NSString *> *SKReadGetdown(NSString *path) {
 
 /** Getdown's v2 digest: SHA-256 over entry contents in name order, independent of how the archive was written; directories add no bytes. */
 static NSString *SKGetdownDigest(NSString *jarPath) {
-    NSMutableArray<NSString *> *names = [NSMutableArray array];
-    NSMutableDictionary<NSString *, NSData *> *contents = [NSMutableDictionary dictionary];
-    BOOL ok = [SKZipUtils enumerateZip:jarPath
-                            usingBlock:^BOOL(NSString *name, NSData *data) {
-                              [names addObject:name];
-                              contents[name] = data;
-                              return YES;
-                            }];
-    if (!ok) return nil;
-    // Java's String.compareTo order, which is UTF-16 code-unit order: NSLiteralSearch.
-    [names sortUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
-      return [a compare:b options:NSLiteralSearch];
-    }];
-    CC_SHA256_CTX ctx;
+    __block CC_SHA256_CTX ctx;
     CC_SHA256_Init(&ctx);
-    for (NSString *name in names) {
-        NSData *data = contents[name];
-        CC_SHA256_Update(&ctx, data.bytes, (CC_LONG)data.length);
-    }
+    BOOL ok = [SKZipUtils enumerateZip:jarPath
+                sortedByNameUsingBlock:^BOOL(NSString *name, NSData *data) {
+                  CC_SHA256_Update(&ctx, data.bytes, (CC_LONG)data.length);
+                  return YES;
+                }];
+    if (!ok) return nil;
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256_Final(digest, &ctx);
     NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
@@ -690,7 +679,7 @@ static NSString *SKJarsFingerprint(void) {
         if (failed > 0 && downloaded + skipped == 0) {
             completionBlock(NO, nil,
                             [NSError errorWithDomain:@"SKModManagerDomain"
-                                                code:8
+                                                code:9
                                             userInfo:@{
                                                 NSLocalizedDescriptionKey:
                                                     @"No mods could be downloaded. Check your connection and try again."
@@ -795,7 +784,7 @@ static NSString *SKJarsFingerprint(void) {
         dispatch_async(dispatch_get_main_queue(), ^{
           completionBlock(NO, nil, nil,
                           [NSError errorWithDomain:@"SKModManagerDomain"
-                                              code:8
+                                              code:9
                                           userInfo:@{NSLocalizedDescriptionKey: message}]);
         });
       };
@@ -1193,7 +1182,7 @@ static NSString *SKJarsFingerprint(void) {
               dispatch_async(dispatch_get_main_queue(), ^{
                 completionBlock(NO, nil,
                                 [NSError errorWithDomain:@"SKModManagerDomain"
-                                                    code:8
+                                                    code:9
                                                 userInfo:@{
                                                     NSLocalizedDescriptionKey: [NSString
                                                         stringWithFormat:@"Couldn't unpack %@. Check free space, "

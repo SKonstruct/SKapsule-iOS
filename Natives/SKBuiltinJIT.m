@@ -196,7 +196,7 @@ static BOOL gDebuggedAtLaunch;
 + (nullable NSString *)importPairingFileFromURL:(NSURL *)url {
     BOOL scoped = [url startAccessingSecurityScopedResource];
     NSNumber *size = [url resourceValuesForKeys:@[NSURLFileSizeKey] error:nil][NSURLFileSizeKey];
-    NSData *data = size.unsignedIntegerValue <= kMaxPairingBytes ? [NSData dataWithContentsOfURL:url] : nil;
+    NSData *data = (size && size.unsignedIntegerValue <= kMaxPairingBytes) ? [NSData dataWithContentsOfURL:url] : nil;  // an unknown size is not "small"
     if (scoped) [url stopAccessingSecurityScopedResource];
     return [self savePairingData:data ?: NSData.data source:@"imported"];
 }

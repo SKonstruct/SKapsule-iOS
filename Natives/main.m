@@ -159,9 +159,10 @@ static void __attribute__((unused)) init_redirectStdio(void) {
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
       ssize_t rsize;
       char buf[2048];
-      while ((rsize = read(pfd[0], buf, sizeof(buf) - 1)) > 0) {
-          if (rsize < 2048)
-              buf[rsize] = '\0';
+      for (;;) {
+          rsize = read(pfd[0], buf, sizeof(buf) - 1);
+          if (rsize < 0 && errno == EINTR) continue;  // HotSpot's signals land here; quitting would fill the pipe and stall every write
+          if (rsize <= 0) break;
           if (origOut >= 0) {
               write_all(origOut, buf, (size_t)rsize);
           }

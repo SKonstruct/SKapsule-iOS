@@ -48,12 +48,12 @@ static BOOL DeviceCanCreateRXMap(void) {
 static BOOL DeviceHasTXMReal(void) {
     DIR *d = opendir("/private/preboot");
     if (!d) {
-        NSUInteger (*MGGetSInt64Answer)(NSString *) = dlsym(RTLD_DEFAULT, "MGGetSInt64Answer");
+        int64_t (*MGGetSInt64Answer)(NSString *, int64_t) = dlsym(RTLD_DEFAULT, "MGGetSInt64Answer");
         if (!MGGetSInt64Answer) {
             if (@available(iOS 19.0, *)) return YES;
             return NO;
         }
-        NSUInteger chipID = MGGetSInt64Answer(@"ChipID");
+        NSUInteger chipID = (NSUInteger)MGGetSInt64Answer(@"ChipID", 0);
         switch (chipID) {
             case 0x8020:  // A12
             case 0x8027:  // A12X/Z
