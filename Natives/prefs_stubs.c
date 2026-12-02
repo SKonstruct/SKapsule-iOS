@@ -9,19 +9,24 @@
 JNIEXPORT jintArray JNICALL Java_java_util_prefs_FileSystemPreferences_lockFile0(JNIEnv *env, jclass cls,
                                                                                  jstring pathObj, jint perm,
                                                                                  jboolean shared) {
-    const char *path = (*env)->GetStringUTFChars(env, pathObj, NULL);
-    int fd = open(path, O_RDWR | O_CREAT, perm);
-    (*env)->ReleaseStringUTFChars(env, pathObj, path);
-    jint result[2];
-    if (fd < 0) {
-        result[0] = 0;  // no fd
-        result[1] = errno;
-    } else {
-        int rc = flock(fd, shared ? LOCK_SH : LOCK_EX);
-        result[0] = fd;
-        result[1] = (rc == 0) ? 0 : errno;
-    }
     jintArray arr = (*env)->NewIntArray(env, 2);
+    if (!arr) return NULL;
+    jint result[2] = {0, EINVAL};  // result[0] is the lock handle, 0 meaning none; result[1] the errno
+    const char *path = pathObj ? (*env)->GetStringUTFChars(env, pathObj, NULL) : NULL;
+    if (path) {
+        int fd = open(path, O_RDWR | O_CREAT, perm);
+        (*env)->ReleaseStringUTFChars(env, pathObj, path);
+        if (fd < 0) {
+            result[1] = errno;
+        } else if (flock(fd, (shared ? LOCK_SH : LOCK_EX) | LOCK_NB) != 0) {
+            // Non-blocking, as the JDK's own: Java retries on EAGAIN, and a held lock must not hand back a handle.
+            result[1] = errno;
+            close(fd);
+        } else {
+            result[0] = fd;
+            result[1] = 0;
+        }
+    }
     (*env)->SetIntArrayRegion(env, arr, 0, 2, result);
     return arr;
 }
