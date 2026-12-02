@@ -439,15 +439,26 @@ static BOOL gDebuggedAtLaunch;
         return;
     }
 
-    [UIApplication.sharedApplication openURL:skJITEnableURL()
-                                     options:@{}
-                           completionHandler:^(BOOL success) {
-                             if (success) return;
-                             dispatch_async(dispatch_get_main_queue(), ^{
-                               failure(@"StikDebug isn't installed. Install it with a paired device, or set up "
-                                       @"built-in JIT (JIT Setup in the sidebar).");
-                             });
-                           }];
+    void (^openStikDebug)(void) = ^{
+      [UIApplication.sharedApplication openURL:skJITEnableURL()
+                                       options:@{}
+                             completionHandler:^(BOOL success) {
+                               if (success) return;
+                               dispatch_async(dispatch_get_main_queue(), ^{
+                                 failure(@"StikDebug isn't installed. Install it with a paired device, or set up "
+                                         @"built-in JIT (JIT Setup in the sidebar).");
+                               });
+                             }];
+    };
+    // StikDebug reaches the debug service through the loopback VPN, so connect LocalDevVPN first, as the built-in method does.
+    if (skRouteIsVPN()) {
+        openStikDebug();
+        return;
+    }
+    [self connectLocalDevVPNThen:^(NSString *_Nullable problem) {
+      if (problem) return failure(problem);
+      openStikDebug();
+    }];
 }
 
 @end

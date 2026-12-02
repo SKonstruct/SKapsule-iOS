@@ -145,6 +145,12 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 /// Shown in the app, the continued task's progress UI and a notification (the user is in Settings when it is asked for).
 + (void)showPin:(NSString *)pin {
+    NSLog(@"[JITPairing] showing the code: phase %ld, app state %ld, continued task %@", (long)gPhase,
+          (long)UIApplication.sharedApplication.applicationState, gContinuedTask ? @"yes" : @"no");
+    [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+      NSLog(@"[JITPairing] notifications: authorization %ld, alerts %ld", (long)settings.authorizationStatus,
+            (long)settings.alertSetting);
+    }];
     if (gPhase != SKJITPairingPhaseWaiting && gPhase != SKJITPairingPhasePin) return;
     gShowingPin = YES;
     gPin = pin;
@@ -165,6 +171,7 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 }
 
 static void skPinCallback(const char *pin, void *context) {
+    NSLog(@"[JITPairing] the pairing peer asked for the code");  // never the code itself
     NSString *code = @(pin);
     dispatch_async(dispatch_get_main_queue(), ^{
       [SKJITPairing showPin:code];
@@ -226,6 +233,7 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
         return;
     }
     NSString *publishError = [self publishService];
+    NSLog(@"[JITPairing] started: service %@, port %u", publishError ?: @"published", (unsigned)skrp_port(gSession));
     if (publishError) {
         [self finishWithDevice:nil error:publishError];
         return;
@@ -241,6 +249,7 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
       size_t length = 0;
       char *device = NULL, *failure = NULL;
       int32_t code = skrp_accept(session, skPinCallback, NULL, &plist, &length, &device, &failure);
+      NSLog(@"[JITPairing] accept finished with code %d%@", code, failure ? [NSString stringWithFormat:@": %s", failure] : @"");
       NSData *data = (code == 0 && plist) ? [NSData dataWithBytes:plist length:length] : nil;
       NSString *deviceName = device ? @(device) : @"this device";
       NSString *message = failure ? @(failure) : nil;
