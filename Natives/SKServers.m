@@ -16,12 +16,15 @@ static NSString *const kOfficialHost = @"game.spiralknights.com";
 static const NSInteger kOfficialPort = 47624;
 static NSString *const kOfficialClientURL = @"http://gamemedia2.spiralknights.com";
 static NSString *const kOfficialContentURL = @"http://content.spiralknights.com/";
-static NSString *const kOfficialKey =
-  @"a5ed0dc3892b9472cfb668e236064e989e95945dad18f3d7e7d8e474d6e03de38bc044c3429b9ca649d0881d601c0eb8ffebc3756f0503f73a8ca"
-  @"1760943ea0e8921ad6f8102026586db3133844bbadbcfcfc666d23982d7684511fbf6cd8bb1d02a14270d0854098d16fe88f99c05825b0fe1b6fd4"
-  @"97709106f2c418796aaf7aab7c92f26fcd9fbb3c43df48075fed8dd931273a7b0a333c8de5967797874c1944aed65b47f0792b273a529ac22a2dce"
-  @"08dad04eeebeeff67c7bc99b97682bff488038b28e24f4b5eea77ed966caede52f2c1ecf2b403110a9765daa81ddf718129a040823bead3a0bdca7"
-  @"0ef6d08f483757a6d3b6e01fbbcb32006b7872bcd#10001";
+static NSString *const kOfficialKey = @"a5ed0dc3892b9472cfb668e236064e989e95945dad18f3d7e7d8e474d6e03de38bc044c3429b9ca"
+                                      @"649d0881d601c0eb8ffebc3756f0503f73a8ca"
+                                      @"1760943ea0e8921ad6f8102026586db3133844bbadbcfcfc666d23982d7684511fbf6cd8bb1d02a"
+                                      @"14270d0854098d16fe88f99c05825b0fe1b6fd4"
+                                      @"97709106f2c418796aaf7aab7c92f26fcd9fbb3c43df48075fed8dd931273a7b0a333c8de596779"
+                                      @"7874c1944aed65b47f0792b273a529ac22a2dce"
+                                      @"08dad04eeebeeff67c7bc99b97682bff488038b28e24f4b5eea77ed966caede52f2c1ecf2b40311"
+                                      @"0a9765daa81ddf718129a040823bead3a0bdca7"
+                                      @"0ef6d08f483757a6d3b6e01fbbcb32006b7872bcd#10001";
 
 static NSString *SKStr(NSDictionary *d, NSString *key) {
     id v = d[key];
@@ -80,7 +83,10 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     NSUInteger i = 0;
     while (i < trimmed.length) {
         unichar c = [trimmed characterAtIndex:i];
-        if (c == '\\') { i += 2; continue; }
+        if (c == '\\') {
+            i += 2;
+            continue;
+        }
         if (c == '=' || c == ':' || c == ' ' || c == '\t') break;
         i++;
     }
@@ -88,7 +94,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     *key = SKUnescape([trimmed substringToIndex:i]);
     NSString *rest = [trimmed substringFromIndex:i];
     rest = [rest stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-    if ([rest hasPrefix:@"="] || [rest hasPrefix:@":"]) rest = [[rest substringFromIndex:1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if ([rest hasPrefix:@"="] || [rest hasPrefix:@":"])
+        rest = [[rest substringFromIndex:1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
     *value = SKUnescape(rest);
     return YES;
 }
@@ -99,20 +106,24 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     id stored = [NSUserDefaults.standardUserDefaults objectForKey:kServersDefaultsKey];
     if (![stored isKindOfClass:NSArray.class]) return @[];
     NSMutableArray *out = [NSMutableArray array];
-    for (id record in stored) if (SKRecordUsable(record)) [out addObject:record];
+    for (id record in stored)
+        if (SKRecordUsable(record)) [out addObject:record];
     return out;
 }
 
 + (NSDictionary *)selectedServer {
     NSString *selected = [NSUserDefaults.standardUserDefaults stringForKey:kSelectedDefaultsKey];
     if (!selected) return nil;
-    for (NSDictionary *s in self.servers) if ([SKStr(s, SKServerIdKey) isEqualToString:selected]) return s;
+    for (NSDictionary *s in self.servers)
+        if ([SKStr(s, SKServerIdKey) isEqualToString:selected]) return s;
     return nil;
 }
 
 + (void)selectServerWithId:(NSString *)serverId {
-    if (serverId) [NSUserDefaults.standardUserDefaults setObject:serverId forKey:kSelectedDefaultsKey];
-    else [NSUserDefaults.standardUserDefaults removeObjectForKey:kSelectedDefaultsKey];
+    if (serverId)
+        [NSUserDefaults.standardUserDefaults setObject:serverId forKey:kSelectedDefaultsKey];
+    else
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:kSelectedDefaultsKey];
 }
 
 + (void)saveServer:(NSDictionary *)server {
@@ -132,7 +143,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
 
 + (void)deleteServerWithId:(NSString *)serverId {
     NSMutableArray *list = [NSMutableArray array];
-    for (NSDictionary *s in self.servers) if (![SKStr(s, SKServerIdKey) isEqualToString:serverId]) [list addObject:s];
+    for (NSDictionary *s in self.servers)
+        if (![SKStr(s, SKServerIdKey) isEqualToString:serverId]) [list addObject:s];
     [NSUserDefaults.standardUserDefaults setObject:list forKey:kServersDefaultsKey];
     if ([[NSUserDefaults.standardUserDefaults stringForKey:kSelectedDefaultsKey] isEqualToString:serverId]) {
         [self selectServerWithId:nil];
@@ -159,7 +171,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     NSInteger port = SKPort(server);
     if (port < 1 || port > 65535) return SKServerProblemPort;
     if (key.length && !SKMatches(@"^[0-9a-fA-F]+#[0-9a-fA-F]+$", key)) return SKServerProblemKey;
-    if (!SKHttpURLOrBlank(SKStr(server, SKServerClientURLKey)) || !SKHttpURLOrBlank(SKStr(server, SKServerContentURLKey))) {
+    if (!SKHttpURLOrBlank(SKStr(server, SKServerClientURLKey)) ||
+        !SKHttpURLOrBlank(SKStr(server, SKServerContentURLKey))) {
         return SKServerProblemURL;
     }
     return SKServerProblemNone;
@@ -169,8 +182,11 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     NSString *trimmed = [url stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     if (!trimmed.length) return @"";
     NSRange sep = [trimmed rangeOfString:@"://"];
-    NSString *scheme = sep.location != NSNotFound && sep.location > 0 ? [trimmed substringToIndex:sep.location].lowercaseString : @"http";
-    NSString *rest = sep.location != NSNotFound && sep.location > 0 ? [trimmed substringFromIndex:NSMaxRange(sep)] : trimmed;
+    NSString *scheme = sep.location != NSNotFound && sep.location > 0
+                           ? [trimmed substringToIndex:sep.location].lowercaseString
+                           : @"http";
+    NSString *rest =
+        sep.location != NSNotFound && sep.location > 0 ? [trimmed substringFromIndex:NSMaxRange(sep)] : trimmed;
     NSString *authority = [rest componentsSeparatedByString:@"/"].firstObject;
     return [NSString stringWithFormat:@"%@://%@", [scheme isEqualToString:@"https"] ? @"https" : @"http", authority];
 }
@@ -203,7 +219,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
         [done addObject:key];
     }
     for (NSString *key in [values.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
-        if (![done containsObject:key]) [lines addObject:[NSString stringWithFormat:@"%@=%@", SKEscapeValue(key), SKEscapeValue(values[key])]];
+        if (![done containsObject:key])
+            [lines addObject:[NSString stringWithFormat:@"%@=%@", SKEscapeValue(key), SKEscapeValue(values[key])]];
     }
     return [[lines componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
 }
@@ -212,7 +229,7 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     NSString *found = nil;
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
         NSString *k, *v;
-        if (SKSplitLine(line, &k, &v) && [k isEqualToString:key]) found = v; // the last one wins, as in Java
+        if (SKSplitLine(line, &k, &v) && [k isEqualToString:key]) found = v;  // the last one wins, as in Java
     }
     return found;
 }
@@ -221,9 +238,11 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
         NSString *trimmed = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (![trimmed hasPrefix:@"version"]) continue;
-        NSString *rest = [[trimmed substringFromIndex:7] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        NSString *rest =
+            [[trimmed substringFromIndex:7] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
         if (![rest hasPrefix:@"="]) continue;
-        NSString *value = [[rest substringFromIndex:1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        NSString *value =
+            [[rest substringFromIndex:1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
         return value.length ? value : nil;
     }
     return nil;
@@ -235,24 +254,39 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
                                                        error:nil];
     NSString *local = [self manifestVersionInText:localText];
     __block NSString *remote = nil;
+    NSObject *remoteLock = [NSObject new];
     dispatch_semaphore_t done = dispatch_semaphore_create(0);
     NSURL *url = [NSURL URLWithString:@"https://gamemedia2.spiralknights.com/spiral/latest/getdown.txt"];
-    NSURLRequest *request = [NSURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:8];
-    [[NSURLSession.sharedSession dataTaskWithRequest:request
-                                   completionHandler:^(NSData *body, NSURLResponse *response, NSError *error) {
-                                     if (!error && ((NSHTTPURLResponse *)response).statusCode == 200 && body.length <= 64 * 1024) {
-                                         remote = [self manifestVersionInText:[[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding]];
-                                     }
-                                     dispatch_semaphore_signal(done);
-                                   }] resume];
-    dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC));
-    return local && remote && ![local isEqualToString:remote];
+    NSURLRequest *request = [NSURLRequest requestWithURL:url
+                                             cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                         timeoutInterval:8];
+    NSURLSessionDataTask *task = [NSURLSession.sharedSession
+        dataTaskWithRequest:request
+          completionHandler:^(NSData *body, NSURLResponse *response, NSError *error) {
+            if (!error && [response isKindOfClass:NSHTTPURLResponse.class] &&
+                ((NSHTTPURLResponse *)response).statusCode == 200 && body.length <= 64 * 1024) {
+                NSString *version = [self manifestVersionInText:[[NSString alloc] initWithData:body
+                                                                                      encoding:NSUTF8StringEncoding]];
+                @synchronized(remoteLock) {
+                    remote = version;
+                }
+            }
+            dispatch_semaphore_signal(done);
+          }];
+    [task resume];
+    BOOL timedOut = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) != 0;
+    if (timedOut) [task cancel];
+    NSString *latest = nil;
+    @synchronized(remoteLock) {
+        latest = timedOut ? nil : remote;
+    }
+    return local && latest && ![local isEqualToString:latest];
 }
 
 + (BOOL)applyServer:(NSDictionary *)server toConfigJar:(NSString *)jarPath error:(NSError **)error {
     NSFileManager *fm = NSFileManager.defaultManager;
-    NSError *(^fail)(NSInteger, NSString *) = ^NSError *(NSInteger code, NSString *message) {
-        return [NSError errorWithDomain:@"SKServersDomain" code:code userInfo:@{NSLocalizedDescriptionKey: message}];
+    NSError * (^fail)(NSInteger, NSString *) = ^NSError *(NSInteger code, NSString *message) {
+      return [NSError errorWithDomain:@"SKServersDomain" code:code userInfo:@{NSLocalizedDescriptionKey: message}];
     };
     if (![fm fileExistsAtPath:jarPath]) {
         if (error) *error = fail(1, @"The game isn't installed yet.");
@@ -263,11 +297,11 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     __block NSString *current = nil;
     // The handler stops the walk once it has the entry, which also makes the call report NO.
     [SKZipUtils enumerateZip:jarPath
-                                    matching:^BOOL(NSString *name) { return [name isEqualToString:@"deployment.properties"]; }
-                                  usingBlock:^BOOL(NSString *name, NSData *data) {
-                                    current = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
-                                    return NO;
-                                  }];
+        matching:^BOOL(NSString *name) { return [name isEqualToString:@"deployment.properties"]; }
+        usingBlock:^BOOL(NSString *name, NSData *data) {
+          current = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
+          return NO;
+        }];
     if (!current) {
         if (error) *error = fail(2, @"config.jar has no deployment.properties.");
         return NO;
@@ -278,7 +312,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
     }
     if (same) return YES;
 
-    NSString *work = [NSTemporaryDirectory() stringByAppendingPathComponent:[@"sk-config-" stringByAppendingString:NSUUID.UUID.UUIDString]];
+    NSString *work = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:[@"sk-config-" stringByAppendingString:NSUUID.UUID.UUIDString]];
     NSString *tmpJar = [jarPath stringByAppendingString:@".server"];
     BOOL ok = NO;
     @try {
@@ -286,7 +321,8 @@ static BOOL SKSplitLine(NSString *line, NSString **key, NSString **value) {
              [SKZipUtils extractZipFile:jarPath toDirectory:work checkProtected:NO protectedFiles:nil];
         if (ok) {
             NSString *props = [work stringByAppendingPathComponent:@"deployment.properties"];
-            NSData *out = [[self propertiesText:current withValues:wanted] dataUsingEncoding:NSISOLatin1StringEncoding allowLossyConversion:YES];
+            NSData *out = [[self propertiesText:current withValues:wanted] dataUsingEncoding:NSISOLatin1StringEncoding
+                                                                        allowLossyConversion:YES];
             ok = [out writeToFile:props atomically:YES];
         }
         [fm removeItemAtPath:tmpJar error:nil];

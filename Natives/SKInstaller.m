@@ -10,16 +10,13 @@
 
 + (BOOL)isInstalled {
     const char *home = getenv("SKAPSULE_HOME");
-    if (!home)
-        return NO;
+    if (!home) return NO;
 
     NSString *manifest = [NSString stringWithFormat:@"%s/sk/getdown.txt", home];
-    if (![fm fileExistsAtPath:manifest])
-        return NO;
+    if (![fm fileExistsAtPath:manifest]) return NO;
 
     NSString *marker = [NSString stringWithFormat:@"%s/%@", home, VERSION_MARKER];
-    if (![fm fileExistsAtPath:marker])
-        return NO;
+    if (![fm fileExistsAtPath:marker]) return NO;
 
     // Verify version/commit matches current build to trigger re-staging on updates
     NSString *markerContent = [NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil];
@@ -30,33 +27,41 @@
 }
 
 /**
- * Every launch, not just on a version bump: an app update that rebuilt frenchpress or cacio from the same commit leaves the marker
-  * untouched and the game would keep loading last month's jar. Files are compared first: a few stat() calls in steady state.
+ * Every launch, not just on a version bump: an app update that rebuilt frenchpress or cacio from the same commit leaves
+ * the marker untouched and the game would keep loading last month's jar. Files are compared first: a few stat() calls
+ * in steady state.
  */
 /**
- * Getdown calls a resource valid when the file and its .jarv marker exist (Resource.isMarkedValid) and never re-hashes, so a jar our
-  * mod path rewrote into something zip cannot read stays broken: the game dies with "Unable to locate resource" and an NPE in its
-  * config code, the overlay still on the last download status.
+ * Getdown calls a resource valid when the file and its .jarv marker exist (Resource.isMarkedValid) and never re-hashes,
+ * so a jar our mod path rewrote into something zip cannot read stays broken: the game dies with "Unable to locate
+ * resource" and an NPE in its config code, the overlay still on the last download status.
  */
 + (void)repairGameJars {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     if (!homeEnv) return;
 
     // Canary: the first entry SK's ConfigManager asks for; unreachable means nothing else in that jar loads either.
-    NSString *jar = [NSString stringWithFormat:@"%s/sk/code/projectx-config.jar", homeEnv];
-    if (![fm fileExistsAtPath:jar]) return;
-    if ([SKZipUtils zipFile:jar containsEntry:@"rsrc/config/manager.properties"]) return;
+    // config.jar's is the one the connection edit needs, and without it every launch stops there.
+    [self repairJar:@"projectx-config.jar" canary:@"rsrc/config/manager.properties" home:homeEnv];
+    [self repairJar:@"config.jar" canary:@"deployment.properties" home:homeEnv];
+}
 
-    // Refetching replaces the jar, losing baked-in locale mods: right only because the alternative is a client that cannot start, so log it.
-    NSLog(@"[SKInstaller] projectx-config.jar yields no resources; refetching (mods in it "
-          @"will need re-applying)");
++ (void)repairJar:(NSString *)name canary:(NSString *)entry home:(const char *)homeEnv {
+    NSString *jar = [NSString stringWithFormat:@"%s/sk/code/%@", homeEnv, name];
+    if (![fm fileExistsAtPath:jar]) return;
+    if ([SKZipUtils zipFile:jar containsEntry:entry]) return;
+
+    // Refetching replaces the jar, losing baked-in mods: right only because the alternative is a client that cannot
+    // start, so log it.
+    NSLog(@"[SKInstaller] %@ yields no %@; refetching (mods in it will need re-applying)", name, entry);
     [self dropGetdownResource:jar];
 }
 
 /**
- * Getdown unpacks "uresource" bundles once, writes a ".jarv" marker and never looks again, while mod apply/remove rebuilds the tree
-  * by hand, so an interrupted run leaves jars and markers with nothing extracted. Only the markers are deleted: the jars still match
-  * digest.txt, so nothing is re-downloaded. Never do this to a jar we rewrote: the digest mismatches and getdown undoes the mods.
+ * Getdown unpacks "uresource" bundles once, writes a ".jarv" marker and never looks again, while mod apply/remove
+ * rebuilds the tree by hand, so an interrupted run leaves jars and markers with nothing extracted. Only the markers are
+ * deleted: the jars still match digest.txt, so nothing is re-downloaded. Never do this to a jar we rewrote: the digest
+ * mismatches and getdown undoes the mods.
  */
 + (void)repairUnpackedResources {
     const char *homeEnv = getenv("SKAPSULE_HOME");
@@ -65,7 +70,11 @@
     NSString *rsrcDir = [NSString stringWithFormat:@"%s/sk/rsrc", homeEnv];
     // Canary: one of the UI descriptors the client loads before it can draw anything.
     NSString *canary = [rsrcDir stringByAppendingPathComponent:@"ui/hud/default/chatoverlay.dat"];
-    if ([fm fileExistsAtPath:canary]) return;
+    NSString *marker =
+        [[rsrcDir stringByDeletingLastPathComponent] stringByAppendingPathComponent:SKRsrcRebuildingMarker];
+    BOOL interrupted = [fm fileExistsAtPath:marker];
+    [fm removeItemAtPath:marker error:nil];
+    if (!interrupted && [fm fileExistsAtPath:canary]) return;
 
     NSArray<NSString *> *entries = [fm contentsOfDirectoryAtPath:rsrcDir error:nil];
     NSUInteger dropped = 0;
@@ -95,8 +104,7 @@
 
 + (void)refreshStagedJars {
     const char *home = getenv("SKAPSULE_HOME");
-    if (!home)
-        return;
+    if (!home) return;
     [self stageBundledJarsInto:home progress:^(NSString *status){}];
 }
 
@@ -172,18 +180,14 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
 /// @return YES when the staged copy is byte-for-byte current with the bundle's.
 + (BOOL)staged:(NSString *)dst matchesSource:(NSString *)src {
     NSDictionary *dstAttrs = [fm attributesOfItemAtPath:dst error:nil];
-    if (!dstAttrs)
-        return NO;
+    if (!dstAttrs) return NO;
     NSDictionary *srcAttrs = [fm attributesOfItemAtPath:src error:nil];
-    if (!srcAttrs)
-        return NO;
+    if (!srcAttrs) return NO;
     unsigned long long size = [srcAttrs[NSFileSize] unsignedLongLongValue];
-    if ([dstAttrs[NSFileSize] unsignedLongLongValue] != size)
-        return NO;
-    // Small jars are compared byte for byte: native-coupled (the app registers JNI methods the jar must have), a rebuild can keep its
-        // size, and bundle mtimes can be reset by a reproducible build or re-signed IPA.
-    if (size <= kContentCompareLimit)
-        return [fm contentsEqualAtPath:dst andPath:src];
+    if ([dstAttrs[NSFileSize] unsignedLongLongValue] != size) return NO;
+    // Small jars are compared byte for byte: native-coupled (the app registers JNI methods the jar must have), a
+    // rebuild can keep its size, and bundle mtimes can be reset by a reproducible build or re-signed IPA.
+    if (size <= kContentCompareLimit) return [fm contentsEqualAtPath:dst andPath:src];
     // Equal, not newer-or-equal: a downgrade (or any build that preserves timestamps)
     // must still replace what is staged, and bundle mtimes move with every build anyway.
     NSDate *srcDate = srcAttrs[NSFileModificationDate];
@@ -208,14 +212,13 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
                 break;
             }
         }
-        if (!match)
-            continue;
+        if (!match) continue;
 
         NSString *src = [srcDir stringByAppendingPathComponent:file];
         NSString *dst = [dstDir stringByAppendingPathComponent:file];
-        // Against the bundle copy, not a build stamp: an update that rebuilt a jar without moving the version marker would serve the stale one.
-        if ([self staged:dst matchesSource:src])
-            continue;
+        // Against the bundle copy, not a build stamp: an update that rebuilt a jar without moving the version marker
+        // would serve the stale one.
+        if ([self staged:dst matchesSource:src]) continue;
         [fm removeItemAtPath:dst error:nil];
         NSError *error;
         [fm copyItemAtPath:src toPath:dst error:&error];
@@ -263,10 +266,22 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
 }
 
 + (NSString *)credFilePath {
-    const char *home = getenv("SKAPSULE_HOME");
-    if (!home)
-        return @"";
-    return [NSString stringWithFormat:@"%s/home/.local/share/frenchpress/steam.creds", home];
+    const char *home = getenv("SKAPSULE_USER_HOME");
+    if (!home) return @"";
+    return [NSString stringWithFormat:@"%s/.local/share/frenchpress/steam.creds", home];
+}
+
++ (void)clearSteamLogin {
+    const char *home = getenv("SKAPSULE_USER_HOME");
+    if (!home) return;
+    NSString *cred = self.credFilePath;
+    // The AES key that seals the token sits in frenchpress's own prefs node; leaving it behind outlives the sign-out.
+    for (NSString *path in @[
+             cred, [cred stringByAppendingString:@".tmp"],
+             [NSString stringWithFormat:@"%s/.userPrefs/.java/.userPrefs/co/frenchpress", home]
+         ]) {
+        [fm removeItemAtPath:path error:nil];
+    }
 }
 
 @end

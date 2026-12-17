@@ -434,33 +434,23 @@ struct _JNIEnv {
 
 #if defined(__cplusplus)
 
-    jint GetVersion() {
-        return functions->GetVersion(this);
-    }
+    jint GetVersion() { return functions->GetVersion(this); }
 
     jclass DefineClass(const char *name, jobject loader, const jbyte *buf, jsize bufLen) {
         return functions->DefineClass(this, name, loader, buf, bufLen);
     }
 
-    jclass FindClass(const char *name) {
-        return functions->FindClass(this, name);
-    }
+    jclass FindClass(const char *name) { return functions->FindClass(this, name); }
 
-    jmethodID FromReflectedMethod(jobject method) {
-        return functions->FromReflectedMethod(this, method);
-    }
+    jmethodID FromReflectedMethod(jobject method) { return functions->FromReflectedMethod(this, method); }
 
-    jfieldID FromReflectedField(jobject field) {
-        return functions->FromReflectedField(this, field);
-    }
+    jfieldID FromReflectedField(jobject field) { return functions->FromReflectedField(this, field); }
 
     jobject ToReflectedMethod(jclass cls, jmethodID methodID, jboolean isStatic) {
         return functions->ToReflectedMethod(this, cls, methodID, isStatic);
     }
 
-    jclass GetSuperclass(jclass clazz) {
-        return functions->GetSuperclass(this, clazz);
-    }
+    jclass GetSuperclass(jclass clazz) { return functions->GetSuperclass(this, clazz); }
 
     jboolean IsAssignableFrom(jclass clazz1, jclass clazz2) {
         return functions->IsAssignableFrom(this, clazz1, clazz2);
@@ -470,65 +460,35 @@ struct _JNIEnv {
         return functions->ToReflectedField(this, cls, fieldID, isStatic);
     }
 
-    jint Throw(jthrowable obj) {
-        return functions->Throw(this, obj);
-    }
+    jint Throw(jthrowable obj) { return functions->Throw(this, obj); }
 
-    jint ThrowNew(jclass clazz, const char *message) {
-        return functions->ThrowNew(this, clazz, message);
-    }
+    jint ThrowNew(jclass clazz, const char *message) { return functions->ThrowNew(this, clazz, message); }
 
-    jthrowable ExceptionOccurred() {
-        return functions->ExceptionOccurred(this);
-    }
+    jthrowable ExceptionOccurred() { return functions->ExceptionOccurred(this); }
 
-    void ExceptionDescribe() {
-        functions->ExceptionDescribe(this);
-    }
+    void ExceptionDescribe() { functions->ExceptionDescribe(this); }
 
-    void ExceptionClear() {
-        functions->ExceptionClear(this);
-    }
+    void ExceptionClear() { functions->ExceptionClear(this); }
 
-    void FatalError(const char *msg) {
-        functions->FatalError(this, msg);
-    }
+    void FatalError(const char *msg) { functions->FatalError(this, msg); }
 
-    jint PushLocalFrame(jint capacity) {
-        return functions->PushLocalFrame(this, capacity);
-    }
+    jint PushLocalFrame(jint capacity) { return functions->PushLocalFrame(this, capacity); }
 
-    jobject PopLocalFrame(jobject result) {
-        return functions->PopLocalFrame(this, result);
-    }
+    jobject PopLocalFrame(jobject result) { return functions->PopLocalFrame(this, result); }
 
-    jobject NewGlobalRef(jobject obj) {
-        return functions->NewGlobalRef(this, obj);
-    }
+    jobject NewGlobalRef(jobject obj) { return functions->NewGlobalRef(this, obj); }
 
-    void DeleteGlobalRef(jobject globalRef) {
-        functions->DeleteGlobalRef(this, globalRef);
-    }
+    void DeleteGlobalRef(jobject globalRef) { functions->DeleteGlobalRef(this, globalRef); }
 
-    void DeleteLocalRef(jobject localRef) {
-        functions->DeleteLocalRef(this, localRef);
-    }
+    void DeleteLocalRef(jobject localRef) { functions->DeleteLocalRef(this, localRef); }
 
-    jboolean IsSameObject(jobject ref1, jobject ref2) {
-        return functions->IsSameObject(this, ref1, ref2);
-    }
+    jboolean IsSameObject(jobject ref1, jobject ref2) { return functions->IsSameObject(this, ref1, ref2); }
 
-    jobject NewLocalRef(jobject ref) {
-        return functions->NewLocalRef(this, ref);
-    }
+    jobject NewLocalRef(jobject ref) { return functions->NewLocalRef(this, ref); }
 
-    jint EnsureLocalCapacity(jint capacity) {
-        return functions->EnsureLocalCapacity(this, capacity);
-    }
+    jint EnsureLocalCapacity(jint capacity) { return functions->EnsureLocalCapacity(this, capacity); }
 
-    jobject AllocObject(jclass clazz) {
-        return functions->AllocObject(this, clazz);
-    }
+    jobject AllocObject(jclass clazz) { return functions->AllocObject(this, clazz); }
 
     jobject NewObject(jclass clazz, jmethodID methodID, ...) {
         va_list args;
@@ -546,13 +506,9 @@ struct _JNIEnv {
         return functions->NewObjectA(this, clazz, methodID, args);
     }
 
-    jclass GetObjectClass(jobject obj) {
-        return functions->GetObjectClass(this, obj);
-    }
+    jclass GetObjectClass(jobject obj) { return functions->GetObjectClass(this, obj); }
 
-    jboolean IsInstanceOf(jobject obj, jclass clazz) {
-        return functions->IsInstanceOf(this, obj, clazz);
-    }
+    jboolean IsInstanceOf(jobject obj, jclass clazz) { return functions->IsInstanceOf(this, obj, clazz); }
 
     jmethodID GetMethodID(jclass clazz, const char *name, const char *sig) {
         return functions->GetMethodID(this, clazz, name, sig);
@@ -654,33 +610,15 @@ struct _JNIEnv {
         return functions->GetFieldID(this, clazz, name, sig);
     }
 
-    jobject GetObjectField(jobject obj, jfieldID fieldID) {
-        return functions->GetObjectField(this, obj, fieldID);
-    }
-    jboolean GetBooleanField(jobject obj, jfieldID fieldID) {
-        return functions->GetBooleanField(this, obj, fieldID);
-    }
-    jbyte GetByteField(jobject obj, jfieldID fieldID) {
-        return functions->GetByteField(this, obj, fieldID);
-    }
-    jchar GetCharField(jobject obj, jfieldID fieldID) {
-        return functions->GetCharField(this, obj, fieldID);
-    }
-    jshort GetShortField(jobject obj, jfieldID fieldID) {
-        return functions->GetShortField(this, obj, fieldID);
-    }
-    jint GetIntField(jobject obj, jfieldID fieldID) {
-        return functions->GetIntField(this, obj, fieldID);
-    }
-    jlong GetLongField(jobject obj, jfieldID fieldID) {
-        return functions->GetLongField(this, obj, fieldID);
-    }
-    jfloat GetFloatField(jobject obj, jfieldID fieldID) {
-        return functions->GetFloatField(this, obj, fieldID);
-    }
-    jdouble GetDoubleField(jobject obj, jfieldID fieldID) {
-        return functions->GetDoubleField(this, obj, fieldID);
-    }
+    jobject GetObjectField(jobject obj, jfieldID fieldID) { return functions->GetObjectField(this, obj, fieldID); }
+    jboolean GetBooleanField(jobject obj, jfieldID fieldID) { return functions->GetBooleanField(this, obj, fieldID); }
+    jbyte GetByteField(jobject obj, jfieldID fieldID) { return functions->GetByteField(this, obj, fieldID); }
+    jchar GetCharField(jobject obj, jfieldID fieldID) { return functions->GetCharField(this, obj, fieldID); }
+    jshort GetShortField(jobject obj, jfieldID fieldID) { return functions->GetShortField(this, obj, fieldID); }
+    jint GetIntField(jobject obj, jfieldID fieldID) { return functions->GetIntField(this, obj, fieldID); }
+    jlong GetLongField(jobject obj, jfieldID fieldID) { return functions->GetLongField(this, obj, fieldID); }
+    jfloat GetFloatField(jobject obj, jfieldID fieldID) { return functions->GetFloatField(this, obj, fieldID); }
+    jdouble GetDoubleField(jobject obj, jfieldID fieldID) { return functions->GetDoubleField(this, obj, fieldID); }
 
     void SetObjectField(jobject obj, jfieldID fieldID, jobject value) {
         functions->SetObjectField(this, obj, fieldID, value);
@@ -697,9 +635,7 @@ struct _JNIEnv {
     void SetShortField(jobject obj, jfieldID fieldID, jshort value) {
         functions->SetShortField(this, obj, fieldID, value);
     }
-    void SetIntField(jobject obj, jfieldID fieldID, jint value) {
-        functions->SetIntField(this, obj, fieldID, value);
-    }
+    void SetIntField(jobject obj, jfieldID fieldID, jint value) { functions->SetIntField(this, obj, fieldID, value); }
     void SetLongField(jobject obj, jfieldID fieldID, jlong value) {
         functions->SetLongField(this, obj, fieldID, value);
     }
@@ -820,41 +756,27 @@ struct _JNIEnv {
         functions->SetStaticDoubleField(this, clazz, fieldID, value);
     }
 
-    jstring NewString(const jchar *unicodeChars, jsize len) {
-        return functions->NewString(this, unicodeChars, len);
-    }
+    jstring NewString(const jchar *unicodeChars, jsize len) { return functions->NewString(this, unicodeChars, len); }
 
-    jsize GetStringLength(jstring string) {
-        return functions->GetStringLength(this, string);
-    }
+    jsize GetStringLength(jstring string) { return functions->GetStringLength(this, string); }
 
     const jchar *GetStringChars(jstring string, jboolean *isCopy) {
         return functions->GetStringChars(this, string, isCopy);
     }
 
-    void ReleaseStringChars(jstring string, const jchar *chars) {
-        functions->ReleaseStringChars(this, string, chars);
-    }
+    void ReleaseStringChars(jstring string, const jchar *chars) { functions->ReleaseStringChars(this, string, chars); }
 
-    jstring NewStringUTF(const char *bytes) {
-        return functions->NewStringUTF(this, bytes);
-    }
+    jstring NewStringUTF(const char *bytes) { return functions->NewStringUTF(this, bytes); }
 
-    jsize GetStringUTFLength(jstring string) {
-        return functions->GetStringUTFLength(this, string);
-    }
+    jsize GetStringUTFLength(jstring string) { return functions->GetStringUTFLength(this, string); }
 
     const char *GetStringUTFChars(jstring string, jboolean *isCopy) {
         return functions->GetStringUTFChars(this, string, isCopy);
     }
 
-    void ReleaseStringUTFChars(jstring string, const char *utf) {
-        functions->ReleaseStringUTFChars(this, string, utf);
-    }
+    void ReleaseStringUTFChars(jstring string, const char *utf) { functions->ReleaseStringUTFChars(this, string, utf); }
 
-    jsize GetArrayLength(jarray array) {
-        return functions->GetArrayLength(this, array);
-    }
+    jsize GetArrayLength(jarray array) { return functions->GetArrayLength(this, array); }
 
     jobjectArray NewObjectArray(jsize length, jclass elementClass, jobject initialElement) {
         return functions->NewObjectArray(this, length, elementClass, initialElement);
@@ -868,30 +790,14 @@ struct _JNIEnv {
         functions->SetObjectArrayElement(this, array, index, value);
     }
 
-    jbooleanArray NewBooleanArray(jsize length) {
-        return functions->NewBooleanArray(this, length);
-    }
-    jbyteArray NewByteArray(jsize length) {
-        return functions->NewByteArray(this, length);
-    }
-    jcharArray NewCharArray(jsize length) {
-        return functions->NewCharArray(this, length);
-    }
-    jshortArray NewShortArray(jsize length) {
-        return functions->NewShortArray(this, length);
-    }
-    jintArray NewIntArray(jsize length) {
-        return functions->NewIntArray(this, length);
-    }
-    jlongArray NewLongArray(jsize length) {
-        return functions->NewLongArray(this, length);
-    }
-    jfloatArray NewFloatArray(jsize length) {
-        return functions->NewFloatArray(this, length);
-    }
-    jdoubleArray NewDoubleArray(jsize length) {
-        return functions->NewDoubleArray(this, length);
-    }
+    jbooleanArray NewBooleanArray(jsize length) { return functions->NewBooleanArray(this, length); }
+    jbyteArray NewByteArray(jsize length) { return functions->NewByteArray(this, length); }
+    jcharArray NewCharArray(jsize length) { return functions->NewCharArray(this, length); }
+    jshortArray NewShortArray(jsize length) { return functions->NewShortArray(this, length); }
+    jintArray NewIntArray(jsize length) { return functions->NewIntArray(this, length); }
+    jlongArray NewLongArray(jsize length) { return functions->NewLongArray(this, length); }
+    jfloatArray NewFloatArray(jsize length) { return functions->NewFloatArray(this, length); }
+    jdoubleArray NewDoubleArray(jsize length) { return functions->NewDoubleArray(this, length); }
 
     jboolean *GetBooleanArrayElements(jbooleanArray array, jboolean *isCopy) {
         return functions->GetBooleanArrayElements(this, array, isCopy);
@@ -997,21 +903,13 @@ struct _JNIEnv {
         return functions->RegisterNatives(this, clazz, methods, nMethods);
     }
 
-    jint UnregisterNatives(jclass clazz) {
-        return functions->UnregisterNatives(this, clazz);
-    }
+    jint UnregisterNatives(jclass clazz) { return functions->UnregisterNatives(this, clazz); }
 
-    jint MonitorEnter(jobject obj) {
-        return functions->MonitorEnter(this, obj);
-    }
+    jint MonitorEnter(jobject obj) { return functions->MonitorEnter(this, obj); }
 
-    jint MonitorExit(jobject obj) {
-        return functions->MonitorExit(this, obj);
-    }
+    jint MonitorExit(jobject obj) { return functions->MonitorExit(this, obj); }
 
-    jint GetJavaVM(JavaVM **vm) {
-        return functions->GetJavaVM(this, vm);
-    }
+    jint GetJavaVM(JavaVM **vm) { return functions->GetJavaVM(this, vm); }
 
     void GetStringRegion(jstring str, jsize start, jsize len, jchar *buf) {
         functions->GetStringRegion(this, str, start, len, buf);
@@ -1037,34 +935,22 @@ struct _JNIEnv {
         functions->ReleaseStringCritical(this, string, carray);
     }
 
-    jweak NewWeakGlobalRef(jobject obj) {
-        return functions->NewWeakGlobalRef(this, obj);
-    }
+    jweak NewWeakGlobalRef(jobject obj) { return functions->NewWeakGlobalRef(this, obj); }
 
-    void DeleteWeakGlobalRef(jweak obj) {
-        functions->DeleteWeakGlobalRef(this, obj);
-    }
+    void DeleteWeakGlobalRef(jweak obj) { functions->DeleteWeakGlobalRef(this, obj); }
 
-    jboolean ExceptionCheck() {
-        return functions->ExceptionCheck(this);
-    }
+    jboolean ExceptionCheck() { return functions->ExceptionCheck(this); }
 
     jobject NewDirectByteBuffer(void *address, jlong capacity) {
         return functions->NewDirectByteBuffer(this, address, capacity);
     }
 
-    void *GetDirectBufferAddress(jobject buf) {
-        return functions->GetDirectBufferAddress(this, buf);
-    }
+    void *GetDirectBufferAddress(jobject buf) { return functions->GetDirectBufferAddress(this, buf); }
 
-    jlong GetDirectBufferCapacity(jobject buf) {
-        return functions->GetDirectBufferCapacity(this, buf);
-    }
+    jlong GetDirectBufferCapacity(jobject buf) { return functions->GetDirectBufferCapacity(this, buf); }
 
     /* added in JNI 1.6 */
-    jobjectRefType GetObjectRefType(jobject obj) {
-        return functions->GetObjectRefType(this, obj);
-    }
+    jobjectRefType GetObjectRefType(jobject obj) { return functions->GetObjectRefType(this, obj); }
 #endif /*__cplusplus*/
 };
 
@@ -1091,18 +977,12 @@ struct _JavaVM {
     const struct JNIInvokeInterface *functions;
 
 #if defined(__cplusplus)
-    jint DestroyJavaVM() {
-        return functions->DestroyJavaVM(this);
-    }
+    jint DestroyJavaVM() { return functions->DestroyJavaVM(this); }
     jint AttachCurrentThread(JNIEnv **p_env, void *thr_args) {
         return functions->AttachCurrentThread(this, p_env, thr_args);
     }
-    jint DetachCurrentThread() {
-        return functions->DetachCurrentThread(this);
-    }
-    jint GetEnv(void **env, jint version) {
-        return functions->GetEnv(this, env, version);
-    }
+    jint DetachCurrentThread() { return functions->DetachCurrentThread(this); }
+    jint GetEnv(void **env, jint version) { return functions->GetEnv(this, env, version); }
     jint AttachCurrentThreadAsDaemon(JNIEnv **p_env, void *thr_args) {
         return functions->AttachCurrentThreadAsDaemon(this, p_env, thr_args);
     }

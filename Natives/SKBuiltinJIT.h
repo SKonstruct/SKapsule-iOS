@@ -2,7 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Built-in helper (StikJIT) or the StikDebug app: both end with a debugger attached running skapsule-jit.js, so readiness is isJITEnabled().
+/// Built-in helper (StikJIT) or the StikDebug app: both end with a debugger attached running skapsule-jit.js, so
+/// readiness is isJITEnabled().
 @interface SKBuiltinJIT : NSObject
 
 typedef NS_ENUM(NSInteger, SKJITMethod) {
@@ -15,15 +16,16 @@ typedef NS_ENUM(NSInteger, SKJITMethod) {
     SKJITMethodJailbreak,
 };
 
-/// Switched to built-in when a pairing file is imported; never changed behind the user's back after a failure (the error says what to fix).
+/// Switched to built-in when a pairing file is imported; never changed behind the user's back after a failure (the
+/// error says what to fix).
 @property (class, nonatomic) SKJITMethod method;
 
 @property (class, nonatomic, readonly) SKJITMethod resolvedMethod;
 
 @property (class, nonatomic, readonly) BOOL selected;
 
-/// Before iOS 26 a debugger-touched process may make executable memory itself (all TrollStore and jailbreaks give); from the TXM on
-/// only a debugger that stays and answers the VM can, so those two methods are not offered.
+/// Before iOS 26 a debugger-touched process may make executable memory itself (all TrollStore and jailbreaks give);
+/// from the TXM on only a debugger that stays and answers the VM can, so those two methods are not offered.
 + (BOOL)canGrantOwnJIT;
 + (BOOL)installedWithTrollStore;
 + (BOOL)jailbreakPresent;

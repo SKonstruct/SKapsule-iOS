@@ -65,7 +65,8 @@ while (!detached) {
 
     let instructionResponse = send_command(`m${pc.toString(16)},4`);
     log(`instruction at pc: ${instructionResponse}`);
-    let instrU32 = littleEndianHexToU32(instructionResponse);
+    // A debugserver error ("E08") is not an instruction: treat the read as a non-brk so the signal is forwarded.
+    let instrU32 = /^[0-9a-fA-F]{8}$/.test(instructionResponse) ? littleEndianHexToU32(instructionResponse) : 0;
 
     // check if this is a brk
     if ((instrU32 & 0xFFE0001F)>>>0 != 0xD4200000) {
@@ -137,8 +138,9 @@ function JIT26PrepareRegion(brkResponse) {
         let requestRXResponse = send_command(`_M${x1.toString(16)},rx`);
         log_verbose(`requestRXResponse = ${requestRXResponse}`);
 
-        if (!requestRXResponse || requestRXResponse.length === 0) {
-            log(`Failed to allocate RX memory`);
+        // "E03" is valid hex but is debugserver's error reply, not an address.
+        if (!requestRXResponse || !/^[0-9a-fA-F]+$/.test(requestRXResponse) || /^E[0-9a-fA-F]{2}$/.test(requestRXResponse)) {
+            log(`Failed to allocate RX memory: ${requestRXResponse}`);
             return;
         }
 
@@ -148,6 +150,11 @@ function JIT26PrepareRegion(brkResponse) {
 
     let prepareJITPageResponse = prepare_memory_region(jitPageAddress, x1);
     log(`prepareJITPageResponse = ${prepareJITPageResponse}`);
+    if (prepareJITPageResponse !== "OK") {
+        // Handing libjvm an unblessed region would fault later; a null address makes it fail at once.
+        log(`Could not bless the JIT region`);
+        jitPageAddress = 0n;
+    }
 
     let putX0Response = send_command(`P0=${numberToLittleEndianHexString(jitPageAddress)};thread:${tid};`);
     log(`putX0Response = ${putX0Response}`);

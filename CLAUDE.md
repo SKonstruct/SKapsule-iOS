@@ -1,10 +1,14 @@
-# AGENTS.md
+# CLAUDE.md
 
 Instructions for AI coding agents working in this repo. The goal is for
 agent-authored changes to be indistinguishable in style and scope from
 human-authored ones.
 
 If a request conflicts with anything below, **stop and ask** rather than guess.
+
+---
+
+Project memory (decisions and gotchas not in the code): @.claude/memory.md
 
 ---
 
@@ -61,6 +65,8 @@ Natives/               iOS app (Objective-C) + CMake build
   SKGlfwKeys.h         the GLFW key behind a typed character (header-only, tested by `make test`; same rule as Android's GlfwKeys.kt)
   SKModSync.h          when mods apply by themselves (header-only, tested by `make test`; same rule as Android's ModsSync.kt)
   SKModOrder.*         automatic apply order for mods (Foundation only; same rule as Android's ModsOrder.kt)
+  SKModsState.*  SKModsScan.*  SKModsImport.*  SKModsList.*   the Mods page's logic: state file and presets, archive scan, import, filters (Foundation only, tested by `make test`; same rules as Android's Mods*.kt)
+  SKModsViewController.*   the Mods page, opened from the launcher sidebar
   SKServers.*          custom servers: saved list, validation, config.jar connection edit (Foundation only, host-tested)
   SKNewsFeed.*         home-screen news card feed (KnightLauncher's Flamingo service)
   SKReporter.*         Sentry failure/crash reports, log scrubbing
@@ -76,7 +82,8 @@ Natives/               iOS app (Objective-C) + CMake build
   JITHelper/           Swift app extension linking StikJIT (attaches the JIT debugger)
   awt_xawt/            cacio AWT stubs
   Info.plist           iOS app metadata
-  Assets.xcassets/     app icon (AppIcon `icon-1024.png` is byte-identical to SKonstruct/brand `icon/icon-1024.png`), Buy Me a Coffee image
+  Assets.xcassets/     Buy Me a Coffee image and the site/mark images
+  AppIcon.icon         the app icon, an Icon Composer document (byte-identical to SKonstruct/brand `icon/skonstruct.icon`); `actool` compiles it with the catalog (Makefile, `scripts/sim/build.sh`)
 external/bootstrap/    Java bootstrap module (shared with Android)
   SkBootstrap.java     runs HeadlessGetdown → launches ProjectXApp
   HeadlessGetdown.java headless getdown driver
@@ -131,6 +138,9 @@ If you cannot run the build, say so. Do not claim a change is verified when it i
    download the released `SKapsule.ipa`, run `./update.sh <ipa> <download URL>` there, and
    commit `apps.json` by hand. Use the released file, not a local build: the source records its
    size and sha256, and a mismatch makes stores refuse the install.
+
+The workflow also records the release (`skapsule-ios@<version>`) and a `production` deploy in Sentry. It needs the repo
+secret `SENTRY_AUTH_TOKEN` (an org token with `project:releases`); without it that step is skipped.
 
 Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) bumps the pinned workflow actions
 weekly; nothing else here has a manifest it reads.

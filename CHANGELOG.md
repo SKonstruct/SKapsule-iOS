@@ -4,6 +4,63 @@ Notable changes per release. Versions are the git tags the IPAs are built from
 (`vX.Y.Z` → `SKapsule.ipa` on that release). Before releasing, rename **Unreleased** to the new
 version: the Release workflow publishes that section as the release notes.
 
+## 2.1.0
+
+### Added
+
+- **E button** in the touch controls, below Strafe, for The Watch's interact key. It is added to existing layouts too.
+- **A Mods page** (side menu, replaces "Get SirDank's modpack"). See every mod with its picture, author, size, type and warnings; switch mods on or off; search and filter; select several to enable, disable or remove; add `.zip`, `.jar` and `.modpack` files from the Files picker; save the mods you have on as a preset and switch between presets. SirDank's Modpack is installed and updated there, and can be cancelled. Turn off **Automatic order** to move mods up and down yourself.
+- **Event effects.** While a game event runs (Winterfest for now) snow falls behind the home screen, Mods and Web Tools, never over the controls. It follows the phone's tilt, pauses when you leave the app and stops when the event ends. The server picker, JIT badge, Web Tools cards and mod cards turn to see-through frosted glass over it (the Web / Steam switch, search box, preset picker and filters too), and during Winterfest each of them, plus the Launch and Buy Me a Coffee buttons, the news card and the selected filter buttons, gets a white line of settled snow along its top edge. "Event effects" in the settings menu turns it off.
+
+### Changed
+
+- **The game's start screen uses one of the game's own loading pictures** behind the glyph instead of black: the ready room by default, and while Winterfest runs the Grinchlin assault one.
+- **Home credits**: "SirDank" and "SKradle" are in the brand pink, and SKradle links to https://skonstruct.github.io/skradle/.
+- **A dark, not black, look.** The launcher, Mods page and sign-in dialogs sit on the app icon's near-black gradient (`#1F1F1F` to `#0E0E0E`, surfaces `#262626` and `#303030`, the new brand tokens) instead of flat black; the game view stays black.
+- **News card**: taller, with the title at the top, the time left at the top right and all of the text along the bottom. The darkening is gone; the text has a shadow instead.
+- **Players online** uses the Knight Launcher service's own count, as SKradle does; Steam's count times 1.4 is only the fallback when the service does not answer.
+- **The settings menu is in sections**, with thin lines between them: mods, controls, graphics and web tools; game folder, reset and logs; web account, language and updates; links; logout.
+- **An animated opening and loader.** The app starts on the glyph and the dark ground (the same picture as the system splash and the new iOS launch screen), the glyph's four pieces pulse in a wave while the home screen settles, then it flashes once and lifts away as the controls rise into place, top to bottom. It plays once per launch and is skipped when animations are turned off. While the game starts, the same glyph assembles and loops in place of the circular loader.
+- **New app icon**: a larger pink glyph with a darker-pink outline. On iOS 18 and later it follows the Home Screen style (light, dark, tinted and, on iOS 26, clear) and gets the system glass look on iOS 26.
+- **Mods you switch off are not applied, and `.jar` mods are read like `.zip` ones.** Applying mods follows the Mods page (enabled mods, in the order shown).
+- **Spiral Knights websites inside the app.** "Web Tools" in the side menu opens the Auction House, Kozmas and the gate map viewer. Your sign-in is kept between runs, like a browser would. An open site stays open when you leave the page (the down arrow) and comes back when you reopen Web Tools, until you press Back to close it.
+- **Haptic feedback on the touch controls.** Buttons, toggles and the sticks give a short tap when pressed. "Haptic feedback" in the controls panel turns it off.
+- **Your Steam login and the game's settings moved out of the Files app.** They now live in a private folder
+  (`Library/SKapsule/home`) instead of `Documents/home`, so Files, Finder and file sharing no longer expose the login
+  and the key that seals it. An existing `Documents/home` is moved over on the first launch.
+- **Signing out of Steam also removes the key that sealed the saved login**, not just the login file.
+- **Apply Mods and Remove Mods only keep the game's own resource bundles.** A `.jar` a mod dropped into the game's
+  resources used to survive Remove Mods and be unpacked again on every apply; it is now deleted.
+
+### Fixed
+
+- **Steam sign-in no longer fails with "problem authenticating with Steam" on accounts that never added Spiral Knights.** The app now requests the free game licence and retries once.
+- **News banners are fetched again after 30 days**, so a picture changed behind the same address shows up (the old one stays if the refresh fails).
+- **Game sound now plays with the silent switch on and comes back after a call or Siri interrupts it.**
+- **A large Java memory setting is capped to what iOS will let the app use**, so the game is not killed for memory on 4 GB devices.
+- **A damaged or tampered mod archive is refused** instead of unpacking with files missing, and the game's own settings
+  files with accented characters are no longer wiped when a mod changes their text.
+- **A mod that was skipped no longer applies its text changes**, a latched Strafe is released when the combat buttons hide,
+  and a sign-in that ends early no longer keeps the screen in portrait.
+- **The game's mouse cursor is drawn under dialogs and panels**, and the system pointer returns until the game's own cursor
+  is showing.
+- **Steam passwords with emoji or other characters outside the basic plane now sign in.** They used to reach the game
+  garbled.
+- **A damaged `config.jar` no longer stops every launch**: it is fetched again. A mod apply or Reset Game Files that was
+  killed halfway is detected on the next launch and its resources are unpacked again.
+- **Download Mods and Reset Game Files can no longer overlap a launch or an automatic apply**, and the server and Web/Steam
+  choice are locked while a launch is being prepared.
+- **"Pair again" and "Import a new pairing file" in JIT setup now take you to that page** instead of the first one.
+- **Pairing no longer risks being killed by iOS when its background time runs out**, and a closed pipe or socket no longer
+  ends the app.
+- **A mod or reset that fails right away no longer leaves its progress dialog stuck on screen.**
+- **The game no longer stops while starting when Discord is switched on in its options.** The Discord library only exists
+  for desktop; the game now carries on without it.
+- **Crash reports no longer label every device "Jailbroken".** The install type now follows the launch-time check.
+- **The launcher releases its news banners when memory runs short** while the game is running.
+- **The update check only trusts a link to this app's GitHub releases**, and crash reports no longer carry a saved
+  web-login username.
+
 ## 2.0.0
 
 ### Added

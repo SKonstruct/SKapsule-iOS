@@ -1,8 +1,8 @@
 #import "SKTouchControls.h"
 #import "SKGfxSettings.h"
 
-// 0.6, not 0.5: at half scale a 1080p-tall device gets a 540 px surface and SK's UI stops laying out (character select never
-// appears); 578 px worked, 540 did not.
+// 0.6, not 0.5: at half scale a 1080p-tall device gets a 540 px surface and SK's UI stops laying out (character select
+// never appears); 578 px worked, 540 did not.
 const CGFloat SKMinOpacity = 0.2f;
 const CGFloat SKDefaultOpacity = 0.6f;
 const NSInteger SKDefaultLayoutVersion = 3;
@@ -20,14 +20,17 @@ static NSString *const kDefaultsKey = @"touch_controls_layout";
 
 static NSString *SKControlTypeToString(SKControlType type) {
     switch (type) {
-        case SKControlTypeJoystickLeft:  return @"JOYSTICK_LEFT";
-        case SKControlTypeJoystickRight: return @"JOYSTICK_RIGHT";
-        default:                         return @"BUTTON";
+        case SKControlTypeJoystickLeft:
+            return @"JOYSTICK_LEFT";
+        case SKControlTypeJoystickRight:
+            return @"JOYSTICK_RIGHT";
+        default:
+            return @"BUTTON";
     }
 }
 
 static SKControlType SKControlTypeFromString(NSString *string) {
-    if ([string isEqualToString:@"JOYSTICK_LEFT"])  return SKControlTypeJoystickLeft;
+    if ([string isEqualToString:@"JOYSTICK_LEFT"]) return SKControlTypeJoystickLeft;
     if ([string isEqualToString:@"JOYSTICK_RIGHT"]) return SKControlTypeJoystickRight;
     return SKControlTypeButton;
 }
@@ -82,8 +85,13 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
       labels = @{
-          @"btn_ab1" : @"1",   @"btn_ab2" : @"2",   @"btn_ab3" : @"3",
-          @"btn_item1" : @"4", @"btn_item2" : @"5", @"btn_item3" : @"6", @"btn_item4" : @"7",
+          @"btn_ab1": @"1",
+          @"btn_ab2": @"2",
+          @"btn_ab3": @"3",
+          @"btn_item1": @"4",
+          @"btn_item2": @"5",
+          @"btn_item3": @"6",
+          @"btn_item4": @"7",
       };
     });
     return labels[nodeId] ?: (persisted ?: @"");
@@ -130,13 +138,21 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     return node;
 }
 
-/// Attack (right trigger): a hold button above Defend, the primary attack for thumbs that skip the stick. Added to older layouts.
-/// Keep values identical to Android's (TouchControlModels.kt).
+/// Attack (right trigger): a hold button above Defend, the primary attack for thumbs that skip the stick. Added to
+/// older layouts. Keep values identical to Android's (TouchControlModels.kt).
 + (SKControlNode *)defaultAttackNode {
     SKControlNode *attack = [self nodeWithId:@"btn_attack" type:SKControlTypeButton label:@"Attack" x:0.664 y:0.431];
     attack.buttonCode = 5;  // right trigger axis
     attack.isAxisTrigger = YES;
     return attack;
+}
+
+/// E, the game's interact key (The Watch objects), below Strafe. Added to older layouts. Keep values identical to
+/// Android's (TouchControlModels.kt).
++ (SKControlNode *)defaultInteractNode {
+    SKControlNode *interact = [self nodeWithId:@"btn_interact" type:SKControlTypeButton label:@"E" x:0.36 y:0.83];
+    interact.keyCode = 69;  // GLFW_KEY_E
+    return interact;
 }
 
 + (instancetype)defaultLayout {
@@ -145,14 +161,16 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     layout.controlsEnabled = YES;
     layout.actionBarVisible = NO;
     layout.defaultVersion = SKDefaultLayoutVersion;
-    // Half resolution by default: SK sizes its HUD in raw framebuffer pixels, too small to tap at native retina density.
+    // Half resolution by default: SK sizes its HUD in raw framebuffer pixels, too small to tap at native retina
+    // density.
     layout.renderScale = SKMinRenderScale;
     layout.nodes = [NSMutableArray array];
 
     void (^add)(SKControlNode *) = ^(SKControlNode *node) { [layout.nodes addObject:node]; };
 
-    // Hand-tuned positions on a grid (Android holds the same numbers, TouchControlModels.kt): mirrored sticks of one size and
-        // height that float under the thumb, a right cluster of two columns by four rows, one even pitch along the bottom.
+    // Hand-tuned positions on a grid (Android holds the same numbers, TouchControlModels.kt): mirrored sticks of one
+    // size and height that float under the thumb, a right cluster of two columns by four rows, one even pitch along the
+    // bottom.
     SKControlNode *moveStick = [self nodeWithId:@"joy_move" type:SKControlTypeJoystickLeft label:@"" x:0.20 y:0.60];
     SKControlNode *faceStick = [self nodeWithId:@"joy_face" type:SKControlTypeJoystickRight label:@"" x:0.80 y:0.60];
     moveStick.scale = faceStick.scale = 1.10;
@@ -172,6 +190,8 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     strafe.isToggle = YES;
     add(strafe);
 
+    add([self defaultInteractNode]);
+
     SKControlNode *defend = [self nodeWithId:@"btn_defend" type:SKControlTypeButton label:@"Defend" x:0.664 y:0.648];
     defend.buttonCode = 4;  // left trigger axis
     defend.isAxisTrigger = YES;
@@ -179,20 +199,28 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
 
     add([self defaultAttackNode]);
 
-    struct { NSString *nodeId; NSString *label; CGFloat x; CGFloat y; NSInteger button; } plain[] = {
-        // Right cluster: a column (x 0.664) of Prev Weap, Attack, Defend, Next Weap; Bash beside Prev Weap, Dodge a gap further on.
-        {@"btn_shieldbash", @"Bash",  0.664 + 0.0575, 0.312,  3},
-        {@"btn_dodge",      @"Dodge", 0.664 + 0.0575 * 2.5, 0.312,  9},
-        {@"btn_prevweap",   @"↑", 0.664, 0.312, 4},
-        {@"btn_nextweap",   @"↓", 0.664, 0.768, 5},
-        // Attacks 1-3: a column right of the left stick. Items 4-7: the bottom row, pitch 0.0575 (identical to Android).
-        {@"btn_ab1",        @"1",     0.36, 0.39,  0},
-        {@"btn_ab2",        @"2",     0.36, 0.50,  1},
-        {@"btn_ab3",        @"3",     0.36, 0.61,  2},
-        {@"btn_item1",      @"4",     0.4967, 0.90, 11},
-        {@"btn_item2",      @"5",     0.5542, 0.90, 12},
-        {@"btn_item3",      @"6",     0.6117, 0.90, 13},
-        {@"btn_item4",      @"7",     0.6692, 0.90, 14},
+    struct {
+        NSString *nodeId;
+        NSString *label;
+        CGFloat x;
+        CGFloat y;
+        NSInteger button;
+    } plain[] = {
+        // Right cluster: a column (x 0.664) of Prev Weap, Attack, Defend, Next Weap; Bash beside Prev Weap, Dodge a gap
+        // further on.
+        {@"btn_shieldbash", @"Bash", 0.664 + 0.0575, 0.312, 3},
+        {@"btn_dodge", @"Dodge", 0.664 + 0.0575 * 2.5, 0.312, 9},
+        {@"btn_prevweap", @"↑", 0.664, 0.312, 4},
+        {@"btn_nextweap", @"↓", 0.664, 0.768, 5},
+        // Attacks 1-3: a column right of the left stick. Items 4-7: the bottom row, pitch 0.0575 (identical to
+        // Android).
+        {@"btn_ab1", @"1", 0.36, 0.39, 0},
+        {@"btn_ab2", @"2", 0.36, 0.50, 1},
+        {@"btn_ab3", @"3", 0.36, 0.61, 2},
+        {@"btn_item1", @"4", 0.4967, 0.90, 11},
+        {@"btn_item2", @"5", 0.5542, 0.90, 12},
+        {@"btn_item3", @"6", 0.6117, 0.90, 13},
+        {@"btn_item4", @"7", 0.6692, 0.90, 14},
     };
     for (size_t i = 0; i < sizeof(plain) / sizeof(plain[0]); i++) {
         SKControlNode *node = [self nodeWithId:plain[i].nodeId
@@ -226,23 +254,27 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     }
     if (nodes.count == 0) return [self defaultLayout];
     BOOL hasAttack = NO;
-    for (SKControlNode *node in nodes) hasAttack |= [node.nodeId isEqualToString:@"btn_attack"];
+    BOOL hasInteract = NO;
+    for (SKControlNode *node in nodes) {
+        hasAttack |= [node.nodeId isEqualToString:@"btn_attack"];
+        hasInteract |= [node.nodeId isEqualToString:@"btn_interact"];
+    }
     if (!hasAttack) [nodes addObject:[self defaultAttackNode]];
+    if (!hasInteract) [nodes addObject:[self defaultInteractNode]];
 
     SKTouchLayout *layout = [SKTouchLayout new];
     layout.nodes = nodes;
     layout.controlsEnabled = root[@"controlsEnabled"] ? [root[@"controlsEnabled"] boolValue] : YES;
     layout.defaultVersion = [root[@"defaultVersion"] integerValue];
     CGFloat opacity = [root[@"globalOpacity"] doubleValue];
-    layout.globalOpacity =
-        (opacity <= 0) ? SKDefaultOpacity : MIN(MAX(opacity, SKMinOpacity), 1.0f);
+    layout.globalOpacity = (opacity <= 0) ? SKDefaultOpacity : MIN(MAX(opacity, SKMinOpacity), 1.0f);
     // Clamp: a layout from before renderScale decodes as 0, a 1x1 framebuffer.
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     if (layout.defaultVersion < SKDefaultLayoutVersion) {
-        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution and Auto rotate
-                // player. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and their opacity of 0.4 was
-                // that release's default, not a choice, so it takes the current default.
+        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution
+        // and Auto rotate player. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
+        // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
         SKTouchLayout *fresh = [self defaultLayout];
         if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
         fresh.controlsEnabled = layout.controlsEnabled;

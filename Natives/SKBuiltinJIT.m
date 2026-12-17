@@ -16,12 +16,13 @@
 static NSString *const kMethodKey = @"jit_method";
 static NSString *const kLegacySelectedKey = @"jit_builtin_selected";
 static NSString *const kHelperName = @"SKJITHelper.appex";
-// Preparing may download and mount the Developer Disk Image: longer than a healthy run. Guards a helper that never answers, not an
-// attached one (an enable request lasts as long as the debugger).
+// Preparing may download and mount the Developer Disk Image: longer than a healthy run. Guards a helper that never
+// answers, not an attached one (an enable request lasts as long as the debugger).
 static const NSTimeInterval kHelperTimeout = 180;
 static const NSUInteger kMaxPairingBytes = 1024 * 1024;
 
-// Private NSExtension API: the only way to launch the helper (an app starting one of its own extensions and exchanging items).
+// Private NSExtension API: the only way to launch the helper (an app starting one of its own extensions and exchanging
+// items).
 @protocol SKExtensionClass <NSObject>
 + (id)extensionWithIdentifier:(NSString *)identifier error:(NSError **)error;
 @end
@@ -32,8 +33,8 @@ static const NSUInteger kMaxPairingBytes = 1024 * 1024;
 - (void)setRequestInterruptionBlock:(void (^)(NSUUID *requestIdentifier))block;
 @end
 
-/// The interface traffic to the debug service (StikJIT's 10.7.0.1) would leave by, asked of the kernel with an unsent UDP connect (no
-/// packets). NULL without a route.
+/// The interface traffic to the debug service (StikJIT's 10.7.0.1) would leave by, asked of the kernel with an unsent
+/// UDP connect (no packets). NULL without a route.
 static NSString *_Nullable skRouteInterfaceToDevice(void) {
     int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
     if (fd < 0) return nil;
@@ -72,9 +73,7 @@ static void skWaitForRoute(NSTimeInterval seconds, void (^done)(BOOL routed)) {
       NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
       BOOL routed;
       while (!(routed = skRouteIsVPN()) && end.timeIntervalSinceNow > 0) usleep(500 * 1000);
-      dispatch_async(dispatch_get_main_queue(), ^{
-        done(routed);
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ done(routed); });
     });
 }
 
@@ -86,8 +85,10 @@ static BOOL skOnlyCellular(void) {
     if (getifaddrs(&list) != 0) return NO;
     for (struct ifaddrs *i = list; i; i = i->ifa_next) {
         if (!i->ifa_addr || i->ifa_addr->sa_family != AF_INET || !(i->ifa_flags & IFF_UP)) continue;
-        if (strncmp(i->ifa_name, "pdp_ip", 6) == 0) cellular = YES;
-        else if (strncmp(i->ifa_name, "en", 2) == 0) other = YES;
+        if (strncmp(i->ifa_name, "pdp_ip", 6) == 0)
+            cellular = YES;
+        else if (strncmp(i->ifa_name, "en", 2) == 0)
+            other = YES;
     }
     freeifaddrs(list);
     return cellular && !other;
@@ -131,8 +132,9 @@ static BOOL gDebuggedAtLaunch;
 
 + (BOOL)installedWithTrollStore {
     NSURL *container = [NSBundle.mainBundle.bundleURL URLByDeletingLastPathComponent];
-    for (NSString *marker in @[ @"_TrollStore", @"_TrollStoreLite" ]) {
-        if ([NSFileManager.defaultManager fileExistsAtPath:[container URLByAppendingPathComponent:marker].path]) return YES;
+    for (NSString *marker in @[@"_TrollStore", @"_TrollStoreLite"]) {
+        if ([NSFileManager.defaultManager fileExistsAtPath:[container URLByAppendingPathComponent:marker].path])
+            return YES;
     }
     return NO;
 }
@@ -180,11 +182,11 @@ static BOOL gDebuggedAtLaunch;
     return [NSFileManager.defaultManager fileExistsAtPath:self.pairingPath];
 }
 
-/// Left in Documents by Finder, Files or sideloading tools: StikJIT's `StikJIT/pairingFile.plist` and the plain `pairingFile.plist`
-/// iloader and most JIT apps use. An imported file moves to Library.
+/// Left in Documents by Finder, Files or sideloading tools: StikJIT's `StikJIT/pairingFile.plist` and the plain
+/// `pairingFile.plist` iloader and most JIT apps use. An imported file moves to Library.
 + (void)adoptDroppedPairingFile {
     NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    for (NSString *name in @[ @"StikJIT/pairingFile.plist", @"pairingFile.plist" ]) {
+    for (NSString *name in @[@"StikJIT/pairingFile.plist", @"pairingFile.plist"]) {
         NSString *dropped = [docs stringByAppendingPathComponent:name];
         if (![NSFileManager.defaultManager fileExistsAtPath:dropped]) continue;
         if (![self importPairingFileFromURL:[NSURL fileURLWithPath:dropped]]) {
@@ -196,7 +198,8 @@ static BOOL gDebuggedAtLaunch;
 + (nullable NSString *)importPairingFileFromURL:(NSURL *)url {
     BOOL scoped = [url startAccessingSecurityScopedResource];
     NSNumber *size = [url resourceValuesForKeys:@[NSURLFileSizeKey] error:nil][NSURLFileSizeKey];
-    NSData *data = (size && size.unsignedIntegerValue <= kMaxPairingBytes) ? [NSData dataWithContentsOfURL:url] : nil;  // an unknown size is not "small"
+    NSData *data = (size && size.unsignedIntegerValue <= kMaxPairingBytes) ? [NSData dataWithContentsOfURL:url]
+                                                                           : nil;  // an unknown size is not "small"
     if (scoped) [url stopAccessingSecurityScopedResource];
     return [self savePairingData:data ?: NSData.data source:@"imported"];
 }
@@ -204,7 +207,9 @@ static BOOL gDebuggedAtLaunch;
 + (nullable NSString *)savePairingData:(NSData *)data source:(NSString *)source {
     // Only the shape is checked: its keys differ between pairing tools, and rejecting a valid
     // file is worse than the helper failing on a bad one with its own message.
-    id plist = data.length == 0 ? nil : [NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:nil];
+    id plist = data.length == 0
+                   ? nil
+                   : [NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:nil];
     if (![plist isKindOfClass:NSDictionary.class]) {
         return @"That isn't a pairing file.";
     }
@@ -228,8 +233,9 @@ static BOOL gDebuggedAtLaunch;
     void (^completion)(BOOL, NSString *) = ^(BOOL ok, NSString *message) {
       userCompletion(ok, ok ? message : SKJITMessageWithAdvice(message, skOnlyCellular()));
     };
-    // Without a VPN interface carrying the route the helper only times out; LocalDevVPN provides it, so open it, wait for the user to
-        // return, carry on. Another VPN's interface passes this check; its case is told from the helper's error.
+    // Without a VPN interface carrying the route the helper only times out; LocalDevVPN provides it, so open it, wait
+    // for the user to return, carry on. Another VPN's interface passes this check; its case is told from the helper's
+    // error.
     if (![operation isEqualToString:@"reset"] && !skRouteIsVPN()) {
         [self connectLocalDevVPNThen:^(NSString *_Nullable problem) {
           if (problem) return completion(NO, problem);
@@ -240,7 +246,8 @@ static BOOL gDebuggedAtLaunch;
     [self performChecked:operation completion:completion];
 }
 
-/// `enable` connects it, `scheme` has it return here; `then` gets nil once traffic routes through a VPN, else a message.
+/// `enable` connects it, `scheme` has it return here; `then` gets nil once traffic routes through a VPN, else a
+/// message.
 + (void)connectLocalDevVPNThen:(void (^)(NSString *_Nullable problem))then {
     UIApplication *app = UIApplication.sharedApplication;
     if (![app canOpenURL:[NSURL URLWithString:@"localdevvpn://"]]) {
@@ -249,8 +256,10 @@ static BOOL gDebuggedAtLaunch;
         });
         return;
     }
-    NSString *notRouting = @"LocalDevVPN is not routing to this device's debug service. Connect LocalDevVPN, then try again.";
-    // The "Open LocalDevVPN?" prompt only makes the app inactive; going away means leaving it for the other app, and coming back is the cue.
+    NSString *notRouting =
+        @"LocalDevVPN is not routing to this device's debug service. Connect LocalDevVPN, then try again.";
+    // The "Open LocalDevVPN?" prompt only makes the app inactive; going away means leaving it for the other app, and
+    // coming back is the cue.
     __block BOOL left = NO, finished = NO;
     __block id didLeave = nil, willReturn = nil;
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
@@ -259,31 +268,28 @@ static BOOL gDebuggedAtLaunch;
       finished = YES;
       [center removeObserver:didLeave];
       [center removeObserver:willReturn];
+      didLeave = nil;  // each observer's block holds `finish`, which holds the observer
+      willReturn = nil;
       then(problem);
     };
     didLeave = [center addObserverForName:UIApplicationDidEnterBackgroundNotification
                                    object:nil
                                     queue:NSOperationQueue.mainQueue
-                               usingBlock:^(NSNotification *n) {
-                                 left = YES;
-                               }];
+                               usingBlock:^(NSNotification *n) { left = YES; }];
     willReturn = [center addObserverForName:UIApplicationWillEnterForegroundNotification
                                      object:nil
                                       queue:NSOperationQueue.mainQueue
                                  usingBlock:^(NSNotification *n) {
                                    if (!left || finished) return;
-                                   skWaitForRoute(10, ^(BOOL routed) {
-                                     finish(routed ? nil : notRouting);
-                                   });
+                                   skWaitForRoute(10, ^(BOOL routed) { finish(routed ? nil : notRouting); });
                                  }];
     [app openURL:[NSURL URLWithString:@"localdevvpn://enable?scheme=skapsule"]
-          options:@{}
+                  options:@{}
         completionHandler:^(BOOL success) {
           if (!success) finish(@"Couldn't open LocalDevVPN. Connect it yourself, then try again.");
         }];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(120 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      finish(notRouting);
-    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(120 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                   ^{ finish(notRouting); });
 }
 
 + (void)performChecked:(NSString *)operation completion:(void (^)(BOOL ok, NSString *message))completion {
@@ -291,9 +297,7 @@ static BOOL gDebuggedAtLaunch;
     if (![operation isEqualToString:@"reset"]) {
         NSData *pairing = [NSData dataWithContentsOfFile:self.pairingPath];
         if (!pairing) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-              completion(NO, @"Import a pairing file first.");
-            });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"Import a pairing file first."); });
             return;
         }
         request[@"pairing"] = pairing;
@@ -302,9 +306,7 @@ static BOOL gDebuggedAtLaunch;
         NSString *scriptPath = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"skapsule-jit.js"];
         NSData *script = [NSData dataWithContentsOfFile:scriptPath];
         if (!script) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-              completion(NO, @"The bundled JIT script is missing.");
-            });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, @"The bundled JIT script is missing."); });
             return;
         }
         request[@"pid"] = @(getpid());
@@ -314,11 +316,8 @@ static BOOL gDebuggedAtLaunch;
 }
 
 + (void)send:(NSDictionary *)request completion:(void (^)(BOOL ok, NSString *message))completion {
-    void (^fail)(NSString *) = ^(NSString *message) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        completion(NO, message);
-      });
-    };
+    void (^fail)(NSString *) =
+        ^(NSString *message) { dispatch_async(dispatch_get_main_queue(), ^{ completion(NO, message); }); };
     // One request at a time: a second attach to the same process can only fail.
     static atomic_bool busy;
     if (atomic_exchange(&busy, true)) return fail(@"The JIT helper is still working. Try again in a moment.");
@@ -340,15 +339,13 @@ static BOOL gDebuggedAtLaunch;
     NSError *error = nil;
     id<SKExtension> extension = [(Class<SKExtensionClass>)cls extensionWithIdentifier:identifier error:&error];
     if (!extension) {
-        return failFree([NSString stringWithFormat:@"The JIT helper could not be found: %@",
-                                                   error.localizedDescription ?: @"unknown error"]);
+        return failFree([NSString
+            stringWithFormat:@"The JIT helper could not be found: %@", error.localizedDescription ?: @"unknown error"]);
     }
 
     static NSMutableSet *running;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{
-      running = [NSMutableSet set];
-    });
+    dispatch_once(&once, ^{ running = [NSMutableSet set]; });
     __block BOOL finished = NO;
     void (^end)(BOOL, NSString *) = ^(BOOL ok, NSString *message) {
       dispatch_async(dispatch_get_main_queue(), ^{
@@ -356,16 +353,19 @@ static BOOL gDebuggedAtLaunch;
         finished = YES;
         atomic_store(&busy, false);
         [running removeObject:extension];
+        // The extension holds these blocks and they hold `end`, which holds the extension.
+        [extension setRequestCompletionBlock:nil];
+        [extension setRequestCancellationBlock:nil];
+        [extension setRequestInterruptionBlock:nil];
         completion(ok, message);
       });
     };
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [running addObject:extension];
-    });
+    dispatch_async(dispatch_get_main_queue(), ^{ [running addObject:extension]; });
 
     [extension setRequestCompletionBlock:^(NSUUID *requestIdentifier, NSArray *items) {
       id item = items.firstObject;
-      NSDictionary *reply = [item isKindOfClass:NSExtensionItem.class] ? ((NSExtensionItem *)item).userInfo[@"reply"] : nil;
+      NSDictionary *reply =
+          [item isKindOfClass:NSExtensionItem.class] ? ((NSExtensionItem *)item).userInfo[@"reply"] : nil;
       if (![reply isKindOfClass:NSDictionary.class]) return end(NO, @"The JIT helper finished without an answer.");
       end([reply[@"ok"] boolValue], [reply[@"message"] isKindOfClass:NSString.class] ? reply[@"message"] : @"");
     }];
@@ -373,9 +373,8 @@ static BOOL gDebuggedAtLaunch;
       end(NO, [NSString stringWithFormat:@"The JIT helper stopped: %@",
                                          cancelError.localizedDescription ?: @"the request was cancelled"]);
     }];
-    [extension setRequestInterruptionBlock:^(NSUUID *requestIdentifier) {
-      end(NO, @"The JIT helper stopped unexpectedly.");
-    }];
+    [extension
+        setRequestInterruptionBlock:^(NSUUID *requestIdentifier) { end(NO, @"The JIT helper stopped unexpectedly."); }];
 
     NSExtensionItem *item = [NSExtensionItem new];
     item.userInfo = @{@"request": request};
@@ -384,44 +383,46 @@ static BOOL gDebuggedAtLaunch;
                                           if (!requestIdentifier) end(NO, @"The JIT helper did not start.");
                                         }];
     BOOL isEnable = [request[@"op"] isEqual:@"enable"];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHelperTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      if (isEnable && skDebuggerAttached()) return;
-      end(NO, @"The JIT helper did not answer in time. Check that LocalDevVPN is connected, then try again.");
-    });
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHelperTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+          if (isEnable && skDebuggerAttached()) return;
+          end(NO, @"The JIT helper did not answer in time. Check that LocalDevVPN is connected, then try again.");
+        });
 }
 
 + (void)enableBuiltInWithFailure:(void (^)(NSString *message))failure {
     NSString *reason = self.unavailableReason;
     if (!reason && !self.hasPairingFile) reason = @"Set up a pairing first (JIT Setup in the sidebar).";
     if (reason) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          failure(reason);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ failure(reason); });
         return;
     }
-    // A second tap while the debug service and disk image take seconds would start a second attach, which can only fail.
+    // A second tap while the debug service and disk image take seconds would start a second attach, which can only
+    // fail.
     static BOOL enabling;
     if (enabling) return;
     enabling = YES;
     // Completes when the script detaches (after the JVM has its code cache); success is observed via isJITEnabled().
     [self perform:@"enable"
-       completion:^(BOOL ok, NSString *message) {
-         enabling = NO;
-         if (!ok) failure(message);
-       }];
+        completion:^(BOOL ok, NSString *message) {
+          enabling = NO;
+          if (!ok) failure(message);
+        }];
 }
 
 + (void)requestJITWithFailure:(void (^)(NSString *message))failure {
     // Only the selected method runs: falling through would hide why it failed.
     SKJITMethod method = self.resolvedMethod;
     if (method == SKJITMethodTrollStore) {
-        NSString *url = [NSString stringWithFormat:@"apple-magnifier://enable-jit?bundle-id=%@", NSBundle.mainBundle.bundleIdentifier];
+        NSString *url = [NSString
+            stringWithFormat:@"apple-magnifier://enable-jit?bundle-id=%@", NSBundle.mainBundle.bundleIdentifier];
         [UIApplication.sharedApplication openURL:[NSURL URLWithString:url]
                                          options:@{}
                                completionHandler:^(BOOL success) {
                                  if (success) return;
                                  dispatch_async(dispatch_get_main_queue(), ^{
-                                   failure(@"TrollStore didn't answer. Install SKapsule through TrollStore and turn on its URL Scheme setting.");
+                                   failure(@"TrollStore didn't answer. Install SKapsule through TrollStore and turn on "
+                                           @"its URL Scheme setting.");
                                  });
                                }];
         return;
@@ -450,7 +451,8 @@ static BOOL gDebuggedAtLaunch;
                                });
                              }];
     };
-    // StikDebug reaches the debug service through the loopback VPN, so connect LocalDevVPN first, as the built-in method does.
+    // StikDebug reaches the debug service through the loopback VPN, so connect LocalDevVPN first, as the built-in
+    // method does.
     if (skRouteIsVPN()) {
         openStikDebug();
         return;

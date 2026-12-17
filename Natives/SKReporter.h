@@ -14,8 +14,7 @@ BOOL SKPreviousRunDiedOnJITTrap(void);
 
 /// A failure the app detected itself. `type` is the grouping key (one Sentry
 /// issue per type). No-op when reporting is switched off.
-void SKReportFailure(NSString *type, NSString *message,
-                     NSDictionary<NSString *, NSString *> *extra);
+void SKReportFailure(NSString *type, NSString *message, NSDictionary<NSString *, NSString *> *extra);
 
 /// Starts a release-health session. Call once per launch.
 void SKReportSessionStart(void);

@@ -2,6 +2,9 @@
 
 #import <Foundation/Foundation.h>
 
+/// Left in sk/ while mod apply/remove rebuilds rsrc/; still there on the next launch means it was interrupted.
+static NSString *const SKRsrcRebuildingMarker = @".rsrc_rebuilding";
+
 @interface SKInstaller : NSObject
 + (BOOL)isInstalled;
 + (BOOL)installWithProgress:(void (^)(NSString *status))progress;
@@ -21,4 +24,6 @@
 /// Removes a resource plus its getdown ".jarv" marker, forcing a refetch.
 + (void)dropGetdownResource:(NSString *)path;
 + (NSString *)credFilePath;
+/// Removes the saved Steam token together with the key that seals it.
++ (void)clearSteamLogin;
 @end

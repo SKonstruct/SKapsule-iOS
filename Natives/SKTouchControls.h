@@ -23,7 +23,8 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 @property (nonatomic, assign) BOOL isToggle;
 @property (nonatomic, copy) NSString *label;
 @property (nonatomic, assign) BOOL isActionBar;
-/// Left stick only; stored inverted so a layout saved before the option (a missing key decodes as NO) keeps auto-rotate on.
+/// Left stick only; stored inverted so a layout saved before the option (a missing key decodes as NO) keeps auto-rotate
+/// on.
 @property (nonatomic, assign) BOOL holdFacing;
 @property (nonatomic, assign) BOOL autoRotate;
 @end
@@ -31,9 +32,11 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 @interface SKTouchLayout : NSObject
 @property (nonatomic, assign) CGFloat globalOpacity;
 @property (nonatomic, assign) BOOL controlsEnabled;
-/// True in a level or when the game cannot say. Not saved: it follows the game (SKTouchControlOverlay applyCombatState:).
+/// True in a level or when the game cannot say. Not saved: it follows the game (SKTouchControlOverlay
+/// applyCombatState:).
 @property (nonatomic, assign) BOOL actionBarVisible;
-/// Version of the default this layout was made from; 0 (saved before it existed) is older than any, lighting Reset Layout's mark.
+/// Version of the default this layout was made from; 0 (saved before it existed) is older than any, lighting Reset
+/// Layout's mark.
 @property (nonatomic, assign) NSInteger defaultVersion;
 @property (nonatomic, assign) CGFloat renderScale;
 @property (nonatomic, strong) NSMutableArray<SKControlNode *> *nodes;
@@ -47,8 +50,8 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 @interface SKTouchLayout (Sharing)
 + (NSSet<NSString *> *)knownNodeIds;
 - (SKSharedLayout *)sharedLayoutNamed:(NSString *)name;
-/// Nil means the built-in default arrangement. The combat buttons keep following the game; an unmentioned node takes its default;
-/// `controlsEnabled` and `renderScale` are left alone. Doesn't save.
+/// Nil means the built-in default arrangement. The combat buttons keep following the game; an unmentioned node takes
+/// its default; `controlsEnabled` and `renderScale` are left alone. Doesn't save.
 - (void)applySharedLayout:(SKSharedLayout *)shared;
 @end
 

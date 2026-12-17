@@ -1,8 +1,8 @@
 #import "SKZipUtils.h"
-#import "SKEntryName.h"
-#import <libkern/OSByteOrder.h>
 #import <CommonCrypto/CommonDigest.h>
+#import <libkern/OSByteOrder.h>
 #import <zlib.h>
+#import "SKEntryName.h"
 
 #pragma pack(push, 1)
 typedef struct {
@@ -56,14 +56,14 @@ typedef struct {
 static const size_t kSKZipMaxEntrySize = 512u << 20;
 static const size_t kSKZipMaxTotalSize = 2048u << 20;
 
-/// Entry names are attacker-controlled (third-party mod archives) and the format allows "../../jre25/lib/libjvm.dylib"; the sandbox
-/// keeps that in our container, which is where the JRE, game jars,
-/// the preferences and the Steam credentials live.
+/// Entry names are attacker-controlled (third-party mod archives) and the format allows "../../jre25/lib/libjvm.dylib";
+/// the sandbox keeps that in our container, which is where the JRE, game jars, the preferences and the Steam
+/// credentials live.
 static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) {
-    if (entryName.length == 0 || [entryName hasPrefix:@"/"]) return nil;
+    if (entryName.length == 0 || [entryName hasPrefix:@"/"] || [entryName containsString:@"\0"]) return nil;
 
-    // Validate the entry name, not the resolved destination: standardizing resolves symlinks only for existing paths, so the root became
-        // /private/var/... while the unwritten entry stayed /var/..., failing every entry's prefix test.
+    // Validate the entry name, not the resolved destination: standardizing resolves symlinks only for existing paths,
+    // so the root became /private/var/... while the unwritten entry stayed /var/..., failing every entry's prefix test.
     for (NSString *component in entryName.pathComponents) {
         if ([component isEqualToString:@".."]) {
             NSLog(@"[SKZipUtils] Rejected entry escaping the extraction root: %@", entryName);
@@ -74,11 +74,12 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
 }
 
 @interface SKZipEntry : NSObject
-@property(nonatomic, copy) NSString *name;
-@property(nonatomic) uint16_t method;
-@property(nonatomic) uint32_t compressedSize;
-@property(nonatomic) uint32_t uncompressedSize;
-@property(nonatomic) size_t dataStart;
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic) uint16_t method;
+@property (nonatomic) uint32_t compressedSize;
+@property (nonatomic) uint32_t uncompressedSize;
+@property (nonatomic) uint32_t crc;
+@property (nonatomic) size_t dataStart;
 @end
 @implementation SKZipEntry
 @end
@@ -86,13 +87,14 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
 @implementation SKZipUtils
 
 /**
- * Walks the central directory, as java.util.zip does, and hands each entry to @c handler. Walking local headers and trusting their
-  * sizes (the old way) desynchronised on any entry with a data descriptor (bit 3, sizes stored as zero), silently dropping everything
-  * after it: rebuilt jars were unreadable to Java and applied mods came back vanilla.
+ * Walks the central directory, as java.util.zip does, and hands each entry to @c handler. Walking local headers and
+ * trusting their sizes (the old way) desynchronised on any entry with a data descriptor (bit 3, sizes stored as zero),
+ * silently dropping everything after it: rebuilt jars were unreadable to Java and applied mods came back vanilla.
  *
  *
- * Mod archives are third-party: declared sizes are capped before allocation. The entry count is not capped below the format's 16-bit
-  * field (the base game jars hold far more than a few thousand entries); the loop is bounded by the central directory's bytes.
+ * Mod archives are third-party: declared sizes are capped before allocation. The entry count is not capped below the
+ * format's 16-bit field (the base game jars hold far more than a few thousand entries); the loop is bounded by the
+ * central directory's bytes.
  *
  * @param filter if given, entries it rejects are skipped without being inflated.
  * @param handler receives each entry name and its decompressed bytes; return NO to stop.
@@ -103,9 +105,10 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
     return [self enumerateZip:zipPath matching:filter sortedByName:NO usingBlock:handler];
 }
 
-/// Same, in Java's String.compareTo order (UTF-16 code units, NSLiteralSearch), inflating one entry at a time: Getdown's digest needs
-/// that order without holding the whole jar in memory.
-+ (BOOL)enumerateZip:(NSString *)zipPath sortedByNameUsingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
+/// Same, in Java's String.compareTo order (UTF-16 code units, NSLiteralSearch), inflating one entry at a time:
+/// Getdown's digest needs that order without holding the whole jar in memory.
++ (BOOL)enumerateZip:(NSString *)zipPath
+    sortedByNameUsingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
     return [self enumerateZip:zipPath matching:nil sortedByName:YES usingBlock:handler];
 }
 
@@ -113,9 +116,7 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
             matching:(nullable BOOL (^)(NSString *entryName))filter
         sortedByName:(BOOL)sorted
           usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
-    NSData *file = [NSData dataWithContentsOfFile:zipPath
-                                          options:NSDataReadingMappedIfSafe
-                                            error:nil];
+    NSData *file = [NSData dataWithContentsOfFile:zipPath options:NSDataReadingMappedIfSafe error:nil];
     if (file.length < 22) return NO;
 
     const uint8_t *bytes = file.bytes;
@@ -141,6 +142,7 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
         if (cursor > length || length - cursor < 46 || OSReadLittleInt32(bytes, cursor) != 0x02014b50) return NO;
 
         uint16_t method = OSReadLittleInt16(bytes, cursor + 10);
+        uint32_t crc = OSReadLittleInt32(bytes, cursor + 16);
         uint32_t compressedSize = OSReadLittleInt32(bytes, cursor + 20);
         uint32_t uncompressedSize = OSReadLittleInt32(bytes, cursor + 24);
         uint16_t nameLength = OSReadLittleInt16(bytes, cursor + 28);
@@ -167,21 +169,24 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
             return NO;
         }
 
+        // A stored entry is its own size; a forged one could slip past the totals above.
+        if (method == 0 && compressedSize != uncompressedSize) return NO;
+
         // The local header repeats the name and extra fields, and its extra field can be a
         // different length from the central one, so the data offset has to be read here.
-        if (localOffset > length || length - localOffset < 30 ||
-            OSReadLittleInt32(bytes, localOffset) != 0x04034b50) {
-            continue;
+        if (localOffset > length || length - localOffset < 30 || OSReadLittleInt32(bytes, localOffset) != 0x04034b50) {
+            return NO;  // a damaged archive must fail, not extract with files missing
         }
-        size_t dataStart = localOffset + 30 + OSReadLittleInt16(bytes, localOffset + 26) +
-                           OSReadLittleInt16(bytes, localOffset + 28);
-        if (dataStart > length || compressedSize > length - dataStart) continue;
+        size_t dataStart =
+            localOffset + 30 + OSReadLittleInt16(bytes, localOffset + 26) + OSReadLittleInt16(bytes, localOffset + 28);
+        if (dataStart > length || compressedSize > length - dataStart) return NO;
 
         SKZipEntry *entry = [SKZipEntry new];
         entry.name = entryName;
         entry.method = method;
         entry.compressedSize = compressedSize;
         entry.uncompressedSize = uncompressedSize;
+        entry.crc = crc;
         entry.dataStart = dataStart;
         [entries addObject:entry];
     }
@@ -210,18 +215,23 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
                 strm.next_out = out.mutableBytes;
                 strm.avail_out = entry.uncompressedSize;
                 if (out && inflateInit2(&strm, -15) == Z_OK) {
-                    if (inflate(&strm, Z_FINISH) == Z_STREAM_END && strm.total_out == entry.uncompressedSize) contents = out;
+                    if (inflate(&strm, Z_FINISH) == Z_STREAM_END && strm.total_out == entry.uncompressedSize)
+                        contents = out;
                     inflateEnd(&strm);
                 }
             }
-            if (contents && !handler(entry.name, contents)) return NO;
+            // Unsupported method, failed inflate or a checksum mismatch: the archive is damaged or forged.
+            if (!contents || crc32(0, contents.bytes, (uInt)contents.length) != entry.crc) {
+                NSLog(@"[SKZipUtils] %@: entry %@ is damaged", zipPath.lastPathComponent, entry.name);
+                return NO;
+            }
+            if (!handler(entry.name, contents)) return NO;
         }
     }
     return YES;
 }
 
-+ (BOOL)enumerateZip:(NSString *)zipPath
-           usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
++ (BOOL)enumerateZip:(NSString *)zipPath usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler {
     return [self enumerateZip:zipPath matching:nil usingBlock:handler];
 }
 
@@ -234,28 +244,26 @@ static NSString *SKZipSafeDestination(NSString *targetDir, NSString *entryName) 
         checkProtected:(BOOL)checkProtected
         protectedFiles:(nullable NSSet<NSString *> *)protectedFiles {
     NSFileManager *fileManager = NSFileManager.defaultManager;
-    return [self enumerateZip:zipPath
-                   usingBlock:^BOOL(NSString *entryName, NSData *contents) {
-                     if ([entryName isEqualToString:@"mod.json"] ||
-                         [entryName hasSuffix:@"/mod.json"] ||
-                         [entryName isEqualToString:@"mod.png"] ||
-                         [entryName hasSuffix:@"/mod.png"]) {
-                         return YES;
-                     }
-                     if (checkProtected && protectedFiles &&
-                         [protectedFiles containsObject:SKNormalizedEntryName(entryName)]) {
-                         return YES;
-                     }
+    return [self
+        enumerateZip:zipPath
+          usingBlock:^BOOL(NSString *entryName, NSData *contents) {
+            if ([entryName isEqualToString:@"mod.json"] || [entryName hasSuffix:@"/mod.json"] ||
+                [entryName isEqualToString:@"mod.png"] || [entryName hasSuffix:@"/mod.png"]) {
+                return YES;
+            }
+            if (checkProtected && protectedFiles && [protectedFiles containsObject:SKNormalizedEntryName(entryName)]) {
+                return YES;
+            }
 
-                     NSString *destPath = SKZipSafeDestination(targetDir, entryName);
-                     if (!destPath) return YES;
+            NSString *destPath = SKZipSafeDestination(targetDir, entryName);
+            if (!destPath) return YES;
 
-                     [fileManager createDirectoryAtPath:[destPath stringByDeletingLastPathComponent]
-                            withIntermediateDirectories:YES
-                                             attributes:nil
-                                                  error:nil];
-                     return [contents writeToFile:destPath atomically:YES];
-                   }];
+            [fileManager createDirectoryAtPath:[destPath stringByDeletingLastPathComponent]
+                   withIntermediateDirectories:YES
+                                    attributes:nil
+                                         error:nil];
+            return [contents writeToFile:destPath atomically:YES];
+          }];
 }
 
 + (BOOL)extractJarWithoutOverwrite:(NSString *)jarPath toDirectory:(NSString *)targetDir {
@@ -299,8 +307,7 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
     collectFiles(sourceDir, sourceDir, files);
 
     FILE *f = fopen([zipPath UTF8String], "wb");
-    if (!f)
-        return NO;
+    if (!f) return NO;
 
     NSMutableArray *centralHeaders = [NSMutableArray array];
     uint64_t currentOffset = 0;
@@ -435,8 +442,7 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
 
 + (nullable NSString *)calculateGitBlobShaOfFile:(NSString *)filePath {
     NSInputStream *stream = [NSInputStream inputStreamWithFileAtPath:filePath];
-    if (!stream)
-        return nil;
+    if (!stream) return nil;
     [stream open];
 
     unsigned long long fileSize = [[[NSFileManager defaultManager] attributesOfItemAtPath:filePath error:nil] fileSize];
@@ -475,12 +481,11 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
 }
 
 /**
- * Deliberately not the sequential local-header walk: this answers "would URLClassLoader find this entry". A jar with a missing or
-  * truncated central directory yields no resources and no error, exactly the failure this catches.
+ * Deliberately not the sequential local-header walk: this answers "would URLClassLoader find this entry". A jar with a
+ * missing or truncated central directory yields no resources and no error, exactly the failure this catches.
  */
 + (BOOL)zipFile:(NSString *)zipPath containsEntry:(NSString *)entryName {
-    NSData *data = [NSData dataWithContentsOfFile:zipPath options:NSDataReadingMappedIfSafe
-                                            error:nil];
+    NSData *data = [NSData dataWithContentsOfFile:zipPath options:NSDataReadingMappedIfSafe error:nil];
     if (data.length < sizeof(iOSEOCD)) return NO;
 
     const uint8_t *bytes = data.bytes;
@@ -520,7 +525,8 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
     return NO;
 }
 
-/// Mod authors write `"version": "1.0",` before the final `}`; the desktop launcher's JSON library accepts it and NSJSONSerialization does not.
+/// Mod authors write `"version": "1.0",` before the final `}`; the desktop launcher's JSON library accepts it and
+/// NSJSONSerialization does not.
 + (NSString *)stripTrailingCommas:(NSString *)json {
     NSMutableString *out = [NSMutableString stringWithCapacity:json.length];
     BOOL inString = NO, escaped = NO;
@@ -528,15 +534,20 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
         unichar c = [json characterAtIndex:i];
         if (inString) {
             [out appendFormat:@"%C", c];
-            if (escaped) escaped = NO;
-            else if (c == '\\') escaped = YES;
-            else if (c == '"') inString = NO;
+            if (escaped)
+                escaped = NO;
+            else if (c == '\\')
+                escaped = YES;
+            else if (c == '"')
+                inString = NO;
         } else if (c == '"') {
             inString = YES;
             [out appendFormat:@"%C", c];
         } else if (c == ',') {
             NSUInteger j = i + 1;
-            while (j < json.length && [NSCharacterSet.whitespaceAndNewlineCharacterSet characterIsMember:[json characterAtIndex:j]]) j++;
+            while (j < json.length && [NSCharacterSet.whitespaceAndNewlineCharacterSet
+                                          characterIsMember:[json characterAtIndex:j]])
+                j++;
             unichar next = j < json.length ? [json characterAtIndex:j] : 0;
             if (next != '}' && next != ']' && next != 0) [out appendFormat:@"%C", c];
         } else {
@@ -549,16 +560,15 @@ static BOOL SKWriteAll(FILE *f, const void *bytes, size_t length) {
 + (nullable NSDictionary *)readModMetadataFromZip:(NSString *)zipPath {
     __block NSDictionary *metadata = nil;
     [self enumerateZip:zipPath
-              matching:^BOOL(NSString *name) {
-                return [name isEqualToString:@"mod.json"] || [name hasSuffix:@"/mod.json"];
-              }
-            usingBlock:^BOOL(NSString *name, NSData *contents) {
-              NSString *text = [[NSString alloc] initWithData:contents encoding:NSUTF8StringEncoding];
-              NSData *cleaned = text ? [[SKZipUtils stripTrailingCommas:text] dataUsingEncoding:NSUTF8StringEncoding] : contents;
-              id json = [NSJSONSerialization JSONObjectWithData:cleaned options:0 error:nil];
-              if ([json isKindOfClass:NSDictionary.class]) metadata = json;
-              return NO;
-            }];
+        matching:^BOOL(NSString *name) { return [name isEqualToString:@"mod.json"] || [name hasSuffix:@"/mod.json"]; }
+        usingBlock:^BOOL(NSString *name, NSData *contents) {
+          NSString *text = [[NSString alloc] initWithData:contents encoding:NSUTF8StringEncoding];
+          NSData *cleaned =
+              text ? [[SKZipUtils stripTrailingCommas:text] dataUsingEncoding:NSUTF8StringEncoding] : contents;
+          id json = [NSJSONSerialization JSONObjectWithData:cleaned options:0 error:nil];
+          if ([json isKindOfClass:NSDictionary.class]) metadata = json;
+          return NO;
+        }];
     return metadata;
 }
 

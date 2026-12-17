@@ -1,6 +1,6 @@
 // Host-side tests of the built-in JIT failure advice. Built and run by `make test`.
-#import "SKJITAdvice.h"
 #import <stdio.h>
+#import "SKJITAdvice.h"
 
 static int failures = 0;
 #define CHECK(cond, msg)                                   \
@@ -13,7 +13,8 @@ static int failures = 0;
 
 int main(void) {
     @autoreleasepool {
-        CHECK(SKJITProblemFromMessage(@"Connection reset by peer") == SKJITProblemPairing, "reset is a pairing problem");
+        CHECK(SKJITProblemFromMessage(@"Connection reset by peer") == SKJITProblemPairing,
+              "reset is a pairing problem");
         CHECK(SKJITProblemFromMessage(@"IdeviceError.connectionReset") == SKJITProblemPairing, "enum-style reset");
         CHECK(SKJITProblemFromMessage(@"read: early eof") == SKJITProblemOtherVPN, "early eof is another VPN");
         CHECK(SKJITProblemFromMessage(@"Operation timed out") == SKJITProblemUnreachable, "timeout is unreachable");

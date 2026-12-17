@@ -10,9 +10,7 @@
 // the reserved areas (the tab strip, the standalone editor's Done button), `gap` away from each and `margin` in
 // from the screen edges. If nothing is clear it takes the spot that covers the least.
 
-static inline CGFloat SKDockClamp(CGFloat v, CGFloat lo, CGFloat hi) {
-    return MIN(MAX(v, lo), hi);
-}
+static inline CGFloat SKDockClamp(CGFloat v, CGFloat lo, CGFloat hi) { return MIN(MAX(v, lo), hi); }
 
 static inline CGFloat SKDockCover(CGRect a, CGRect b) {
     CGRect i = CGRectIntersection(a, b);
@@ -24,7 +22,8 @@ static inline CGPoint SKDockPlace(CGSize screen, CGSize dialog, const CGRect *av
     enum { kMax = 9 };
     CGRect obstacles[kMax];
     int count = 0;
-    for (int i = 0; i < reservedCount && count < kMax - 1; i++) obstacles[count++] = CGRectInset(reserved[i], -gap, -gap);
+    for (int i = 0; i < reservedCount && count < kMax - 1; i++)
+        obstacles[count++] = CGRectInset(reserved[i], -gap, -gap);
     if (avoid) obstacles[count++] = CGRectInset(*avoid, -gap, -gap);
 
     CGFloat maxX = MAX(margin, screen.width - dialog.width - margin);

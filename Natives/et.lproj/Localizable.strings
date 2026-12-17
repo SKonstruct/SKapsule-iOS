@@ -59,11 +59,8 @@
 
 "Done" = "Valmis";
 
-"Download Failed" = "Allalaadimine nurjus";
 
-"Get SirDank's Modpack" = "Laadi modipakk alla";
 
-"Downloading Mods" = "Modide allalaadimine";
 
 "Edit Controls" = "Muuda juhtnuppe";
 "Graphics Settings" = "Graafikaseaded";
@@ -266,9 +263,7 @@
 "My layout" = "Minu paigutus";
 
 /* Modpack button */
-"Update Modpack" = "Värskenda modipakki";
 
-"Modpack up to date" = "Modipakk on ajakohane";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "Kuva FPS-i loendur";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "Sisesta kood, mille Steam sulle meiliga saatis.";
 
 "That code was not accepted." = "Seda koodi ei aktsepteeritud.";
+
+"Haptic feedback" = "Haptiline tagasiside";
+
+"Web Tools" = "Veebitööriistad";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "Oksjonimaja hinnad: otsi eseme, UV-de ja hinna järgi ning seadista teavitusi.";
+
+"Find items, discover merchants with stock, and build your next costume." = "Leia esemeid, avasta kaupmehi, kellel on varu, ja koosta oma järgmine kostüüm.";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "Sirvi Spiral Knightsi väravakaarte. Kogukonna vaaturi haru, mida haldab SirDank.";
+
+
+"Reload" = "Laadi uuesti";
+
+"Open in browser" = "Ava brauseris";
+
+"Back" = "Tagasi";
+
+"Keep open and return to the launcher" = "Jäta avatuks ja tagasi käivitajasse";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "%1$@ ei ole loetav ja jäetakse vahele";
+"%1$@ was added as %2$@ because that name was taken." = "%1$@ lisati nimega %2$@, sest see nimi oli võetud.";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "%1$ld modi sees";
+"%1$ld of %2$ld shown · %3$ld on" = "Näidatud %1$ld / %2$ld · sees %3$ld";
+"%1$ld protected game files are left out" = "%1$ld kaitstud mängufaili jäetakse välja";
+"%1$ld selected" = "Valitud %1$ld";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "Eelseade jätab meelde, millised modid on sees. Vali see hiljem, et naasta täpselt nende modide juurde.";
+"A preset with this name exists. Saving replaces it." = "Selle nimega eelseade on olemas. Salvestamine asendab selle.";
+"Add a mod file, or install SirDank's Modpack above." = "Lisa modifail või paigalda ülal SirDank's Modpack.";
+"Add mods" = "Lisa modisid";
+"Added %1$@" = "Lisatud %1$@";
+"Added %1$ld mods" = "Lisatud %1$ld modi";
+"All" = "Kõik";
+"All types" = "Kõik tüübid";
+"Audio" = "Heli";
+"Automatic order" = "Automaatne järjekord";
+"Built for game version %1$@" = "Tehtud mängu versioonile %1$@";
+"Change the search or the filters." = "Muuda otsingut või filtreid.";
+"Checking…" = "Kontrollin…";
+"Clear filters" = "Tühjenda filtrid";
+"Clear selection" = "Tühista valik";
+"Code" = "Kood";
+"Could not check for updates" = "Uuendusi ei saanud kontrollida";
+"Could not remove %1$@" = "%1$@ eemaldamine ebaõnnestus";
+"Could not update %1$ld: %2$@" = "%1$ld uuendamine ebaõnnestus: %2$@";
+"Custom" = "Oma";
+"Delete preset" = "Kustuta eelseade";
+"Delete preset “%1$@”?" = "Kas kustutada eelseade „%1$@”?";
+"Disable" = "Lülita välja";
+"Disabled" = "Väljas";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "Laaditud %1$ld, juba ajakohaseid %2$ld, eemaldatud %3$ld.";
+"Enable" = "Lülita sisse";
+"Enabled" = "Sees";
+"Every file is inside rsrc/, which the game is not known to read" = "Kõik failid on kaustas rsrc/, mida mäng tõenäoliselt ei loe";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "Kõik modid lülitatakse uuesti sisse ning eelseaded ja järjekord unustatakse. Modifailid jäävad alles.";
+"File %1$ld of %2$ld" = "Fail %1$ld / %2$ld";
+"Game files" = "Mängufailid";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub piirab selle ühenduse päringuid. Proovi tunni pärast uuesti.";
+"Install" = "Paigalda";
+"Its mod.json cannot be read" = "Selle mod.json ei ole loetav";
+"Modpack" = "Modpakk";
+"Mods" = "Modid";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "Allpool olevad modid võidavad, kui kaks muudavad sama faili. Liigutamiseks tühjenda filtrid.";
+"Move down" = "Liiguta alla";
+"Move up" = "Liiguta üles";
+"No mods match" = "Ühtegi modi ei leitud";
+"No mods yet" = "Modisid veel pole";
+"Not installed" = "Pole paigaldatud";
+"Overridden by %1$@" = "Üle kirjutatud: %1$@";
+"Overrides %1$@" = "Kirjutab üle: %1$@";
+"Preset options" = "Eelseade valikud";
+"Preset: %1$@" = "Eelseade: %1$@";
+"Reading the modpack list…" = "Loen modpaki loendit…";
+"Remove" = "Eemalda";
+"Remove %1$ld mods?" = "Kas eemaldada %1$ld modi?";
+"Rename" = "Nimeta ümber";
+"Rename preset" = "Nimeta eelseade ümber";
+"Rename preset…" = "Nimeta eelseade ümber…";
+"Reset mod settings" = "Lähtesta modide seaded";
+"Reset mod settings?" = "Kas lähtestada modide seaded?";
+"Retry" = "Proovi uuesti";
+"Save as preset" = "Salvesta eelseadena";
+"Save as preset…" = "Salvesta eelseadena…";
+"Search mods" = "Otsi modisid";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "Mõnda faili ei lisatud";
+"Stopped. Nothing was removed." = "Peatatud. Midagi ei eemaldatud.";
+"Switch %1$@ on or off" = "Lülita %1$@ sisse või välja";
+"Text" = "Tekst";
+"Textures" = "Tekstuurid";
+"The connection dropped. Check your connection and try again." = "Ühendus katkes. Kontrolli ühendust ja proovi uuesti.";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "Failid kustutatakse modide kaustast. SirDank's Modpacki modid tulevad tagasi järgmise uuendusega.";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "Modide seadete fail on rikutud, seega lüliteid, eelseadeid ja järjekorda ei saa lugeda. Midagi ei muudetud.";
+"The mods stay as they are." = "Modid jäävad nii nagu on.";
+"This file cannot be used" = "Seda faili ei saa kasutada";
+"This name is not available." = "See nimi ei ole saadaval.";
+"Up to date" = "Ajakohane";
+"Update" = "Uuenda";
+"Update available: %1$ld files to fetch or remove" = "Uuendus saadaval: %1$ld faili tuleb laadida või eemaldada";
+"Warnings" = "Hoiatused";
+"a modpack with no readable mods inside" = "modpakk ilma loetavate modideta";
+"a name that starts with a dot is hidden and would be ignored" = "punktiga algav nimi on peidetud ja seda eirataks";
+"by %1$@" = "autor %1$@";
+"cannot be read" = "ei ole loetav";
+"could not be copied" = "kopeerimine ebaõnnestus";
+"holds no files a mod could change" = "ei sisalda faile, mida mod saaks muuta";
+"its name cannot be used as a mod file name" = "nime ei saa modifaili nimena kasutada";
+"not a .zip, .jar or .modpack file" = "pole .zip-, .jar- ega .modpack-fail";
+"not a usable mod" = "ei ole kasutatav mod";
+"too large (over 1 GiB)" = "liiga suur (üle 1 GiB)";
+"too many mods with this name" = "liiga palju selle nimega modisid";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

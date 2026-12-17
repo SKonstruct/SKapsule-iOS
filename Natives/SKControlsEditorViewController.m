@@ -4,8 +4,9 @@
 #import "utils.h"
 
 /**
- * The same overlay the game uses, in edit mode over a plain backdrop, so controls can be arranged without booting the JVM.
-  * Landscape, because layouts are percentages of the landscape surface; inset as GameViewController does, for the same reason.
+ * The same overlay the game uses, in edit mode over a plain backdrop, so controls can be arranged without booting the
+ * JVM. Landscape, because layouts are percentages of the landscape surface; inset as GameViewController does, for the
+ * same reason.
  */
 @interface SKControlsEditorViewController () <SKTouchControlOverlayDelegate>
 @property (nonatomic, strong) SKTouchControlOverlay *overlay;
@@ -47,17 +48,13 @@
     self.doneButton.layer.cornerRadius = 12;
     self.doneButton.contentEdgeInsets = UIEdgeInsetsMake(8, 20, 8, 20);
     self.doneButton.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.doneButton addTarget:self
-                        action:@selector(onDone)
-              forControlEvents:UIControlEventTouchUpInside];
+    [self.doneButton addTarget:self action:@selector(onDone) forControlEvents:UIControlEventTouchUpInside];
     [self.view addSubview:self.doneButton];
 
     [NSLayoutConstraint activateConstraints:@[
-        [self.doneButton.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor
-                                                  constant:16],
-        [self.doneButton.trailingAnchor
-            constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
-                           constant:-16],
+        [self.doneButton.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
+        [self.doneButton.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
+                                                       constant:-16],
     ]];
 }
 
@@ -65,8 +62,7 @@
     [super viewDidLayoutSubviews];
 
     // Same rect the game gives the overlay, insets included, or a control parked at an edge lands elsewhere in play.
-    BOOL avoidEdges = [[NSUserDefaults.standardUserDefaults objectForKey:@"avoid_screen_edges"]
-      boolValue];
+    BOOL avoidEdges = [[NSUserDefaults.standardUserDefaults objectForKey:@"avoid_screen_edges"] boolValue];
     CGRect bounds = self.view.bounds;
     if (avoidEdges) {
         bounds = UIEdgeInsetsInsetRect(bounds, SKGameSafeAreaInsets(self.view));
@@ -74,7 +70,8 @@
     self.backdrop.frame = CGRectInset(bounds, 4, 4);
     self.overlay.frame = bounds;
 
-    // After the first layout: the overlay places controls from its bounds, so earlier would arrange them in an empty rect.
+    // After the first layout: the overlay places controls from its bounds, so earlier would arrange them in an empty
+    // rect.
     if (!self.overlay.isEditing && !CGRectIsEmpty(bounds)) {
         [self.overlay toggleEditMode];
         if (self.opensSettingsPage) [self.overlay showSettingsPage];
@@ -83,12 +80,12 @@
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    // iOS does not re-evaluate orientations when a modal is presented: ask for landscape outright (the launcher behind is portrait-only).
+    // iOS does not re-evaluate orientations when a modal is presented: ask for landscape outright (the launcher behind
+    // is portrait-only).
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
     if (scene) {
-        UIWindowSceneGeometryPreferencesIOS *landscape =
-          [[UIWindowSceneGeometryPreferencesIOS alloc]
+        UIWindowSceneGeometryPreferencesIOS *landscape = [[UIWindowSceneGeometryPreferencesIOS alloc]
             initWithInterfaceOrientations:UIInterfaceOrientationMaskLandscape];
         [scene requestGeometryUpdateWithPreferences:landscape errorHandler:nil];
     }
@@ -121,7 +118,8 @@
     return YES;
 }
 
-/// The bottom buttons sit by the home indicator: like the game screen, ask for a second swipe so a tap is not taken as a gesture.
+/// The bottom buttons sit by the home indicator: like the game screen, ask for a second swipe so a tap is not taken as
+/// a gesture.
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
     return UIRectEdgeAll;
 }

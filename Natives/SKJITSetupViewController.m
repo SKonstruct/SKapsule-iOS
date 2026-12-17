@@ -5,6 +5,7 @@
 #import "SKBuiltinJIT.h"
 #import "SKJITAdvice.h"
 #import "SKJITPairing.h"
+#import "SKGround.h"
 #import "utils.h"
 
 #pragma mark - Theme
@@ -12,7 +13,7 @@
 static UIColor *SKAccent(void) {
     return [UIColor colorWithRed:171.0 / 255.0 green:74.0 / 255.0 blue:129.0 / 255.0 alpha:1.0];
 }
-static UIColor *SKBackdrop(void) { return [UIColor colorWithWhite:0.06 alpha:1.0]; }
+static UIColor *SKBackdrop(void) { return [UIColor colorWithWhite:20.0 / 255.0 alpha:1.0]; }  // flat mid-tone of the ground gradient, for bars
 static UIColor *SKCardFill(void) { return [UIColor colorWithWhite:1.0 alpha:0.07]; }
 static UIColor *SKDimText(void) { return [UIColor colorWithWhite:0.64 alpha:1.0]; }
 
@@ -29,9 +30,11 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     UIFont *bold = SKFont(UIFontTextStyleSubheadline, 15, UIFontWeightSemibold);
     NSMutableAttributedString *out = [NSMutableAttributedString new];
     [[text componentsSeparatedByString:@"**"] enumerateObjectsUsingBlock:^(NSString *part, NSUInteger i, BOOL *stop) {
-      [out appendAttributedString:[[NSAttributedString alloc]
-                                      initWithString:part
-                                          attributes:@{NSFontAttributeName : i % 2 ? bold : regular, NSForegroundColorAttributeName : color}]];
+      [out appendAttributedString:[[NSAttributedString alloc] initWithString:part
+                                                                  attributes:@{
+                                                                      NSFontAttributeName: i % 2 ? bold : regular,
+                                                                      NSForegroundColorAttributeName: color
+                                                                  }]];
     }];
     return out;
 }
@@ -57,7 +60,8 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol]];
     icon.tintColor = SKAccent();
     icon.contentMode = UIViewContentModeCenter;
-    icon.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold];
+    icon.preferredSymbolConfiguration =
+        [UIImageSymbolConfiguration configurationWithPointSize:17 weight:UIImageSymbolWeightSemibold];
 
     UILabel *titleLabel = [[UILabel alloc] init];
     titleLabel.text = title;
@@ -69,7 +73,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     detailLabel.font = SKFont(UIFontTextStyleFootnote, 13, UIFontWeightRegular);
     detailLabel.textColor = SKDimText();
     detailLabel.numberOfLines = 0;
-    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[ titleLabel, detailLabel ]];
+    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[titleLabel, detailLabel]];
     text.axis = UILayoutConstraintAxisVertical;
     text.spacing = 3;
 
@@ -80,7 +84,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     accessory.preferredSymbolConfiguration =
         [UIImageSymbolConfiguration configurationWithPointSize:done ? 18 : 13 weight:UIImageSymbolWeightSemibold];
 
-    for (UIView *v in @[ tile, icon, text, accessory ]) {
+    for (UIView *v in @[tile, icon, text, accessory]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         v.userInteractionEnabled = NO;
     }
@@ -91,14 +95,17 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     [NSLayoutConstraint activateConstraints:@[
         [tile.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:14],
         [tile.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
-        [tile.widthAnchor constraintEqualToConstant:36], [tile.heightAnchor constraintEqualToConstant:36],
-        [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor], [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+        [tile.widthAnchor constraintEqualToConstant:36],
+        [tile.heightAnchor constraintEqualToConstant:36],
+        [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
+        [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
         [text.leadingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:14],
         [text.topAnchor constraintEqualToAnchor:self.topAnchor constant:14],
         [text.bottomAnchor constraintEqualToAnchor:self.bottomAnchor constant:-14],
         [text.trailingAnchor constraintEqualToAnchor:accessory.leadingAnchor constant:-8],
         [accessory.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-14],
-        [accessory.centerYAnchor constraintEqualToAnchor:self.centerYAnchor], [accessory.widthAnchor constraintEqualToConstant:20],
+        [accessory.centerYAnchor constraintEqualToAnchor:self.centerYAnchor],
+        [accessory.widthAnchor constraintEqualToConstant:20],
         [self.heightAnchor constraintGreaterThanOrEqualToConstant:64],
     ]];
     self.isAccessibilityElement = YES;
@@ -153,7 +160,8 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     nav.navigationBar.scrollEdgeAppearance = bar;
     nav.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = nav.sheetPresentationController;
-    sheet.detents = @[ UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent ];
+    sheet.detents =
+        @[UISheetPresentationControllerDetent.mediumDetent, UISheetPresentationControllerDetent.largeDetent];
     sheet.prefersGrabberVisible = YES;
     sheet.preferredCornerRadius = 28;
     sheet.prefersScrollingExpandsWhenScrolledToEdge = YES;
@@ -168,13 +176,13 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = SKBackdrop();
+    SKInstallGround(self.view);
     __weak typeof(self) weakSelf = self;
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
-        initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-                      primaryAction:[UIAction actionWithHandler:^(UIAction *a) {
-                        [weakSelf dismissViewControllerAnimated:YES completion:nil];
-                      }]];
+    self.navigationItem.rightBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                               primaryAction:[UIAction actionWithHandler:^(UIAction *a) {
+                                                 [weakSelf dismissViewControllerAnimated:YES completion:nil];
+                                               }]];
     self.navigationItem.rightBarButtonItem.tintColor = SKAccent();
     self.navigationItem.backButtonDisplayMode = UINavigationItemBackButtonDisplayModeMinimal;
 
@@ -255,21 +263,37 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
 }
 
 - (void)reload {
-    for (UIStackView *stack in @[ self.content, self.actions ]) {
+    for (UIStackView *stack in @[self.content, self.actions]) {
         for (UIView *v in stack.arrangedSubviews) {
             [stack removeArrangedSubview:v];
             [v removeFromSuperview];
         }
     }
     switch (self.page) {
-        case SKJITPageChoose: [self buildChoose]; break;
-        case SKJITPagePair: [self buildPair]; break;
-        case SKJITPageImport: [self buildImport]; break;
-        case SKJITPageConnect: [self buildConnect]; break;
-        case SKJITPageEnable: [self buildEnable]; break;
-        case SKJITPageStikDebug: [self buildStikDebug]; break;
-        case SKJITPageTrollStore: [self buildTrollStore]; break;
-        case SKJITPageJailbreak: [self buildJailbreak]; break;
+        case SKJITPageChoose:
+            [self buildChoose];
+            break;
+        case SKJITPagePair:
+            [self buildPair];
+            break;
+        case SKJITPageImport:
+            [self buildImport];
+            break;
+        case SKJITPageConnect:
+            [self buildConnect];
+            break;
+        case SKJITPageEnable:
+            [self buildEnable];
+            break;
+        case SKJITPageStikDebug:
+            [self buildStikDebug];
+            break;
+        case SKJITPageTrollStore:
+            [self buildTrollStore];
+            break;
+        case SKJITPageJailbreak:
+            [self buildJailbreak];
+            break;
     }
     self.actionBar.hidden = self.actions.arrangedSubviews.count == 0;
 }
@@ -300,7 +324,11 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     return card;
 }
 
-- (UILabel *)labelText:(NSString *)text style:(UIFontTextStyle)style size:(CGFloat)size weight:(UIFontWeight)weight color:(UIColor *)color {
+- (UILabel *)labelText:(NSString *)text
+                 style:(UIFontTextStyle)style
+                  size:(CGFloat)size
+                weight:(UIFontWeight)weight
+                 color:(UIColor *)color {
     UILabel *label = [[UILabel alloc] init];
     label.text = text;
     label.font = SKFont(style, size, weight);
@@ -318,22 +346,34 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol]];
     icon.tintColor = SKAccent();
     icon.contentMode = UIViewContentModeCenter;
-    icon.preferredSymbolConfiguration = [UIImageSymbolConfiguration configurationWithPointSize:26 weight:UIImageSymbolWeightSemibold];
+    icon.preferredSymbolConfiguration =
+        [UIImageSymbolConfiguration configurationWithPointSize:26 weight:UIImageSymbolWeightSemibold];
     UIView *wrap = [[UIView alloc] init];
-    for (UIView *v in @[ tile, icon ]) v.translatesAutoresizingMaskIntoConstraints = NO;
+    for (UIView *v in @[tile, icon]) v.translatesAutoresizingMaskIntoConstraints = NO;
     [wrap addSubview:tile];
     [tile addSubview:icon];
     [NSLayoutConstraint activateConstraints:@[
-        [tile.leadingAnchor constraintEqualToAnchor:wrap.leadingAnchor], [tile.topAnchor constraintEqualToAnchor:wrap.topAnchor],
+        [tile.leadingAnchor constraintEqualToAnchor:wrap.leadingAnchor],
+        [tile.topAnchor constraintEqualToAnchor:wrap.topAnchor],
         [tile.bottomAnchor constraintEqualToAnchor:wrap.bottomAnchor],
-        [tile.widthAnchor constraintEqualToConstant:56], [tile.heightAnchor constraintEqualToConstant:56],
-        [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor], [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
+        [tile.widthAnchor constraintEqualToConstant:56],
+        [tile.heightAnchor constraintEqualToConstant:56],
+        [icon.centerXAnchor constraintEqualToAnchor:tile.centerXAnchor],
+        [icon.centerYAnchor constraintEqualToAnchor:tile.centerYAnchor],
     ]];
-    UILabel *titleLabel = [self labelText:title style:UIFontTextStyleTitle1 size:28 weight:UIFontWeightSemibold color:UIColor.whiteColor];
+    UILabel *titleLabel = [self labelText:title
+                                    style:UIFontTextStyleTitle1
+                                     size:28
+                                   weight:UIFontWeightSemibold
+                                    color:UIColor.whiteColor];
     titleLabel.accessibilityTraits = UIAccessibilityTraitHeader;
     [self.content addArrangedSubview:wrap];
     [self.content addArrangedSubview:titleLabel];
-    [self.content addArrangedSubview:[self labelText:subtitle style:UIFontTextStyleSubheadline size:15 weight:UIFontWeightRegular color:SKDimText()]];
+    [self.content addArrangedSubview:[self labelText:subtitle
+                                               style:UIFontTextStyleSubheadline
+                                                size:15
+                                              weight:UIFontWeightRegular
+                                               color:SKDimText()]];
 }
 
 - (void)addSteps:(NSArray<NSArray *> *)steps {
@@ -350,7 +390,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
           badge.backgroundColor = [UIColor.systemGreenColor colorWithAlphaComponent:0.18];
           NSTextAttachment *check = [[NSTextAttachment alloc] init];
           check.image = [[UIImage systemImageNamed:@"checkmark"] imageWithTintColor:UIColor.systemGreenColor
-                                                                       renderingMode:UIImageRenderingModeAlwaysOriginal];
+                                                                      renderingMode:UIImageRenderingModeAlwaysOriginal];
           badge.attributedText = [NSAttributedString attributedStringWithAttachment:check];
       } else {
           badge.backgroundColor = [SKAccent() colorWithAlphaComponent:0.18];
@@ -362,7 +402,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
       text.attributedText = SKStepText(step[0], UIColor.whiteColor);
       text.numberOfLines = 0;
       text.adjustsFontForContentSizeCategory = YES;
-      UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ badge, text ]];
+      UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[badge, text]];
       row.spacing = 12;
       row.alignment = UIStackViewAlignmentTop;
       [badge.widthAnchor constraintEqualToConstant:26].active = YES;
@@ -377,19 +417,28 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
         initWithImage:[UIImage systemImageNamed:ok ? @"checkmark.circle.fill" : @"exclamationmark.triangle.fill"]];
     icon.tintColor = ok ? UIColor.systemGreenColor : UIColor.systemRedColor;
     [icon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    UILabel *label = [self labelText:text style:UIFontTextStyleSubheadline size:14 weight:UIFontWeightMedium color:UIColor.whiteColor];
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, label ]];
+    UILabel *label = [self labelText:text
+                               style:UIFontTextStyleSubheadline
+                                size:14
+                              weight:UIFontWeightMedium
+                               color:UIColor.whiteColor];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[icon, label]];
     row.spacing = 10;
     row.alignment = UIStackViewAlignmentTop;
     [self.content addArrangedSubview:[self cardAround:row highlighted:NO]];
 }
 
 - (void)addBusy:(NSString *)text {
-    UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+    UIActivityIndicatorView *spinner =
+        [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
     spinner.color = SKAccent();
     [spinner startAnimating];
-    UILabel *label = [self labelText:text style:UIFontTextStyleSubheadline size:14 weight:UIFontWeightMedium color:UIColor.whiteColor];
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ spinner, label ]];
+    UILabel *label = [self labelText:text
+                               style:UIFontTextStyleSubheadline
+                                size:14
+                              weight:UIFontWeightMedium
+                               color:UIColor.whiteColor];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[spinner, label]];
     row.spacing = 12;
     row.alignment = UIStackViewAlignmentCenter;
     [self.content addArrangedSubview:[self cardAround:row highlighted:YES]];
@@ -400,14 +449,19 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     icon.tintColor = color;
     [icon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     UILabel *label = [self labelText:text style:UIFontTextStyleFootnote size:13 weight:UIFontWeightRegular color:color];
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ icon, label ]];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[icon, label]];
     row.spacing = 8;
     row.alignment = UIStackViewAlignmentTop;
     [self.content addArrangedSubview:row];
 }
 
-- (UIButton *)buttonTitle:(NSString *)title symbol:(nullable NSString *)symbol primary:(BOOL)primary destructive:(BOOL)destructive handler:(void (^)(void))handler {
-    UIButtonConfiguration *config = primary ? [UIButtonConfiguration filledButtonConfiguration] : [UIButtonConfiguration plainButtonConfiguration];
+- (UIButton *)buttonTitle:(NSString *)title
+                   symbol:(nullable NSString *)symbol
+                  primary:(BOOL)primary
+              destructive:(BOOL)destructive
+                  handler:(void (^)(void))handler {
+    UIButtonConfiguration *config =
+        primary ? [UIButtonConfiguration filledButtonConfiguration] : [UIButtonConfiguration plainButtonConfiguration];
     config.title = title;
     if (symbol) {
         config.image = [UIImage systemImageNamed:symbol];
@@ -421,15 +475,15 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     } else {
         config.baseForegroundColor = destructive ? UIColor.systemRedColor : SKAccent();
     }
-    config.titleTextAttributesTransformer = ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attrs) {
+    config.titleTextAttributesTransformer =
+        ^NSDictionary<NSAttributedStringKey, id> *(NSDictionary<NSAttributedStringKey, id> *attrs) {
         NSMutableDictionary *out = [attrs mutableCopy];
-        out[NSFontAttributeName] = SKFont(UIFontTextStyleBody, primary ? 17 : 15, primary ? UIFontWeightBold : UIFontWeightMedium);
+        out[NSFontAttributeName] =
+            SKFont(UIFontTextStyleBody, primary ? 17 : 15, primary ? UIFontWeightBold : UIFontWeightMedium);
         return out;
     };
     UIButton *button = [UIButton buttonWithConfiguration:config
-                                           primaryAction:[UIAction actionWithHandler:^(UIAction *a) {
-                                             handler();
-                                           }]];
+                                           primaryAction:[UIAction actionWithHandler:^(UIAction *a) { handler(); }]];
     return button;
 }
 
@@ -445,13 +499,16 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     return b;
 }
 
-- (SKJITRow *)addWay:(NSString *)title symbol:(NSString *)symbol detail:(NSString *)detail done:(BOOL)done enabled:(BOOL)enabled page:(SKJITPage)page {
+- (SKJITRow *)addWay:(NSString *)title
+              symbol:(NSString *)symbol
+              detail:(NSString *)detail
+                done:(BOOL)done
+             enabled:(BOOL)enabled
+                page:(SKJITPage)page {
     SKJITRow *row = [[SKJITRow alloc] initWithSymbol:symbol title:title detail:detail done:done];
     row.enabled = enabled;
     __weak typeof(self) weakSelf = self;
-    [row addAction:[UIAction actionWithHandler:^(UIAction *a) {
-           [weakSelf push:page];
-         }]
+    [row addAction:[UIAction actionWithHandler:^(UIAction *a) { [weakSelf push:page]; }]
         forControlEvents:UIControlEventTouchUpInside];
     [self.content addArrangedSubview:row];
     return row;
@@ -473,11 +530,16 @@ static BOOL SKLocalDevVPNInstalled(void) {
 
 - (NSString *)methodSummary {
     switch (SKBuiltinJIT.resolvedMethod) {
-        case SKJITMethodBuiltin: return SKBuiltinJIT.method == SKJITMethodAutomatic ? @"Automatic (built-in)" : @"Built-in";
-        case SKJITMethodStikDebug: return SKBuiltinJIT.method == SKJITMethodAutomatic ? @"Automatic (StikDebug app)" : @"StikDebug app";
-        case SKJITMethodTrollStore: return @"TrollStore";
-        case SKJITMethodJailbreak: return @"Jailbreak";
-        default: return @"Automatic";
+        case SKJITMethodBuiltin:
+            return SKBuiltinJIT.method == SKJITMethodAutomatic ? @"Automatic (built-in)" : @"Built-in";
+        case SKJITMethodStikDebug:
+            return SKBuiltinJIT.method == SKJITMethodAutomatic ? @"Automatic (StikDebug app)" : @"StikDebug app";
+        case SKJITMethodTrollStore:
+            return @"TrollStore";
+        case SKJITMethodJailbreak:
+            return @"Jailbreak";
+        default:
+            return @"Automatic";
     }
 }
 
@@ -488,15 +550,22 @@ static BOOL SKLocalDevVPNInstalled(void) {
     NSString *device = SKDeviceKind();
     [self addHeader:@"bolt.fill"
               title:@"Turn on JIT"
-           subtitle:[NSString stringWithFormat:@"The game's engine needs memory it can write and then run, which on iOS only an "
-                                               @"attached debugger can grant. Choose how your %@ gets one.", device]];
+           subtitle:[NSString stringWithFormat:
+                                  @"The game's engine needs memory it can write and then run, which on iOS only an "
+                                  @"attached debugger can grant. Choose how your %@ gets one.",
+                                  device]];
 
-    UILabel *state = [self labelText:[NSString stringWithFormat:@"%@\nMethod: %@", on ? @"JIT is on" : @"JIT is off", [self methodSummary]]
-                               style:UIFontTextStyleSubheadline size:14 weight:UIFontWeightMedium color:UIColor.whiteColor];
-    UIImageView *stateIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:on ? @"checkmark.seal.fill" : @"bolt.slash.fill"]];
+    UILabel *state = [self
+        labelText:[NSString stringWithFormat:@"%@\nMethod: %@", on ? @"JIT is on" : @"JIT is off", [self methodSummary]]
+            style:UIFontTextStyleSubheadline
+             size:14
+           weight:UIFontWeightMedium
+            color:UIColor.whiteColor];
+    UIImageView *stateIcon =
+        [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:on ? @"checkmark.seal.fill" : @"bolt.slash.fill"]];
     stateIcon.tintColor = on ? UIColor.systemGreenColor : SKDimText();
     [stateIcon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    UIStackView *stateRow = [[UIStackView alloc] initWithArrangedSubviews:@[ stateIcon, state ]];
+    UIStackView *stateRow = [[UIStackView alloc] initWithArrangedSubviews:@[stateIcon, state]];
     stateRow.spacing = 12;
     stateRow.alignment = UIStackViewAlignmentCenter;
     [self.content addArrangedSubview:[self cardAround:stateRow highlighted:on]];
@@ -506,15 +575,18 @@ static BOOL SKLocalDevVPNInstalled(void) {
     BOOL canPair = SKJITPairing.supported;
     [self addWay:[NSString stringWithFormat:@"Pair on this %@", device]
           symbol:@"iphone.radiowaves.left.and.right"
-          detail:reason ?: !canPair ? @"Needs iOS 27 or later."
-                 : [source isEqualToString:@"onDevice"] ? [NSString stringWithFormat:@"Paired on this %@.", device]
-                 : @"No computer needed. Pairs from Settings in a minute."
+          detail:reason
+                     ?: !canPair                           ? @"Needs iOS 27 or later."
+                    : [source isEqualToString:@"onDevice"] ? [NSString stringWithFormat:@"Paired on this %@.", device]
+                                                           : @"No computer needed. Pairs from Settings in a minute."
             done:[source isEqualToString:@"onDevice"]
          enabled:!reason && canPair
             page:SKJITPagePair];
     [self addWay:@"Use a pairing file"
           symbol:@"doc.badge.plus"
-          detail:reason ?: [source isEqualToString:@"imported"] ? @"Pairing file imported." : @"Import one made on a computer."
+          detail:reason
+                     ?: [source isEqualToString:@"imported"] ? @"Pairing file imported."
+                                                             : @"Import one made on a computer."
             done:[source isEqualToString:@"imported"]
          enabled:!reason
             page:SKJITPageImport];
@@ -527,31 +599,35 @@ static BOOL SKLocalDevVPNInstalled(void) {
     BOOL own = SKBuiltinJIT.canGrantOwnJIT;
     [self addWay:@"Use TrollStore"
           symbol:@"sparkles"
-          detail:!own ? @"Works before iOS 26 only."
+          detail:!own                                   ? @"Works before iOS 26 only."
                  : SKBuiltinJIT.installedWithTrollStore ? @"Installed with TrollStore."
-                 : @"For an install made with TrollStore."
+                                                        : @"For an install made with TrollStore."
             done:SKBuiltinJIT.method == SKJITMethodTrollStore
          enabled:own
             page:SKJITPageTrollStore];
     [self addWay:@"Use a jailbreak"
           symbol:@"lock.open"
-          detail:!own ? @"Works before iOS 26 only."
+          detail:!own                            ? @"Works before iOS 26 only."
                  : SKBuiltinJIT.debuggedAtLaunch ? @"JIT was already on when SKapsule opened."
                  : SKBuiltinJIT.jailbreakPresent ? @"A jailbreak was found."
-                 : @"For a jailbreak that allows JIT in apps."
+                                                 : @"For a jailbreak that allows JIT in apps."
             done:SKBuiltinJIT.method == SKJITMethodJailbreak || SKBuiltinJIT.debuggedAtLaunch
          enabled:own
             page:SKJITPageJailbreak];
 
     __weak typeof(self) weakSelf = self;
     if (SKBuiltinJIT.hasPairingFile && !reason) {
-        [self primary:@"Continue with the current pairing" symbol:@"arrow.right" handler:^{ [weakSelf push:SKJITPageConnect]; }];
+        [self primary:@"Continue with the current pairing"
+               symbol:@"arrow.right"
+              handler:^{ [weakSelf push:SKJITPageConnect]; }];
     }
     if (SKBuiltinJIT.method != SKJITMethodAutomatic) {
-        [self plain:@"Choose automatically" destructive:NO handler:^{
-          SKBuiltinJIT.method = SKJITMethodAutomatic;
-          [weakSelf reload];
-        }];
+        [self plain:@"Choose automatically"
+            destructive:NO
+                handler:^{
+                  SKBuiltinJIT.method = SKJITMethodAutomatic;
+                  [weakSelf reload];
+                }];
     }
 }
 
@@ -561,16 +637,27 @@ static BOOL SKLocalDevVPNInstalled(void) {
     NSString *device = SKDeviceKind();
     SKJITPairingPhase phase = SKJITPairing.phase;
     BOOL paired = phase == SKJITPairingPhasePaired;
-    [self addHeader:@"iphone.radiowaves.left.and.right"
-              title:[NSString stringWithFormat:@"Pair on this %@", device]
-           subtitle:[NSString stringWithFormat:@"SKapsule pretends to be a computer on your Wi-Fi, and your %@ pairs with it the way "
-                                               @"it would with a Mac.", device]];
+    [self
+        addHeader:@"iphone.radiowaves.left.and.right"
+            title:[NSString stringWithFormat:@"Pair on this %@", device]
+         subtitle:[NSString stringWithFormat:
+                                @"SKapsule pretends to be a computer on your Wi-Fi, and your %@ pairs with it the way "
+                                @"it would with a Mac.",
+                                device]];
     [self addSteps:@[
-        @[ @"Turn on Wi-Fi, tap **Start pairing** below and allow Local Network access.", @(phase != SKJITPairingPhaseIdle) ],
-        @[ @"Open **Settings › Privacy & Security › Developer Mode**, scroll down and tap **Pair with SKapsule**.",
-           @(phase == SKJITPairingPhasePin || paired) ],
-        @[ @"Enter the code SKapsule shows. It also appears in a banner and a notification, so you don't have to switch back.", @(paired) ],
-        @[ @"Come back to SKapsule.", @(paired) ],
+        @[
+            @"Turn on Wi-Fi, tap **Start pairing** below and allow Local Network access.",
+            @(phase != SKJITPairingPhaseIdle)
+        ],
+        @[
+            @"Open **Settings › Privacy & Security › Developer Mode**, scroll down and tap **Pair with SKapsule**.",
+            @(phase == SKJITPairingPhasePin || paired)
+        ],
+        @[
+            @"Enter the code SKapsule shows. It also appears in a banner and a notification, so you don't have to switch back.",
+            @(paired)
+        ],
+        @[@"Come back to SKapsule.", @(paired)],
     ]];
 
     __weak typeof(self) weakSelf = self;
@@ -580,7 +667,8 @@ static BOOL SKLocalDevVPNInstalled(void) {
         case SKJITPairingPhaseWaiting: {
             [self addBusy:[NSString stringWithFormat:@"Waiting for your %@…", device]];
             if (SKJITPairing.backgroundLimited) {
-                [self addNote:@"This install can only wait about 30 seconds in the background, so go to Settings straight away."
+                [self addNote:@"This install can only wait about 30 seconds in the background, so go to Settings "
+                              @"straight away."
                        symbol:@"exclamationmark.circle"
                         color:UIColor.systemOrangeColor];
             }
@@ -589,22 +677,26 @@ static BOOL SKLocalDevVPNInstalled(void) {
         case SKJITPairingPhasePin: {
             NSString *pin = SKJITPairing.pin ?: @"";
             UILabel *hint = [self labelText:[NSString stringWithFormat:@"Enter this code on your %@", device]
-                                      style:UIFontTextStyleSubheadline size:14 weight:UIFontWeightRegular color:SKDimText()];
+                                      style:UIFontTextStyleSubheadline
+                                       size:14
+                                     weight:UIFontWeightRegular
+                                      color:SKDimText()];
             hint.textAlignment = NSTextAlignmentCenter;
             UILabel *code = [[UILabel alloc] init];
             code.attributedText = [[NSAttributedString alloc]
                 initWithString:pin
                     attributes:@{
-                        NSFontAttributeName : [UIFont monospacedSystemFontOfSize:40 weight:UIFontWeightBold],
-                        NSKernAttributeName : @6,
-                        NSForegroundColorAttributeName : UIColor.whiteColor,
+                        NSFontAttributeName: [UIFont monospacedSystemFontOfSize:40 weight:UIFontWeightBold],
+                        NSKernAttributeName: @6,
+                        NSForegroundColorAttributeName: UIColor.whiteColor,
                     }];
             code.textAlignment = NSTextAlignmentCenter;
             code.adjustsFontSizeToFitWidth = YES;
             NSMutableArray<NSString *> *digits = [NSMutableArray array];
             for (NSUInteger i = 0; i < pin.length; i++) [digits addObject:[pin substringWithRange:NSMakeRange(i, 1)]];
-            code.accessibilityLabel = [NSString stringWithFormat:@"Pairing code %@", [digits componentsJoinedByString:@" "]];
-            UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ hint, code ]];
+            code.accessibilityLabel =
+                [NSString stringWithFormat:@"Pairing code %@", [digits componentsJoinedByString:@" "]];
+            UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[hint, code]];
             stack.axis = UILayoutConstraintAxisVertical;
             stack.spacing = 8;
             [self.content addArrangedSubview:[self cardAround:stack highlighted:YES]];
@@ -626,7 +718,9 @@ static BOOL SKLocalDevVPNInstalled(void) {
         }
         case SKJITPairingPhaseWaiting:
         case SKJITPairingPhasePin: {
-            [self plain:@"Open Settings" destructive:NO handler:^{ [weakSelf openURLString:UIApplicationOpenSettingsURLString]; }];
+            [self plain:@"Open Settings"
+                destructive:NO
+                    handler:^{ [weakSelf openURLString:UIApplicationOpenSettingsURLString]; }];
             [self plain:@"Cancel pairing" destructive:YES handler:^{ [SKJITPairing cancel]; }];
             break;
         }
@@ -642,13 +736,16 @@ static BOOL SKLocalDevVPNInstalled(void) {
 - (void)buildImport {
     NSString *device = SKDeviceKind();
     BOOL have = [SKBuiltinJIT.pairingSource isEqualToString:@"imported"];
-    [self addHeader:@"doc.badge.plus"
-              title:@"Use a pairing file"
-           subtitle:[NSString stringWithFormat:@"A pairing file made on a computer lets SKapsule talk to this %@ the same way.", device]];
+    [self
+        addHeader:@"doc.badge.plus"
+            title:@"Use a pairing file"
+         subtitle:[NSString
+                      stringWithFormat:@"A pairing file made on a computer lets SKapsule talk to this %@ the same way.",
+                                       device]];
     [self addSteps:@[
-        @[ @"On a computer, make this device's pairing file with the **StikDebug pairing-file guide**.", @(have) ],
-        @[ [NSString stringWithFormat:@"Save it to Files, or AirDrop it to this %@.", device], @(have) ],
-        @[ @"Tap **Choose pairing file** and pick it.", @(have) ],
+        @[@"On a computer, make this device's pairing file with the **StikDebug pairing-file guide**.", @(have)],
+        @[[NSString stringWithFormat:@"Save it to Files, or AirDrop it to this %@.", device], @(have)],
+        @[@"Tap **Choose pairing file** and pick it.", @(have)],
     ]];
     [self addNote:@"The pairing file stays in SKapsule's private storage and is only sent to its own helper."
            symbol:@"lock.fill"
@@ -662,14 +759,17 @@ static BOOL SKLocalDevVPNInstalled(void) {
     } else {
         [self primary:@"Choose pairing file" symbol:@"folder" handler:^{ [weakSelf choosePairingFile]; }];
     }
-    [self plain:@"Open the pairing-file guide" destructive:NO handler:^{
-      [weakSelf openURLString:@"https://github.com/StikDebug/StikDebug-Guide/blob/main/pairing_file.md"];
-    }];
+    [self plain:@"Open the pairing-file guide"
+        destructive:NO
+            handler:^{
+              [weakSelf openURLString:@"https://github.com/StikDebug/StikDebug-Guide/blob/main/pairing_file.md"];
+            }];
 }
 
 - (void)choosePairingFile {
     UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypePropertyList, UTTypeData ] asCopy:YES];
+        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypePropertyList, UTTypeData]
+                                                                    asCopy:YES];
     picker.delegate = self;
     [self presentViewController:picker animated:YES completion:nil];
 }
@@ -689,15 +789,19 @@ static BOOL SKLocalDevVPNInstalled(void) {
     NSString *device = SKDeviceKind();
     [self addHeader:@"network.badge.shield.half.filled"
               title:@"Connect LocalDevVPN"
-           subtitle:[NSString stringWithFormat:@"SKapsule's helper reaches this %@'s debugging service through a local VPN. "
-                                               @"Nothing leaves your %@.", device, device]];
+           subtitle:[NSString
+                        stringWithFormat:@"SKapsule's helper reaches this %@'s debugging service through a local VPN. "
+                                         @"Nothing leaves your %@.",
+                                         device, device]];
     [self addSteps:@[
-        @[ @"Install **LocalDevVPN** from the App Store.", @(SKLocalDevVPNInstalled()) ],
-        @[ @"Tap **Connect LocalDevVPN**. It switches the VPN on and comes straight back to SKapsule.", @NO ],
-        @[ @"Leave it connected whenever you turn JIT on.", @NO ],
+        @[@"Install **LocalDevVPN** from the App Store.", @(SKLocalDevVPNInstalled())],
+        @[@"Tap **Connect LocalDevVPN**. It switches the VPN on and comes straight back to SKapsule.", @NO],
+        @[@"Leave it connected whenever you turn JIT on.", @NO],
     ]];
     __weak typeof(self) weakSelf = self;
-    [self primary:SKLocalDevVPNInstalled() ? @"Connect LocalDevVPN" : @"Get LocalDevVPN" symbol:nil handler:^{ [weakSelf openLocalDevVPN]; }];
+    [self primary:SKLocalDevVPNInstalled() ? @"Connect LocalDevVPN" : @"Get LocalDevVPN"
+           symbol:nil
+          handler:^{ [weakSelf openLocalDevVPN]; }];
     [self plain:@"It's connected" destructive:NO handler:^{ [weakSelf push:SKJITPageEnable]; }];
 }
 
@@ -709,8 +813,11 @@ static BOOL SKLocalDevVPNInstalled(void) {
               title:@"Turn on JIT"
            subtitle:@"The first check downloads and mounts Apple's Developer Disk Image, which can take a minute."];
     [self addSteps:@[
-        @[ @"Tap **Check setup**. SKapsule checks LocalDevVPN and prepares the Developer Disk Image.", @(self.prepared || attached) ],
-        @[ @"Tap **Enable JIT**. The helper attaches and the game can start.", @(attached) ],
+        @[
+            @"Tap **Check setup**. SKapsule checks LocalDevVPN and prepares the Developer Disk Image.",
+            @(self.prepared || attached)
+        ],
+        @[@"Tap **Enable JIT**. The helper attaches and the game can start.", @(attached)],
     ]];
 
     __weak typeof(self) weakSelf = self;
@@ -722,13 +829,18 @@ static BOOL SKLocalDevVPNInstalled(void) {
         [self addOutcome:self.error ok:NO];
         SKJITConnectionProblem problem = SKJITProblemFromMessage(self.error);
         if (problem == SKJITProblemPairing) {
-            [self plain:SKJITPairing.supported ? @"Pair again" : @"Import a new pairing file" destructive:NO handler:^{
-              [weakSelf.navigationController popToRootViewControllerAnimated:NO];
-              SKJITSetupViewController *root = weakSelf.navigationController.viewControllers.firstObject;
-              [root push:SKJITPairing.supported ? SKJITPagePair : SKJITPageImport];
-            }];
+            [self plain:SKJITPairing.supported ? @"Pair again" : @"Import a new pairing file"
+                destructive:NO
+                    handler:^{
+                      // Popping removes this page, so the navigation controller is read first.
+                      UINavigationController *nav = weakSelf.navigationController;
+                      [nav popToRootViewControllerAnimated:NO];
+                      SKJITSetupViewController *root = (SKJITSetupViewController *)nav.viewControllers.firstObject;
+                      [root push:SKJITPairing.supported ? SKJITPagePair : SKJITPageImport];
+                    }];
         }
-        if (problem != SKJITProblemNone) [self plain:@"Connect LocalDevVPN" destructive:NO handler:^{ [weakSelf openLocalDevVPN]; }];
+        if (problem != SKJITProblemNone)
+            [self plain:@"Connect LocalDevVPN" destructive:NO handler:^{ [weakSelf openLocalDevVPN]; }];
     } else if (self.status) {
         [self addOutcome:self.status ok:YES];
     }
@@ -801,19 +913,20 @@ static BOOL SKLocalDevVPNInstalled(void) {
     NSString *device = SKDeviceKind();
     [self addHeader:@"ant"
               title:@"Use StikDebug"
-           subtitle:@"StikDebug is a separate app that attaches to SKapsule. SKapsule sends it the JIT script itself, so nothing "
+           subtitle:@"StikDebug is a separate app that attaches to SKapsule. SKapsule sends it the JIT script itself, "
+                    @"so nothing "
                     @"needs configuring for SKapsule inside StikDebug."];
     [self addSteps:@[
-        @[ @"Install **StikDebug**.", @(SKBuiltinJIT.stikDebugInstalled) ],
-        @[ [NSString stringWithFormat:@"Import this %@'s pairing file into StikDebug.", device], @NO ],
-        @[ @"Install and connect **LocalDevVPN**.", @(SKLocalDevVPNInstalled()) ],
-        @[ @"Whenever the game starts, SKapsule opens StikDebug, which attaches and comes back.", @NO ],
+        @[@"Install **StikDebug**.", @(SKBuiltinJIT.stikDebugInstalled)],
+        @[[NSString stringWithFormat:@"Import this %@'s pairing file into StikDebug.", device], @NO],
+        @[@"Install and connect **LocalDevVPN**.", @(SKLocalDevVPNInstalled())],
+        @[@"Whenever the game starts, SKapsule opens StikDebug, which attaches and comes back.", @NO],
     ]];
     __weak typeof(self) weakSelf = self;
     [self primary:@"Use StikDebug" symbol:nil handler:^{ [weakSelf useMethod:SKJITMethodStikDebug]; }];
-    [self plain:@"Get StikDebug" destructive:NO handler:^{
-      [weakSelf openURLString:@"https://github.com/StikDebug/StikDebug/releases/latest"];
-    }];
+    [self plain:@"Get StikDebug"
+        destructive:NO
+            handler:^{ [weakSelf openURLString:@"https://github.com/StikDebug/StikDebug/releases/latest"]; }];
 }
 
 - (void)buildTrollStore {
@@ -821,21 +934,30 @@ static BOOL SKLocalDevVPNInstalled(void) {
     [self addHeader:@"sparkles"
               title:@"Use TrollStore"
            subtitle:@"TrollStore can enable JIT for apps it installed, with no pairing file, VPN or computer."];
-    NSString *whenStarts = @"Whenever the game starts, SKapsule asks TrollStore to enable JIT. TrollStore reopens SKapsule, "
-                           @"attaches for a moment and lets go, which leaves it allowed to run code it wrote.";
+    NSString *whenStarts =
+        @"Whenever the game starts, SKapsule asks TrollStore to enable JIT. TrollStore reopens SKapsule, "
+        @"attaches for a moment and lets go, which leaves it allowed to run code it wrote.";
     [self addSteps:@[
-        @[ @"Install SKapsule through TrollStore, on an iOS version TrollStore supports.", @(SKBuiltinJIT.installedWithTrollStore) ],
-        @[ @"In TrollStore's settings, turn on **URL Scheme**. TrollStore ignores enable-jit requests without it.", @NO ],
-        @[ whenStarts, @NO ],
+        @[
+            @"Install SKapsule through TrollStore, on an iOS version TrollStore supports.",
+            @(SKBuiltinJIT.installedWithTrollStore)
+        ],
+        @[@"In TrollStore's settings, turn on **URL Scheme**. TrollStore ignores enable-jit requests without it.", @NO],
+        @[whenStarts, @NO],
     ]];
     if (!SKBuiltinJIT.canGrantOwnJIT) {
-        [self addNote:[NSString stringWithFormat:@"This %@ runs iOS 26 or later, where JIT also needs a debugger that stays attached. "
-                                                 @"TrollStore alone is not enough.", device]
-               symbol:@"info.circle"
-                color:UIColor.systemOrangeColor];
+        [self
+            addNote:[NSString stringWithFormat:
+                                  @"This %@ runs iOS 26 or later, where JIT also needs a debugger that stays attached. "
+                                  @"TrollStore alone is not enough.",
+                                  device]
+             symbol:@"info.circle"
+              color:UIColor.systemOrangeColor];
     }
     __weak typeof(self) weakSelf = self;
-    UIButton *use = [self primary:@"Use TrollStore" symbol:nil handler:^{ [weakSelf useMethod:SKJITMethodTrollStore]; }];
+    UIButton *use = [self primary:@"Use TrollStore"
+                           symbol:nil
+                          handler:^{ [weakSelf useMethod:SKJITMethodTrollStore]; }];
     use.enabled = SKBuiltinJIT.canGrantOwnJIT;
 }
 
@@ -843,25 +965,36 @@ static BOOL SKLocalDevVPNInstalled(void) {
     NSString *device = SKDeviceKind();
     [self addHeader:@"lock.open"
               title:@"Use a jailbreak"
-           subtitle:@"On a device jailbroken with Dopamine, JIT is a setting: the jailbreak marks every app as debugged when it "
+           subtitle:@"On a device jailbroken with Dopamine, JIT is a setting: the jailbreak marks every app as "
+                    @"debugged when it "
                     @"opens, and a debugged app may run code it wrote. SKapsule needs nothing else."];
     [self addSteps:@[
-        @[ @"Open Dopamine and go to its settings.", @(SKBuiltinJIT.jailbreakPresent) ],
-        @[ @"Turn on **Allow JIT in Apps**.", @NO ],
-        @[ @"Close SKapsule completely and open it again. The setting applies to apps as they start.", @(SKBuiltinJIT.debuggedAtLaunch) ],
+        @[@"Open Dopamine and go to its settings.", @(SKBuiltinJIT.jailbreakPresent)],
+        @[@"Turn on **Allow JIT in Apps**.", @NO],
+        @[
+            @"Close SKapsule completely and open it again. The setting applies to apps as they start.",
+            @(SKBuiltinJIT.debuggedAtLaunch)
+        ],
     ]];
     if (SKBuiltinJIT.debuggedAtLaunch) {
-        [self addNote:@"SKapsule was marked as debugged when it opened, so JIT is on." symbol:@"checkmark.circle.fill" color:UIColor.systemGreenColor];
+        [self addNote:@"SKapsule was marked as debugged when it opened, so JIT is on."
+               symbol:@"checkmark.circle.fill"
+                color:UIColor.systemGreenColor];
     } else if (!SKBuiltinJIT.jailbreakPresent) {
-        [self addNote:[NSString stringWithFormat:@"No jailbreak was found on this %@.", device] symbol:@"info.circle" color:SKDimText()];
+        [self addNote:[NSString stringWithFormat:@"No jailbreak was found on this %@.", device]
+               symbol:@"info.circle"
+                color:SKDimText()];
     }
     if (!SKBuiltinJIT.canGrantOwnJIT) {
-        [self addNote:@"On iOS 26 or later JIT also needs a debugger that stays attached, so a jailbreak setting alone is not enough."
+        [self addNote:@"On iOS 26 or later JIT also needs a debugger that stays attached, so a jailbreak setting alone "
+                      @"is not enough."
                symbol:@"info.circle"
                 color:UIColor.systemOrangeColor];
     }
     __weak typeof(self) weakSelf = self;
-    UIButton *use = [self primary:@"Use the jailbreak" symbol:nil handler:^{ [weakSelf useMethod:SKJITMethodJailbreak]; }];
+    UIButton *use = [self primary:@"Use the jailbreak"
+                           symbol:nil
+                          handler:^{ [weakSelf useMethod:SKJITMethodJailbreak]; }];
     use.enabled = SKBuiltinJIT.canGrantOwnJIT;
 }
 

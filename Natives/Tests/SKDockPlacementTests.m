@@ -1,7 +1,7 @@
 // Host-side tests of where the selected control's dialog goes in the touch editor. Built and run by `make test`.
 // The same cases run on Android (DialogDockTest.kt).
-#import "SKDockPlacement.h"
 #import <stdio.h>
+#import "SKDockPlacement.h"
 
 static int failures = 0;
 #define CHECK(cond, msg)                                   \

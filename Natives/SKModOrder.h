@@ -16,7 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// `mod.json` / `mod.png` (at any depth, as extraction skips them), not a protected game file
 /// (`protectedFiles`, lowercase, compared case-insensitively) and not a path that climbs out of
 /// the extraction root.
-+ (NSInteger)filesWrittenInEntryNames:(NSArray<NSString *> *)entryNames protectedFiles:(NSSet<NSString *> *)protectedFiles;
++ (NSInteger)filesWrittenInEntryNames:(NSArray<NSString *> *)entryNames
+                       protectedFiles:(NSSet<NSString *> *)protectedFiles;
 
 /// `names` in apply order: most files first, then by name ignoring case, then by exact name.
 /// `filesChanged` is asked once per name.

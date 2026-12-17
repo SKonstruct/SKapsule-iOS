@@ -18,7 +18,8 @@ static BOOL SKStaysInside(NSString *name) {
 
 @implementation SKModOrder
 
-+ (NSInteger)filesWrittenInEntryNames:(NSArray<NSString *> *)entryNames protectedFiles:(NSSet<NSString *> *)protectedFiles {
++ (NSInteger)filesWrittenInEntryNames:(NSArray<NSString *> *)entryNames
+                       protectedFiles:(NSSet<NSString *> *)protectedFiles {
     NSInteger count = 0;
     for (NSString *name in entryNames) {
         if ([name hasSuffix:@"/"]) continue;

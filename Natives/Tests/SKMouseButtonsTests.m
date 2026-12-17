@@ -1,6 +1,6 @@
 // Host-side tests of the mouse button diffing used for trackpads and mice. Built and run by `make test`.
-#import "SKMouseButtons.h"
 #import <stdio.h>
+#import "SKMouseButtons.h"
 
 static int failures = 0;
 #define CHECK(cond, msg)                                   \

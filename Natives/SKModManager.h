@@ -6,6 +6,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@interface SKModSyncReport : NSObject
+@property (nonatomic) NSInteger downloaded, skipped, deleted;
+@property (nonatomic, copy) NSArray<NSString *> *failed;
+@property (nonatomic) BOOL cancelled;
+@end
+
 @interface SKModManager : NSObject
 
 + (instancetype)sharedManager;
@@ -13,6 +19,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// What the last check or download found since the app started; nil until then. The launcher asks
 /// GitHub once per start and shows Download, Update or "up to date" from this.
 @property (nonatomic, strong, nullable) SKModPackStatus *modpackStatus;
+@property (nonatomic) BOOL modpackCheckLimited;
 
 /**
  Reads the modpack listing and compares it with the mods folder without changing anything: a file whose
@@ -23,12 +30,22 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)checkModpackStatusWithCompletion:(void (^)(SKModPackStatus *_Nullable status))completion;
 
 /**
- Downloads mods from the remote mod repository on GitHub, checking local SHA hashes.
- Calls progress block with float values from 0.0 to 1.0.
+ Downloads the modpack, checking each file's blob SHA-1 and writing only files from the trusted raw.githubusercontent.com
+ host. `progress` gets the file number and the total on the main queue; `cancel` is asked before each file (the one
+ running finishes; nothing is deleted and earlier claims stay). A file that fails does not stop the rest; it is in
+ `report.failed`. Only files an earlier sync wrote are ever deleted. `completion` runs on the main queue.
  */
-- (void)downloadModsWithProgress:(void (^)(float progress, NSString *status))progressBlock
-                      completion:(void (^)(BOOL success, NSString *_Nullable summary,
-                                           NSError *_Nullable error))completionBlock;
+- (void)syncModpackWithProgress:(void (^)(NSInteger current, NSInteger total))progress
+                         cancel:(BOOL (^)(void))cancel
+                     completion:(void (^)(SKModSyncReport *_Nullable report, NSError *_Nullable error))completion;
+
+/// What the Mods page needs besides the sync: the game's protected files, the files the last sync wrote, the game version
+/// from getdown.txt and the mods folder.
++ (NSSet<NSString *> *)protectedFiles;
++ (NSSet<NSString *> *)syncedFileNames;
++ (NSSet<NSString *> *)packFileNames;
++ (nullable NSString *)gameVersion;
++ (NSString *)modsDirectory;
 
 /**
  Extracts resources, merges class overrides into config.jar, and patches locale files in projectx-config.jar.
@@ -42,7 +59,8 @@ NS_ASSUME_NONNULL_BEGIN
 /// What the launcher should do by itself now (SKModSync.h): apply after the mods folder changed, restore after every
 /// mod was removed, else nothing. Cheap, reads only file attributes; main thread.
 - (SKModSyncAction)pendingSyncAction;
-/// The fingerprint that decision rests on. The launcher remembers a failed one, so it reports once, not on every return.
+/// The fingerprint that decision rests on. The launcher remembers a failed one, so it reports once, not on every
+/// return.
 - (NSString *)syncKey;
 
 /**

@@ -59,11 +59,8 @@
 
 "Done" = "تم";
 
-"Download Failed" = "فشل التنزيل";
 
-"Get SirDank's Modpack" = "تنزيل حزمة التعديلات";
 
-"Downloading Mods" = "جارٍ تنزيل التعديلات";
 
 "Edit Controls" = "تعديل عناصر التحكم";
 "Graphics Settings" = "إعدادات الرسوميات";
@@ -266,9 +263,7 @@
 "My layout" = "مخططي";
 
 /* Modpack button */
-"Update Modpack" = "تحديث حزمة التعديلات";
 
-"Modpack up to date" = "حزمة التعديلات محدثة";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "إظهار عداد FPS";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "أدخل الرمز الذي أرسله Steam إلى بريدك الإلكتروني.";
 
 "That code was not accepted." = "لم يتم قبول هذا الرمز.";
+
+"Haptic feedback" = "الاستجابة اللمسية";
+
+"Web Tools" = "أدوات الويب";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "أسعار دار المزادات: ابحث بالعنصر وUV والسعر، واضبط التنبيهات.";
+
+"Find items, discover merchants with stock, and build your next costume." = "اعثر على العناصر واكتشف التجار الذين لديهم مخزون وصمّم زيك القادم.";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "تصفّح خرائط بوابات Spiral Knights. نسخة معدّلة من عارض مجتمعي يديره SirDank.";
+
+
+"Reload" = "إعادة تحميل";
+
+"Open in browser" = "فتح في المتصفح";
+
+"Back" = "رجوع";
+
+"Keep open and return to the launcher" = "إبقاء الموقع مفتوحاً والعودة إلى المشغّل";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "تعذرت قراءة %1$@ وتم تخطيه";
+"%1$@ was added as %2$@ because that name was taken." = "تمت إضافة %1$@ باسم %2$@ لأن الاسم مستخدم.";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "%1$ld تعديلات بداخلها";
+"%1$ld of %2$ld shown · %3$ld on" = "عرض %1$ld من %2$ld · %3$ld مفعّل";
+"%1$ld protected game files are left out" = "تم استبعاد %1$ld من ملفات اللعبة المحمية";
+"%1$ld selected" = "تم تحديد %1$ld";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "يحفظ الإعداد المسبق التعديلات المفعّلة. اختره لاحقًا للعودة إلى هذه التعديلات تمامًا.";
+"A preset with this name exists. Saving replaces it." = "يوجد إعداد مسبق بهذا الاسم. سيحل الحفظ محله.";
+"Add a mod file, or install SirDank's Modpack above." = "أضف ملف تعديل أو ثبّت SirDank's Modpack أعلاه.";
+"Add mods" = "إضافة تعديلات";
+"Added %1$@" = "تمت إضافة %1$@";
+"Added %1$ld mods" = "تمت إضافة %1$ld تعديلات";
+"All" = "الكل";
+"All types" = "كل الأنواع";
+"Audio" = "صوت";
+"Automatic order" = "ترتيب تلقائي";
+"Built for game version %1$@" = "مصمم لإصدار اللعبة %1$@";
+"Change the search or the filters." = "غيّر البحث أو عوامل التصفية.";
+"Checking…" = "جارٍ الفحص…";
+"Clear filters" = "مسح عوامل التصفية";
+"Clear selection" = "إلغاء التحديد";
+"Code" = "برمجي";
+"Could not check for updates" = "تعذر البحث عن تحديثات";
+"Could not remove %1$@" = "تعذر حذف %1$@";
+"Could not update %1$ld: %2$@" = "تعذر تحديث %1$ld: %2$@";
+"Custom" = "مخصص";
+"Delete preset" = "حذف الإعداد المسبق";
+"Delete preset “%1$@”?" = "حذف الإعداد المسبق “%1$@”؟";
+"Disable" = "تعطيل";
+"Disabled" = "معطّلة";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "تم تنزيل %1$ld، محدّث مسبقًا %2$ld، تم حذف %3$ld.";
+"Enable" = "تفعيل";
+"Enabled" = "مفعّلة";
+"Every file is inside rsrc/, which the game is not known to read" = "كل الملفات داخل rsrc/ الذي لا يُعرف أن اللعبة تقرؤه";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "ستُفعَّل كل التعديلات من جديد وتُنسى الإعدادات المسبقة والترتيب. تبقى ملفات التعديلات.";
+"File %1$ld of %2$ld" = "الملف %1$ld من %2$ld";
+"Game files" = "ملفات اللعبة";
+"GitHub is limiting requests from this connection. Try again in an hour." = "يحدّ GitHub من الطلبات الصادرة من هذا الاتصال. حاول مجددًا بعد ساعة.";
+"Install" = "تثبيت";
+"Its mod.json cannot be read" = "تتعذر قراءة ملف mod.json الخاص به";
+"Modpack" = "حزمة تعديلات";
+"Mods" = "التعديلات";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "تتغلب التعديلات الأدنى في القائمة عندما يغيّر تعديلان الملف نفسه. امسح عوامل التصفية لنقلها.";
+"Move down" = "نقل لأسفل";
+"Move up" = "نقل لأعلى";
+"No mods match" = "لا توجد تعديلات مطابقة";
+"No mods yet" = "لا توجد تعديلات بعد";
+"Not installed" = "غير مثبّتة";
+"Overridden by %1$@" = "يستبدله %1$@";
+"Overrides %1$@" = "يستبدل %1$@";
+"Preset options" = "خيارات الإعداد المسبق";
+"Preset: %1$@" = "الإعداد المسبق: %1$@";
+"Reading the modpack list…" = "جارٍ قراءة قائمة الحزمة…";
+"Remove" = "حذف";
+"Remove %1$ld mods?" = "حذف %1$ld تعديلات؟";
+"Rename" = "إعادة تسمية";
+"Rename preset" = "إعادة تسمية الإعداد المسبق";
+"Rename preset…" = "إعادة تسمية الإعداد المسبق…";
+"Reset mod settings" = "إعادة ضبط إعدادات التعديلات";
+"Reset mod settings?" = "إعادة ضبط إعدادات التعديلات؟";
+"Retry" = "إعادة المحاولة";
+"Save as preset" = "حفظ كإعداد مسبق";
+"Save as preset…" = "حفظ كإعداد مسبق…";
+"Search mods" = "ابحث في التعديلات";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "لم تُضف بعض الملفات";
+"Stopped. Nothing was removed." = "تم الإيقاف. لم يُحذف شيء.";
+"Switch %1$@ on or off" = "تشغيل %1$@ أو إيقافه";
+"Text" = "نص";
+"Textures" = "خامات";
+"The connection dropped. Check your connection and try again." = "انقطع الاتصال. تحقق من اتصالك وحاول مرة أخرى.";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "تُحذف الملفات من مجلد التعديلات. تعديلات SirDank's Modpack تعود عند التحديث التالي.";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "ملف إعدادات التعديلات تالف، لذا تتعذر قراءة المفاتيح والإعدادات المسبقة والترتيب. لم يتغير شيء.";
+"The mods stay as they are." = "تبقى التعديلات كما هي.";
+"This file cannot be used" = "لا يمكن استخدام هذا الملف";
+"This name is not available." = "هذا الاسم غير متاح.";
+"Up to date" = "محدّثة";
+"Update" = "تحديث";
+"Update available: %1$ld files to fetch or remove" = "يتوفر تحديث: %1$ld ملفات للتنزيل أو الحذف";
+"Warnings" = "تحذيرات";
+"a modpack with no readable mods inside" = "حزمة بلا تعديلات قابلة للقراءة";
+"a name that starts with a dot is hidden and would be ignored" = "الاسم الذي يبدأ بنقطة مخفي وسيتم تجاهله";
+"by %1$@" = "بواسطة %1$@";
+"cannot be read" = "لا يمكن قراءته";
+"could not be copied" = "تعذر النسخ";
+"holds no files a mod could change" = "لا يحتوي ملفات يمكن لتعديل تغييرها";
+"its name cannot be used as a mod file name" = "لا يمكن استخدام هذا الاسم لملف تعديل";
+"not a .zip, .jar or .modpack file" = "ليس ملف .zip أو .jar أو .modpack";
+"not a usable mod" = "ليس تعديلًا صالحًا";
+"too large (over 1 GiB)" = "كبير جدًا (أكثر من 1 GiB)";
+"too many mods with this name" = "تعديلات كثيرة جدًا بهذا الاسم";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

@@ -136,6 +136,9 @@ pub unsafe extern "C" fn skrp_accept(
 ) -> i32 {
     guarded(error, 1, || {
         let session = session.as_ref().ok_or("no session")?;
+        if out_plist.is_null() || out_len.is_null() {
+            return Err("no output buffer".to_string());
+        }
         let listener = session.listener.lock().map_err(|_| "busy")?.take().ok_or("already accepted")?;
         let context = Context(pin_context);
         let mut file = session.file.clone();
@@ -171,7 +174,9 @@ pub unsafe extern "C" fn skrp_accept(
                 *out_len = boxed.len();
                 *out_plist = boxed.as_mut_ptr();
                 std::mem::forget(boxed);
-                *out_device_name = CString::new(device_name).unwrap_or_default().into_raw();
+                if !out_device_name.is_null() {
+                    *out_device_name = CString::new(device_name).unwrap_or_default().into_raw();
+                }
                 Ok(0)
             }
         }

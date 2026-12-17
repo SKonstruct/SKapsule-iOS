@@ -19,7 +19,10 @@ static NSString *const kPresetsKey = @"touch_layout_presets";
 static NSString *const kActiveKey = @"touch_layout_active";
 
 static BOOL SKRefuse(NSError **error, SKLayoutShareError code, NSString *why) {
-    if (error) *error = [NSError errorWithDomain:SKLayoutShareErrorDomain code:code userInfo:@{NSLocalizedDescriptionKey : why}];
+    if (error)
+        *error = [NSError errorWithDomain:SKLayoutShareErrorDomain
+                                     code:code
+                                 userInfo:@{NSLocalizedDescriptionKey: why}];
     return NO;
 }
 
@@ -149,22 +152,22 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
     NSMutableArray *out = [NSMutableArray arrayWithCapacity:self.nodes.count];
     for (SKSharedNode *n in self.nodes) {
         NSMutableDictionary *entry = [@{
-            @"id" : n.nodeId,
-            @"xPercent" : @(n.xPercent),
-            @"yPercent" : @(n.yPercent),
-            @"scale" : @(n.scale),
-            @"visible" : @(n.visible),
-            @"autoRotate" : @(n.autoRotate),
+            @"id": n.nodeId,
+            @"xPercent": @(n.xPercent),
+            @"yPercent": @(n.yPercent),
+            @"scale": @(n.scale),
+            @"visible": @(n.visible),
+            @"autoRotate": @(n.autoRotate),
         } mutableCopy];
         [out addObject:entry];
     }
     return @{
-        @"format" : kFormat,
-        @"version" : @(kVersion),
-        @"name" : self.name ?: kDefaultImportName,
-        @"globalOpacity" : @(self.globalOpacity),
-        @"actionBarVisible" : @(self.actionBarVisible),
-        @"nodes" : out,
+        @"format": kFormat,
+        @"version": @(kVersion),
+        @"name": self.name ?: kDefaultImportName,
+        @"globalOpacity": @(self.globalOpacity),
+        @"actionBarVisible": @(self.actionBarVisible),
+        @"nodes": out,
     };
 }
 
@@ -200,8 +203,10 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
 }
 
 - (void)setActive:(NSString *)active {
-    if (active) [_defaults setObject:active forKey:kActiveKey];
-    else [_defaults removeObjectForKey:kActiveKey];
+    if (active)
+        [_defaults setObject:active forKey:kActiveKey];
+    else
+        [_defaults removeObjectForKey:kActiveKey];
 }
 
 - (NSArray<SKSharedLayout *> *)all {
@@ -230,7 +235,8 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
     NSMutableArray *dicts = [NSMutableArray arrayWithCapacity:list.count];
     for (SKSharedLayout *l in list) [dicts addObject:[l dictionary]];
     NSData *data = [NSJSONSerialization dataWithJSONObject:dicts options:0 error:nil];
-    if (data) [_defaults setObject:[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] forKey:kPresetsKey];
+    if (data)
+        [_defaults setObject:[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] forKey:kPresetsKey];
 }
 
 - (NSString *)addLayout:(SKSharedLayout *)layout {
@@ -246,7 +252,7 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
                              ? [base substringToIndex:SKLayoutShareMaxNameLength - suffix.length]
                              : base;
         name = [[head stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]
-                   stringByAppendingString:suffix];
+            stringByAppendingString:suffix];
     }
     SKSharedLayout *saved = [SKSharedLayout new];
     saved.name = name;

@@ -61,7 +61,9 @@ static int _combatState = -1;
     dispatch_async(dispatch_get_main_queue(), ^{
       [NSNotificationCenter.defaultCenter postNotificationName:SKCombatStateDidChangeNotification
                                                         object:nil
-                                                      userInfo:@{@"state" : @(known)}];
+                                                      userInfo:@{
+                                                          @"state": @(known)
+                                                      }];
     });
 }
 
@@ -78,9 +80,7 @@ static int _combatState = -1;
         handler = _bootStatusHandler;
     }
     if (handler) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          handler(message);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ handler(message); });
     }
 }
 
@@ -91,9 +91,7 @@ static int _combatState = -1;
         handler = _renderReadyHandler;
     }
     if (handler) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          handler();
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ handler(); });
     }
 }
 
@@ -116,9 +114,7 @@ static int _combatState = -1;
         NSLog(@"[NativeBridge] no sign-in handler; cancelling");
         return;
     }
-    dispatch_async(dispatch_get_main_queue(), ^{
-      handler(challengeUrl, qrModules);
-    });
+    dispatch_async(dispatch_get_main_queue(), ^{ handler(challengeUrl, qrModules); });
 }
 
 + (void)onHideSignIn {
@@ -131,9 +127,7 @@ static int _combatState = -1;
         handler = _hideSignInHandler;
     }
     if (handler) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          handler();
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ handler(); });
     }
 }
 
@@ -167,9 +161,7 @@ static int _combatState = -1;
         if (!handler) _signInCancelled = YES;
     }
     if (!handler) return;
-    dispatch_async(dispatch_get_main_queue(), ^{
-      handler(kind, detail, retry);
-    });
+    dispatch_async(dispatch_get_main_queue(), ^{ handler(kind, detail, retry); });
 }
 
 + (BOOL)signInPasswordRequested {
@@ -204,7 +196,10 @@ static int _combatState = -1;
 
 + (void)submitSignInUsername:(NSString *)username password:(NSString *)password {
     @synchronized(self) {
-        _pendingCredentials = [NSString stringWithFormat:@"%@\n%@", username, password];
+        // The pair is split at the first line break, so none may be left inside the username.
+        NSString *user = [[username componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]
+            componentsJoinedByString:@""];
+        _pendingCredentials = [NSString stringWithFormat:@"%@\n%@", user, password];
     }
 }
 

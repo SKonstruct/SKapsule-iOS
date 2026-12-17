@@ -32,14 +32,15 @@ enum RSDPortResolver {
         state.queue = queue
         DNSServiceSetDispatchQueue(browseRef, queue)
 
-        let found = state.done.wait(timeout: .now() + timeout) == .success
+        _ = state.done.wait(timeout: .now() + timeout)
         // Tear down on the queue the callbacks run on, so none runs after its ref is gone.
         return queue.sync {
             DNSServiceRefDeallocate(browseRef)
             state.resolveRefs.forEach(DNSServiceRefDeallocate)
             state.resolveRefs.removeAll()
             state.finished = true
-            if found, let port = state.port {
+            // A port that resolved just after the wait gave up is still a port.
+            if let port = state.port {
                 return Result(port: port, detail: "resolved \(serviceType) to port \(port) on \(state.host ?? "?")")
             }
             var detail = "no port within \(Int(timeout))s: \(state.seen) service(s) seen"

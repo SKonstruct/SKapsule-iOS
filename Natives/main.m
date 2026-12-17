@@ -63,8 +63,33 @@ static void init_setupHomeDirectory(void) {
     free(resolved);
 }
 
-// The JVM names crash reports and -Xlog output per pid so nothing overwrites them, and Share Logs would export weeks-old runs. Pruned at
-// launch, not exit: the previous run's crash report must survive the relaunch, which is when it is shared.
+// home/ holds the Steam login token and the AES key that seals it, so it lives in Library/, which Files and Finder do
+// not show, not in Documents/. An existing Documents/home is moved over once, so nobody has to sign in again.
+static void init_setupPrivateHome(void) {
+    NSString *library = NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).lastObject;
+    NSString *base = [library stringByAppendingPathComponent:@"SKapsule"];
+    NSString *privateHome = [base stringByAppendingPathComponent:@"home"];
+    NSString *legacy = [@(getenv("SKAPSULE_HOME")) stringByAppendingPathComponent:@"home"];
+
+    [fm createDirectoryAtPath:base withIntermediateDirectories:YES attributes:nil error:nil];
+    if ([fm fileExistsAtPath:legacy] && ![fm fileExistsAtPath:privateHome]) {
+        NSError *error = nil;
+        if ([fm moveItemAtPath:legacy toPath:privateHome error:&error]) {
+            NSLog(@"[Pre-Init] Moved home/ out of Documents");
+        } else {
+            NSLog(@"[Pre-Init] Could not move home/ out of Documents: %@", error.localizedDescription);
+        }
+    }
+    [fm createDirectoryAtPath:privateHome withIntermediateDirectories:YES attributes:nil error:nil];
+
+    char *resolved = realpath(privateHome.UTF8String, NULL);
+    setenv("SKAPSULE_USER_HOME", resolved ?: privateHome.UTF8String, 1);
+    free(resolved);
+}
+
+// The JVM names crash reports and -Xlog output per pid so nothing overwrites them, and Share Logs would export
+// weeks-old runs. Pruned at launch, not exit: the previous run's crash report must survive the relaunch, which is when
+// it is shared.
 static void prune_logs(NSString *home, NSString *prefix, NSUInteger keep) {
     NSMutableArray<NSString *> *matches = [NSMutableArray array];
     for (NSString *name in [fm contentsOfDirectoryAtPath:home error:nil]) {
@@ -77,22 +102,21 @@ static void prune_logs(NSString *home, NSString *prefix, NSUInteger keep) {
     }
     // Newest first, so everything from index `keep` on is surplus.
     [matches sortUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
-        NSDate *da = [fm attributesOfItemAtPath:[home stringByAppendingPathComponent:a]
-                                          error:nil].fileModificationDate;
-        NSDate *db = [fm attributesOfItemAtPath:[home stringByAppendingPathComponent:b]
-                                          error:nil].fileModificationDate;
-        if (!da || !db) {
-            return NSOrderedSame;
-        }
-        return [db compare:da];
+      NSDate *da = [fm attributesOfItemAtPath:[home stringByAppendingPathComponent:a] error:nil].fileModificationDate;
+      NSDate *db = [fm attributesOfItemAtPath:[home stringByAppendingPathComponent:b] error:nil].fileModificationDate;
+      if (!da || !db) {
+          return NSOrderedSame;
+      }
+      return [db compare:da];
     }];
     for (NSUInteger i = keep; i < matches.count; i++) {
         [fm removeItemAtPath:[home stringByAppendingPathComponent:matches[i]] error:nil];
     }
 }
 
-// ASAN_OPTIONS cannot be set for a sideloaded app, so use the documented weak hook. Signal handlers stay with the JVM (it installs its
-// own for SIGSEGV/SIGBUS and fights ASan otherwise); heap errors use ASan's instrumentation, which needs no signals.
+// ASAN_OPTIONS cannot be set for a sideloaded app, so use the documented weak hook. Signal handlers stay with the JVM
+// (it installs its own for SIGSEGV/SIGBUS and fights ASan otherwise); heap errors use ASan's instrumentation, which
+// needs no signals.
 const char *__asan_default_options(void);
 const char *__asan_default_options(void) {
     return "detect_leaks=0"
@@ -148,7 +172,8 @@ static void __attribute__((unused)) init_redirectStdio(void) {
     setvbuf(stdout, 0, _IOLBF, 0);
     setvbuf(stderr, 0, _IONBF, 0);
 
-    // Tee: the original stdout is kept for Xcode / Console.app while everything also goes to latestlog.txt for Share Logs (non-Xcode launches).
+    // Tee: the original stdout is kept for Xcode / Console.app while everything also goes to latestlog.txt for Share
+    // Logs (non-Xcode launches).
     static int origOut;
     origOut = dup(fileno(stdout));
 
@@ -161,13 +186,15 @@ static void __attribute__((unused)) init_redirectStdio(void) {
       char buf[2048];
       for (;;) {
           rsize = read(pfd[0], buf, sizeof(buf) - 1);
-          if (rsize < 0 && errno == EINTR) continue;  // HotSpot's signals land here; quitting would fill the pipe and stall every write
+          if (rsize < 0 && errno == EINTR)
+              continue;  // HotSpot's signals land here; quitting would fill the pipe and stall every write
           if (rsize <= 0) break;
           if (origOut >= 0) {
               write_all(origOut, buf, (size_t)rsize);
           }
-          // No synchronizeFile: an fsync per <=2KB chunk turned a few MB of log into 1073 MB of disk writes in 8 minutes and tripped iOS's daily
-                    // limit. write(2) hands the data to the kernel, so it survives a process crash, which is all Share Logs needs.
+          // No synchronizeFile: an fsync per <=2KB chunk turned a few MB of log into 1073 MB of disk writes in 8
+          // minutes and tripped iOS's daily limit. write(2) hands the data to the kernel, so it survives a process
+          // crash, which is all Share Logs needs.
           write_all(logFd, buf, (size_t)rsize);
       }
       [file closeFile];
@@ -194,11 +221,13 @@ static void init_logDeviceAndVer(void) {
     NSLog(@"[Pre-Init] Install type: %s", type);
 }
 
-// Ports Android's PrefsInstaller: SK's stock defaults force the Guest intro (anonymous_logon=true) and suit no phone GPU. The
-// ".java/.userPrefs" tail is what FileSystemPreferences appends to -Djava.util.prefs.userRoot (JavaLauncher.m). Written once.
-static void init_seedGamePrefs(const char *home) {
+// Ports Android's PrefsInstaller: SK's stock defaults force the Guest intro (anonymous_logon=true) and suit no phone
+// GPU. The
+// ".java/.userPrefs" tail is what FileSystemPreferences appends to -Djava.util.prefs.userRoot (JavaLauncher.m). Written
+// once.
+static void init_seedGamePrefs(void) {
     NSString *prefsDir =
-        [NSString stringWithFormat:@"%s/home/.userPrefs/.java/.userPrefs/projectx", home];
+        [NSString stringWithFormat:@"%s/.userPrefs/.java/.userPrefs/projectx", getenv("SKAPSULE_USER_HOME")];
     NSString *prefsFile = [prefsDir stringByAppendingPathComponent:@"prefs.xml"];
     if ([fm fileExistsAtPath:prefsFile]) {
         return;
@@ -227,14 +256,14 @@ static void init_seedGamePrefs(const char *home) {
 
 static void init_setupGameDirs(void) {
     const char *home = getenv("SKAPSULE_HOME");
+    const char *userHome = getenv("SKAPSULE_USER_HOME");
     NSArray *dirsToCreate = @[
         [NSString stringWithFormat:@"%s/sk", home],
         [NSString stringWithFormat:@"%s/sk/rsrc", home],
         [NSString stringWithFormat:@"%s/sk/crucible", home],
         [NSString stringWithFormat:@"%s/sk/tmp", home],
-        [NSString stringWithFormat:@"%s/home", home],
-        [NSString stringWithFormat:@"%s/home/.userPrefs", home],
-        [NSString stringWithFormat:@"%s/home/.systemPrefs", home],
+        [NSString stringWithFormat:@"%s/.userPrefs", userHome],
+        [NSString stringWithFormat:@"%s/.systemPrefs", userHome],
     ];
     for (NSString *dir in dirsToCreate) {
         [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
@@ -242,14 +271,15 @@ static void init_setupGameDirs(void) {
     // The game tree is re-downloadable and home/ holds the Steam login token and prefs; neither
     // belongs in a backup. Set on the directories, so it covers everything beneath them.
     skExcludeFromBackup([NSString stringWithFormat:@"%s/sk", home]);
-    skExcludeFromBackup([NSString stringWithFormat:@"%s/home", home]);
+    skExcludeFromBackup(@(userHome));
     skExcludeFromBackup(SKBuiltinJIT.pairingPath.stringByDeletingLastPathComponent);
-    init_seedGamePrefs(home);
+    init_seedGamePrefs();
 }
 
 int main(int argc, char *argv[]) {
-    // libjli re-invokes main() (via apple_main) on the thread that must run the main class: forward that re-entry back into JLI_Launch
-        // (JAVA_STARTED_ON_FIRST_THREAD stops recursion); parking here deadlocks the launch. As Amethyst-iOS.
+    // libjli re-invokes main() (via apple_main) on the thread that must run the main class: forward that re-entry back
+    // into JLI_Launch (JAVA_STARTED_ON_FIRST_THREAD stops recursion); parking here deadlocks the launch. As
+    // Amethyst-iOS.
     if (pJLI_Launch) {
         NSLog(@"[Pre-init] libjli main() re-entry — forwarding into JLI_Launch");
         return pJLI_Launch(argc, (const char **)argv, 0, NULL, 0, NULL, "25-internal", "25", "java", "openjdk", 0, 1, 0,
@@ -265,6 +295,7 @@ int main(int argc, char *argv[]) {
     isJailbroken = init_checkForJailbreak();
     [SKBuiltinJIT noteLaunchState];  // before anything attaches: a jailbreak marks apps as debugged at launch
     init_setupHomeDirectory();
+    init_setupPrivateHome();
     init_redirectStdio();  // tees console output to latestlog.txt for Share Logs
     init_logDeviceAndVer();
     init_setupGameDirs();

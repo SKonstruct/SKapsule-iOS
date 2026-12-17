@@ -1,9 +1,9 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define CONFIG_VERSION "1.0.4"
+#define CONFIG_VERSION "2.0.0"
 #define CONFIG_BRANCH "main"
-#define CONFIG_COMMIT "7bee484"
+#define CONFIG_COMMIT "3df491f"
 
 /* #undef CONFIG_RELEASE */
 #ifdef CONFIG_RELEASE

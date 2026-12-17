@@ -59,26 +59,22 @@ JNIEXPORT void JNICALL Java_sun_awt_SunToolkit_closeSplashScreen(JNIEnv *env, jc
 JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_check_1gtk(JNIEnv *env, jclass klass, jint version) {
     return JNI_FALSE;
 }
-JNIEXPORT jint JNICALL Java_sun_awt_UNIXToolkit_get_1gtk_1version(JNIEnv *env, jclass klass) {
-    return (jint)1;
-}
+JNIEXPORT jint JNICALL Java_sun_awt_UNIXToolkit_get_1gtk_1version(JNIEnv *env, jclass klass) { return (jint)1; }
 JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_gtkCheckVersionImpl(JNIEnv *env, jobject this, jint major,
-                                                                       jint minor, jint micro) {
+                                                                        jint minor, jint micro) {
     return JNI_FALSE;
 }
 JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_load_1gtk(JNIEnv *env, jclass klass, jint version,
-                                                             jboolean verbose) {
+                                                              jboolean verbose) {
     return JNI_FALSE;
 }
 JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_load_1gtk_1icon(JNIEnv *env, jobject this, jstring filename) {
     return JNI_FALSE;
 }
 JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_load_1stock_1icon(JNIEnv *env, jobject this, jint widget_type,
-                                                                     jstring stock_id, jint icon_size,
-                                                                     jint text_direction, jstring detail) {
+                                                                      jstring stock_id, jint icon_size,
+                                                                      jint text_direction, jstring detail) {
     return JNI_FALSE;
 }
 JNIEXPORT void JNICALL Java_sun_awt_UNIXToolkit_nativeSync(JNIEnv *env, jobject this) {}
-JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_unload_1gtk(JNIEnv *env, jclass klass) {
-    return JNI_FALSE;
-}
+JNIEXPORT jboolean JNICALL Java_sun_awt_UNIXToolkit_unload_1gtk(JNIEnv *env, jclass klass) { return JNI_FALSE; }

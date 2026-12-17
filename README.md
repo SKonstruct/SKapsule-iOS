@@ -141,13 +141,14 @@ the screen's full resolution, so the HUD comes out smaller. **Shader effects** (
 add ambient occlusion, bloom and colour grading to the 3D scene, never the HUD; they need OpenGL ES 3 and are lighter
 than on desktop.
 
-**Mods.** **Get SirDank's Modpack** in the sidebar fetches the [Spiral Knights Modpack](https://github.com/SirDank/Spiral-Knights-Modpack); you can also put
-your own mods in the `mods` folder (**Open Folder**). mods apply by themselves when the folder changes (or after a game update), and
-**Reset Game Files** restores the game's original files. A few config files that often clash with
-game updates are never replaced, the same ones [KnightLauncher](https://github.com/lucasluqui/KnightLauncher) skips. Downloading the modpack
-never deletes mods you added yourself. Mods apply in an automatic order, with the broadest mod first (the one that
-changes the most files), so a small, targeted mod wins over a big one; there is nothing to sort by hand. The button
-says **Update Modpack** when the modpack has changed; SKapsule checks once when it starts.
+**Mods.** The **Mods** page in the sidebar lists every mod (`.zip`, `.jar`, `.modpack`) with its picture, author, size, type
+and warnings. Switch mods on or off, search and filter, select several (long-press) to enable, disable or remove, and add files
+from the Files picker. Presets remember which mods are on. **SirDank's Modpack**, the [Spiral Knights Modpack](https://github.com/SirDank/Spiral-Knights-Modpack),
+is installed and updated there, with Cancel; it never deletes mods you added yourself. Mods apply by themselves when the folder or a
+switch changes (or after a game update), and **Reset Game Files** restores the game's original files. A few config files that
+often clash with game updates are never replaced, the same ones [KnightLauncher](https://github.com/lucasluqui/KnightLauncher)
+skips. The order is automatic, with the broadest mod first so a small, targeted mod wins over a big one, unless you turn
+**Automatic order** off and move mods yourself.
 
 **Custom servers.** The **Server** picker above Web / Steam chooses Official or a saved server; the **+**
 beside it adds one (address, port, and optionally its public key and client/content URLs) and the pencil
@@ -230,7 +231,7 @@ make package RELEASE=1      # -> out/artifacts/com.skonstruct.skapsule-<version>
 rebuilt components. An app started from Xcode can't get JIT, though, so launch it from the
 home screen to play. After adding a source file under `Natives/`, run `xcodegen generate`.
 
-Contributors: [AGENTS.md](AGENTS.md) has the project conventions and
+Contributors: [CLAUDE.md](CLAUDE.md) has the project conventions and
 [ENGINEERING.md](ENGINEERING.md) the engineering notes and invariants.
 
 ## Credits and licences

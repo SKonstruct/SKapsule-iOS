@@ -1,19 +1,20 @@
 #import "SKNewsFeed.h"
 
 /**
- * From KnightLauncher's "Flamingo" service (the desktop launcher's feed, so both show the same thing). The service is plain HTTP on
-  * port 6060, so everything it returns is hostile: image and link are dropped unless HTTPS, and the image download is size-capped.
+ * From KnightLauncher's "Flamingo" service (the desktop launcher's feed, so both show the same thing). The service is
+ * plain HTTP on port 6060, so everything it returns is hostile: image and link are dropped unless HTTPS, and the image
+ * download is size-capped.
  */
 
 // machineId is a constant, not a device id: Flamingo uses it to bind beta codes,
 // which we never redeem, so identifying this install buys nothing and leaks something.
-static NSString *const kFeedURL =
-  @"http://flamingo.knightlauncher.com:6060/server-list/?machineId=skapsule-ios";
+static NSString *const kFeedURL = @"http://flamingo.knightlauncher.com:6060/server-list/?machineId=skapsule-ios";
 
 static NSString *const kCacheKey = @"news_cache_json";
 static NSString *const kCacheTimeKey = @"news_cache_time";
 static const NSTimeInterval kCacheTTL = 6 * 60 * 60;
 static const NSUInteger kMaxFeedBytes = 256 * 1024;
+static const NSTimeInterval kImageMaxAge = 30 * 24 * 60 * 60;
 static const NSUInteger kMaxImageBytes = 1024 * 1024;
 // A small file can declare a huge canvas; the pixel count is what decoding costs.
 static const CGFloat kMaxImageSide = 4096;
@@ -22,8 +23,7 @@ static const CGFloat kMaxImagePixels = 8 * 1024 * 1024;
 @implementation SKNewsItem
 - (BOOL)isEndingSoon {
     NSTimeInterval now = NSDate.date.timeIntervalSince1970;
-    return self.endsAt > 0 && self.startsAt <= now && now < self.endsAt &&
-           self.endsAt - now < 2 * 24 * 60 * 60;
+    return self.endsAt > 0 && self.startsAt <= now && now < self.endsAt && self.endsAt - now < 2 * 24 * 60 * 60;
 }
 @end
 
@@ -38,11 +38,11 @@ static NSString *sk_str(NSDictionary *d, NSString *key) {
 }
 
 /**
- * Nil without a title. Image and link are kept only when HTTPS (such an event still shows, as upstream, without a banner or tap
-  * target). `banner` is `url|intensity` (we use our own scrim), `content` is `title|body`; timestamps are millisecond strings.
+ * Nil without a title. Image and link are kept only when HTTPS (such an event still shows, as upstream, without a
+ * banner or tap target). `banner` is `url|intensity` (we use our own scrim), `content` is `title|body`; timestamps are
+ * millisecond strings.
  */
-static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link,
-                            NSString *startsAt, NSString *endsAt) {
+static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link, NSString *startsAt, NSString *endsAt) {
     NSRange split = [content rangeOfString:@"|"];
     NSString *title = split.location == NSNotFound ? content : [content substringToIndex:split.location];
     title = [title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
@@ -51,9 +51,9 @@ static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link,
     SKNewsItem *item = [SKNewsItem new];
     item.title = title;
     item.body = split.location == NSNotFound
-                  ? @""
-                  : [[content substringFromIndex:NSMaxRange(split)] stringByReplacingOccurrencesOfString:@"\\n"
-                                                                                               withString:@"\n"];
+                    ? @""
+                    : [[content substringFromIndex:NSMaxRange(split)] stringByReplacingOccurrencesOfString:@"\\n"
+                                                                                                withString:@"\n"];
     NSString *imageURL = [banner componentsSeparatedByString:@"|"].firstObject;
     item.imageURL = [imageURL hasPrefix:@"https://"] ? imageURL : nil;
     item.link = [link hasPrefix:@"https://"] ? link : nil;
@@ -63,8 +63,8 @@ static SKNewsItem *sk_event(NSString *banner, NSString *content, NSString *link,
 }
 
 /**
- * Mirrors KnightLauncher 2.8's updateBanner: Official's `events` minus ended ones (upcoming stay), `defaultEvent*` only when nothing else
-  * is left; the legacy `announce*` fields are ignored, as upstream does.
+ * Mirrors KnightLauncher 2.8's updateBanner: Official's `events` minus ended ones (upcoming stay), `defaultEvent*` only
+ * when nothing else is left; the legacy `announce*` fields are ignored, as upstream does.
  */
 static NSArray<SKNewsItem *> *sk_parse(NSData *data) {
     // Flamingo writes a trailing comma after the last field of every `events` entry.
@@ -100,7 +100,7 @@ static NSArray<SKNewsItem *> *sk_parse(NSData *data) {
     SKNewsItem *fallback = sk_event(sk_str(server, @"defaultEventBanner"), sk_str(server, @"defaultEventContent"),
                                     sk_str(server, @"defaultEventLink"), sk_str(server, @"defaultEventStartsAt"),
                                     sk_str(server, @"defaultEventEndsAt"));
-    return fallback ? @[ fallback ] : @[];
+    return fallback ? @[fallback] : @[];
 }
 
 #pragma mark - Capped download
@@ -149,9 +149,10 @@ static void sk_fetch_capped(NSURLRequest *request, NSUInteger limit, void (^done
     fetch.limit = limit;
     fetch.body = [NSMutableData data];
     fetch.done = done;
-    NSURLSession *session = [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration
-                                                          delegate:fetch
-                                                     delegateQueue:nil];
+    NSURLSession *session =
+        [NSURLSession sessionWithConfiguration:NSURLSessionConfiguration.ephemeralSessionConfiguration
+                                      delegate:fetch
+                                 delegateQueue:nil];
     [[session dataTaskWithRequest:request] resume];
     [session finishTasksAndInvalidate];  // releases the delegate once the task is done
 }
@@ -165,14 +166,11 @@ void SKNewsFetch(void (^completion)(NSArray<SKNewsItem *> *)) {
 
     if (cached && cachedAt && -cachedAt.timeIntervalSinceNow < kCacheTTL) {
         NSArray<SKNewsItem *> *items = sk_parse(cached);
-        dispatch_async(dispatch_get_main_queue(), ^{
-          completion(items);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(items); });
         return;
     }
 
-    NSMutableURLRequest *request =
-      [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kFeedURL]];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kFeedURL]];
     [request setValue:@"SKapsule-iOS" forHTTPHeaderField:@"User-Agent"];
     request.timeoutInterval = 10;
 
@@ -186,38 +184,31 @@ void SKNewsFetch(void (^completion)(NSArray<SKNewsItem *> *)) {
           // A stale cache still beats an empty home screen.
           items = sk_parse(cached);
       }
-      dispatch_async(dispatch_get_main_queue(), ^{
-        completion(items);
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ completion(items); });
     });
 }
 
 void SKNewsFetchImage(NSString *urlString, void (^completion)(UIImage *)) {
     if (![urlString hasPrefix:@"https://"]) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          completion(nil);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(nil); });
         return;
     }
 
-    NSString *cacheDir = NSSearchPathForDirectoriesInDomains(NSCachesDirectory,
-                                                            NSUserDomainMask, YES)
-                           .firstObject;
-    NSString *path = [cacheDir stringByAppendingPathComponent:
-                                 [NSString stringWithFormat:@"news-%lx.img",
-                                                            (unsigned long)urlString.hash]];
+    NSString *cacheDir = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject;
+    NSString *path = [cacheDir
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"news-%lx.img", (unsigned long)urlString.hash]];
 
     NSData *onDisk = [NSData dataWithContentsOfFile:path];
-    if (onDisk.length > 0) {
+    // A picture can change behind the same address: look again after a month, and keep the old one if that fails.
+    NSDate *modified = [NSFileManager.defaultManager attributesOfItemAtPath:path error:nil].fileModificationDate;
+    BOOL stale = modified && -modified.timeIntervalSinceNow > kImageMaxAge;
+    if (onDisk.length > 0 && !stale) {
         UIImage *image = [UIImage imageWithData:onDisk];
-        dispatch_async(dispatch_get_main_queue(), ^{
-          completion(image);
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ completion(image); });
         return;
     }
 
-    NSMutableURLRequest *request =
-      [NSMutableURLRequest requestWithURL:[NSURL URLWithString:urlString]];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:urlString]];
     [request setValue:@"SKapsule-iOS" forHTTPHeaderField:@"User-Agent"];
     request.timeoutInterval = 15;
 
@@ -226,9 +217,8 @@ void SKNewsFetchImage(NSString *urlString, void (^completion)(UIImage *)) {
       CGFloat w = image.size.width * image.scale, h = image.size.height * image.scale;
       if (image && (w > kMaxImageSide || h > kMaxImageSide || w * h > kMaxImagePixels)) image = nil;
       if (image) [data writeToFile:path atomically:YES];
-      dispatch_async(dispatch_get_main_queue(), ^{
-        completion(image);
-      });
+      if (!image && onDisk.length > 0) image = [UIImage imageWithData:onDisk];
+      dispatch_async(dispatch_get_main_queue(), ^{ completion(image); });
     });
 }
 

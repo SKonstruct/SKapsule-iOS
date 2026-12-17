@@ -107,7 +107,7 @@ rm -f "$APP"/*.dylib
 mkdir -p "$APP/Frameworks" "$APP/libs"
 cp -R "$SIM_OUT/jre25" "$APP/jre25"
 
-xcrun actool "$ROOT/Natives/Assets.xcassets" --compile "$APP" --platform iphonesimulator \
+xcrun actool "$ROOT/Natives/Assets.xcassets" "$ROOT/Natives/AppIcon.icon" --compile "$APP" --platform iphonesimulator \
     --minimum-deployment-target "$MIN_OS" --app-icon AppIcon \
     --output-partial-info-plist "$BUILD/actool-info.plist" > /dev/null
 PL="$APP/Info.plist"

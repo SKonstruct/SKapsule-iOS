@@ -1,16 +1,14 @@
 #import <Foundation/Foundation.h>
 
-// FPS counter, sharpening and Sharp HUD, and the decisions made from them. Header-only so `make test` covers them. skgfx.c uses
-// the same formulas (keep in step), and Android has them in GfxSettings.kt.
+// FPS counter, sharpening and Sharp HUD, and the decisions made from them. Header-only so `make test` covers them.
+// skgfx.c uses the same formulas (keep in step), and Android has them in GfxSettings.kt.
 
 static inline BOOL SKGfxShowFps(void) {
     id value = [NSUserDefaults.standardUserDefaults objectForKey:@"gfx_show_fps"];
     return value ? [value boolValue] : YES;
 }
 
-static inline void SKGfxSetShowFps(BOOL on) {
-    [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_show_fps"];
-}
+static inline void SKGfxSetShowFps(BOOL on) { [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_show_fps"]; }
 
 static inline BOOL SKShowMouseCursor(void) {
     id stored = [NSUserDefaults.standardUserDefaults objectForKey:@"show_mouse_cursor"];
@@ -19,6 +17,16 @@ static inline BOOL SKShowMouseCursor(void) {
 
 static inline void SKSetShowMouseCursor(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"show_mouse_cursor"];
+}
+
+/// On by default; the system's own haptics setting still applies.
+static inline BOOL SKHapticsEnabled(void) {
+    id stored = [NSUserDefaults.standardUserDefaults objectForKey:@"haptics_enabled"];
+    return stored ? [stored boolValue] : YES;
+}
+
+static inline void SKSetHapticsEnabled(BOOL on) {
+    [NSUserDefaults.standardUserDefaults setBool:on forKey:@"haptics_enabled"];
 }
 
 static inline int SKGfxSharpenPercent(void) {
@@ -31,8 +39,8 @@ static inline void SKGfxSetSharpenPercent(int percent) {
                                              forKey:@"gfx_sharpen_percent"];
 }
 
-/// The slider stops at 60%: below about 578 px of surface height the game's UI does not lay out (unless Sharp HUD keeps the HUD
-/// full size). This allows 30%.
+/// The slider stops at 60%: below about 578 px of surface height the game's UI does not lay out (unless Sharp HUD keeps
+/// the HUD full size). This allows 30%.
 static inline BOOL SKGfxUnlockLowResolutions(void) {
     return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_unlock_low_res"];
 }
@@ -41,13 +49,9 @@ static inline void SKGfxSetUnlockLowResolutions(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_unlock_low_res"];
 }
 
-static inline float SKGfxMinRenderScale(BOOL unlocked) {
-    return unlocked ? 0.3f : 0.6f;
-}
+static inline float SKGfxMinRenderScale(BOOL unlocked) { return unlocked ? 0.3f : 0.6f; }
 
-static inline BOOL SKGfxSharpHud(void) {
-    return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_sharp_hud"];
-}
+static inline BOOL SKGfxSharpHud(void) { return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_sharp_hud"]; }
 
 static inline void SKGfxSetSharpHud(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_sharp_hud"];
@@ -62,9 +66,7 @@ static inline void SKGfxSetShaderEffects(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_shader_effects"];
 }
 
-static inline BOOL SKGfxSharpHudApplies(float scale) {
-    return scale < 0.999f;
-}
+static inline BOOL SKGfxSharpHudApplies(float scale) { return scale < 0.999f; }
 
 /// Offscreen when sharpening, Sharp HUD or the shader effects are on, else into a layer Core Animation upscales.
 static inline BOOL SKGfxUsesOffscreen(float scale, int sharpenPercent, BOOL sharpHud, BOOL shaderEffects) {
@@ -79,7 +81,8 @@ static inline int SKGfxScaled(int size, float scale) {
     return value < 1 ? 1 : (int)value;
 }
 
-/// Full size with Sharp HUD (its own full-size layer), else the scene's; the shader effects never change it (skgfx.h, "the size rule").
+/// Full size with Sharp HUD (its own full-size layer), else the scene's; the shader effects never change it (skgfx.h,
+/// "the size rule").
 static inline void SKGfxGameSize(int w, int h, float scale, BOOL sharpHud, int *gameW, int *gameH) {
     if (sharpHud && SKGfxSharpHudApplies(scale)) {
         *gameW = w;

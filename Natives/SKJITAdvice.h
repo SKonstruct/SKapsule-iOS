@@ -28,8 +28,8 @@ static inline SKJITConnectionProblem SKJITProblemFromMessage(NSString *helperMes
       }
       return NO;
     };
-    if (has(@[ @"connectionreset", @"connection reset", @"device refused connection" ])) return SKJITProblemPairing;
-    if (has(@[ @"early eof", @"unexpected eof" ])) return SKJITProblemOtherVPN;
+    if (has(@[@"connectionreset", @"connection reset", @"device refused connection"])) return SKJITProblemPairing;
+    if (has(@[@"early eof", @"unexpected eof"])) return SKJITProblemOtherVPN;
     if (has(@[
             @"connectionrefused", @"connection refused", @"timedout", @"timed out", @"networkunreachable",
             @"network unreachable", @"hostunreachable", @"host unreachable", @"no route"

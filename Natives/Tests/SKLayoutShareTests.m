@@ -1,8 +1,8 @@
 // Host-side tests of the touch-layout export/import format. Built and run by `make test`.
 // The same files are parsed by the Android tests (TouchLayoutShareTest.kt): an export from
 // either app must import on the other, so keep Tests/fixtures identical in both repos.
-#import "SKLayoutShare.h"
 #import <stdio.h>
+#import "SKLayoutShare.h"
 
 // The editor's own limits live in SKTouchControls.m (UIKit); mirrored here for the host build.
 const CGFloat SKMinOpacity = 0.2f;
@@ -20,9 +20,23 @@ static int failures = 0;
 
 static NSSet<NSString *> *KnownIds(void) {
     return [NSSet setWithArray:@[
-        @"joy_move", @"joy_face", @"btn_esc", @"btn_strafe", @"btn_defend", @"btn_dodge", @"btn_shieldbash",
-        @"btn_prevweap", @"btn_nextweap", @"btn_ab1", @"btn_ab2", @"btn_ab3", @"btn_item1", @"btn_item2",
-        @"btn_item3", @"btn_item4",
+        @"joy_move",
+        @"joy_face",
+        @"btn_esc",
+        @"btn_strafe",
+        @"btn_interact",
+        @"btn_defend",
+        @"btn_dodge",
+        @"btn_shieldbash",
+        @"btn_prevweap",
+        @"btn_nextweap",
+        @"btn_ab1",
+        @"btn_ab2",
+        @"btn_ab3",
+        @"btn_item1",
+        @"btn_item2",
+        @"btn_item3",
+        @"btn_item4",
     ]];
 }
 
@@ -30,12 +44,17 @@ static NSData *Json(id object) { return [NSJSONSerialization dataWithJSONObject:
 
 static NSMutableDictionary *ValidFile(void) {
     return [@{
-        @"format" : @"skapsule-controls",
-        @"version" : @1,
-        @"name" : @"Test",
-        @"globalOpacity" : @0.5,
-        @"actionBarVisible" : @YES,
-        @"nodes" : @[ @{@"id" : @"btn_esc", @"xPercent" : @0.1, @"yPercent" : @0.2, @"scale" : @1.5, @"visible" : @YES} ],
+        @"format": @"skapsule-controls",
+        @"version": @1,
+        @"name": @"Test",
+        @"globalOpacity": @0.5,
+        @"actionBarVisible": @YES,
+        @"nodes":
+            @[@{@"id": @"btn_esc",
+                @"xPercent": @0.1,
+                @"yPercent": @0.2,
+                @"scale": @1.5,
+                @"visible": @YES}],
     } mutableCopy];
 }
 
@@ -54,7 +73,7 @@ static NSData *Fixture(NSString *name) {
 int main(int argc, const char *argv[]) {
     @autoreleasepool {
         // --- both apps' real exports parse ---
-        for (NSString *file in @[ @"controls-android-export.json", @"controls-ios-export.json" ]) {
+        for (NSString *file in @[@"controls-android-export.json", @"controls-ios-export.json"]) {
             NSData *data = Fixture(file);
             CHECK(data != nil, "fixture present");
             SKSharedLayout *l = Parse(data, NULL);
@@ -62,7 +81,8 @@ int main(int argc, const char *argv[]) {
             CHECK(l.nodes.count == 16, "all 16 known nodes");
             CHECK([l nodeForId:@"btn_future"] == nil, "an id this build lacks is ignored");
             SKSharedNode *esc = [l nodeForId:@"btn_esc"];
-            CHECK(esc && fabs(esc.xPercent - 0.12) < 1e-6 && fabs(esc.scale - 1.5) < 1e-6, "values survive (floats widened to doubles)");
+            CHECK(esc && fabs(esc.xPercent - 0.12) < 1e-6 && fabs(esc.scale - 1.5) < 1e-6,
+                  "values survive (floats widened to doubles)");
             CHECK([l nodeForId:@"btn_strafe"].visible == NO, "visibility survives");
             CHECK(fabs(l.globalOpacity - 0.55) < 1e-6 && l.actionBarVisible, "opacity and Show Buttons survive");
         }
@@ -70,7 +90,8 @@ int main(int argc, const char *argv[]) {
         // --- round trip through our own writer ---
         SKSharedLayout *l = Parse(Fixture(@"controls-android-export.json"), NULL);
         SKSharedLayout *again = Parse([l jsonData], NULL);
-        CHECK(again && again.nodes.count == l.nodes.count && [again.name isEqualToString:l.name], "export then import is lossless");
+        CHECK(again && again.nodes.count == l.nodes.count && [again.name isEqualToString:l.name],
+              "export then import is lossless");
         NSDictionary *written = [NSJSONSerialization JSONObjectWithData:[l jsonData] options:0 error:nil];
         CHECK([written[@"version"] isEqual:@1] && !CFNumberIsFloatType((__bridge CFNumberRef)written[@"version"]),
               "version is written as the integer 1, which Android reads with `as? Int`");
@@ -93,21 +114,31 @@ int main(int argc, const char *argv[]) {
         f[@"nodes"] = @[];
         CHECK(Parse(Json(f), &code) == nil, "no nodes");
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"btn_future", @"xPercent" : @0.1, @"yPercent" : @0.1, @"scale" : @1, @"visible" : @YES} ];
+        f[@"nodes"] = @[@{@"id": @"btn_future", @"xPercent": @0.1, @"yPercent": @0.1, @"scale": @1, @"visible": @YES}];
         CHECK(Parse(Json(f), &code) == nil, "only unknown nodes: nothing usable");
         f = ValidFile();
         NSDictionary *node = f[@"nodes"][0];
-        f[@"nodes"] = @[ node, node ];
+        f[@"nodes"] = @[node, node];
         CHECK(Parse(Json(f), &code) == nil, "a repeated known id");
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"btn_esc", @"xPercent" : @"0.1", @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES} ];
+        f[@"nodes"] = @[@{@"id": @"btn_esc", @"xPercent": @"0.1", @"yPercent": @0.2, @"scale": @1, @"visible": @YES}];
         CHECK(Parse(Json(f), &code) == nil, "a number given as a string");
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"btn_esc", @"xPercent" : @YES, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES} ];
+        f[@"nodes"] = @[@{@"id": @"btn_esc", @"xPercent": @YES, @"yPercent": @0.2, @"scale": @1, @"visible": @YES}];
         CHECK(Parse(Json(f), &code) == nil, "a number given as a boolean");
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"btn_future", @"xPercent" : @"bad", @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES},
-                         @{@"id" : @"btn_esc", @"xPercent" : @0.1, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES} ];
+        f[@"nodes"] = @[
+            @{@"id": @"btn_future",
+              @"xPercent": @"bad",
+              @"yPercent": @0.2,
+              @"scale": @1,
+              @"visible": @YES},
+            @{@"id": @"btn_esc",
+              @"xPercent": @0.1,
+              @"yPercent": @0.2,
+              @"scale": @1,
+              @"visible": @YES}
+        ];
         CHECK(Parse(Json(f), &code) == nil, "a malformed node is refused even when its id is unknown");
         f = ValidFile();
         [f removeObjectForKey:@"actionBarVisible"];
@@ -117,23 +148,41 @@ int main(int argc, const char *argv[]) {
         NSMutableData *big = [NSMutableData dataWithLength:SKLayoutShareMaxBytes + 1];
         CHECK(Parse(big, &code) == nil && code == SKLayoutShareErrorTooLarge, "too large");
         NSMutableArray *many = [NSMutableArray array];
-        for (int i = 0; i < 65; i++) [many addObject:@{@"id" : @"btn_esc", @"xPercent" : @0, @"yPercent" : @0, @"scale" : @1, @"visible" : @YES}];
+        for (int i = 0; i < 65; i++)
+            [many addObject:@{@"id": @"btn_esc", @"xPercent": @0, @"yPercent": @0, @"scale": @1, @"visible": @YES}];
         f = ValidFile();
         f[@"nodes"] = many;
         CHECK(Parse(Json(f), &code) == nil, "more than 64 nodes");
 
         // --- floating is gone: an older file may still carry the flag, with any value, and it is ignored ---
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"joy_move", @"xPercent" : @0.1, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES, @"floating" : @NO},
-                         @{@"id" : @"joy_face", @"xPercent" : @0.9, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES, @"floating" : @"yes"} ];
+        f[@"nodes"] = @[
+            @{
+                @"id": @"joy_move",
+                @"xPercent": @0.1,
+                @"yPercent": @0.2,
+                @"scale": @1,
+                @"visible": @YES,
+                @"floating": @NO
+            },
+            @{
+                @"id": @"joy_face",
+                @"xPercent": @0.9,
+                @"yPercent": @0.2,
+                @"scale": @1,
+                @"visible": @YES,
+                @"floating": @"yes"
+            }
+        ];
         SKSharedLayout *legacy = Parse(Json(f), NULL);
-        CHECK(legacy != nil && [legacy nodeForId:@"joy_move"] != nil, "a floating flag from an older file, of any type, still imports");
+        CHECK(legacy != nil && [legacy nodeForId:@"joy_move"] != nil,
+              "a floating flag from an older file, of any type, still imports");
         NSArray *legacyOut = [NSJSONSerialization JSONObjectWithData:[legacy jsonData] options:0 error:nil][@"nodes"];
         CHECK(legacyOut.count == 2 && legacyOut[0][@"floating"] == nil, "floating is no longer written");
 
         // --- Auto rotate player: optional in a file, written back out, and it survives a round trip ---
         f = ValidFile();
-        f[@"nodes"] = @[ @{@"id" : @"joy_move", @"xPercent" : @0.1, @"yPercent" : @0.2, @"scale" : @1, @"visible" : @YES} ];
+        f[@"nodes"] = @[@{@"id": @"joy_move", @"xPercent": @0.1, @"yPercent": @0.2, @"scale": @1, @"visible": @YES}];
         SKSharedLayout *noRotate = Parse(Json(f), NULL);
         CHECK([noRotate nodeForId:@"joy_move"].autoRotate == YES, "a file from before the option existed leaves it on");
         [noRotate nodeForId:@"joy_move"].autoRotate = NO;
@@ -143,14 +192,16 @@ int main(int argc, const char *argv[]) {
         // --- clamping and names ---
         f = ValidFile();
         f[@"globalOpacity"] = @0.0;
-        f[@"nodes"] = @[ @{@"id" : @"btn_esc", @"xPercent" : @-3, @"yPercent" : @9, @"scale" : @100, @"visible" : @NO} ];
+        f[@"nodes"] = @[@{@"id": @"btn_esc", @"xPercent": @-3, @"yPercent": @9, @"scale": @100, @"visible": @NO}];
         SKSharedLayout *c = Parse(Json(f), NULL);
         SKSharedNode *n = [c nodeForId:@"btn_esc"];
         CHECK(n.xPercent == 0 && n.yPercent == 1 && n.scale == SKMaxNodeScale, "positions and scale are clamped");
         CHECK(c.globalOpacity == SKMinOpacity, "opacity never goes invisible");
         CHECK([[SKSharedLayout cleanName:@"  a\nb\t "] isEqualToString:@"ab"], "control characters dropped, trimmed");
         CHECK([[SKSharedLayout cleanName:@"   "] isEqualToString:@"Imported"], "empty becomes Imported");
-        CHECK([SKSharedLayout cleanName:[@"" stringByPaddingToLength:80 withString:@"x" startingAtIndex:0]].length == 40, "names are cut at 40");
+        CHECK(
+            [SKSharedLayout cleanName:[@"" stringByPaddingToLength:80 withString:@"x" startingAtIndex:0]].length == 40,
+            "names are cut at 40");
 
         // --- presets ---
         NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"sk.layout-share-tests"];

@@ -22,5 +22,7 @@ jobs:
     uses: ./.github/workflows/build-ios.yml
     with:
       version: ${{ inputs.version }}
+    secrets:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
     permissions:
       contents: write

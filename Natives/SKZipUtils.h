@@ -16,7 +16,8 @@ NS_ASSUME_NONNULL_BEGIN
           usingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler;
 
 /// As the first, in name order (Java's String.compareTo: UTF-16 code units), with one entry inflated at a time.
-+ (BOOL)enumerateZip:(NSString *)zipPath sortedByNameUsingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler;
++ (BOOL)enumerateZip:(NSString *)zipPath
+    sortedByNameUsingBlock:(BOOL (^)(NSString *entryName, NSData *contents))handler;
 
 /// @c entryName resolved inside @c directory, or nil if it is empty, absolute or climbs out with "..".
 + (nullable NSString *)safeDestinationForEntry:(NSString *)entryName inDirectory:(NSString *)directory;

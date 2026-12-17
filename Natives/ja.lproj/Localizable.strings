@@ -59,11 +59,8 @@
 
 "Done" = "完了";
 
-"Download Failed" = "ダウンロード失敗";
 
-"Get SirDank's Modpack" = "Modパックをダウンロード";
 
-"Downloading Mods" = "Modをダウンロード中";
 
 "Edit Controls" = "操作設定を編集";
 "Graphics Settings" = "グラフィック設定";
@@ -266,9 +263,7 @@
 "My layout" = "マイレイアウト";
 
 /* Modpack button */
-"Update Modpack" = "Modパックを更新";
 
-"Modpack up to date" = "Modパックは最新です";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "FPSカウンターを表示";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "Steamからメールで届いたコードを入力してください。";
 
 "That code was not accepted." = "そのコードは承認されませんでした。";
+
+"Haptic feedback" = "触覚フィードバック";
+
+"Web Tools" = "ウェブツール";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "オークションハウスの価格：アイテム、UV、価格で検索し、通知を設定できます。";
+
+"Find items, discover merchants with stock, and build your next costume." = "アイテムを探し、在庫のある商人を見つけて、次のコスチュームを組み立てましょう。";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "Spiral Knightsのゲートマップを閲覧します。コミュニティ製ビューアのフォークで、SirDankが運営しています。";
+
+
+"Reload" = "再読み込み";
+
+"Open in browser" = "ブラウザで開く";
+
+"Back" = "戻る";
+
+"Keep open and return to the launcher" = "開いたままランチャーに戻る";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "%1$@ は読み込めないためスキップされます";
+"%1$@ was added as %2$@ because that name was taken." = "名前が使用済みのため、%1$@ を %2$@ として追加しました。";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "MOD %1$ld 件を内包";
+"%1$ld of %2$ld shown · %3$ld on" = "%2$ld 件中 %1$ld 件を表示 · オン %3$ld 件";
+"%1$ld protected game files are left out" = "保護されたゲームファイル %1$ld 件は除外されます";
+"%1$ld selected" = "%1$ld 件選択中";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "プリセットはオンのMODを記憶します。後で選ぶと、そのMODの状態に戻せます。";
+"A preset with this name exists. Saving replaces it." = "同じ名前のプリセットがあります。保存すると置き換えます。";
+"Add a mod file, or install SirDank's Modpack above." = "MODファイルを追加するか、上のSirDank's Modpackをインストールしてください。";
+"Add mods" = "MODを追加";
+"Added %1$@" = "%1$@ を追加しました";
+"Added %1$ld mods" = "MOD %1$ld 件を追加しました";
+"All" = "すべて";
+"All types" = "すべての種類";
+"Audio" = "音声";
+"Automatic order" = "自動で並べ替え";
+"Built for game version %1$@" = "ゲームバージョン %1$@ 用";
+"Change the search or the filters." = "検索またはフィルターを変更してください。";
+"Checking…" = "確認中…";
+"Clear filters" = "フィルターを解除";
+"Clear selection" = "選択を解除";
+"Code" = "コード";
+"Could not check for updates" = "更新を確認できませんでした";
+"Could not remove %1$@" = "%1$@ を削除できませんでした";
+"Could not update %1$ld: %2$@" = "%1$ld 件を更新できませんでした: %2$@";
+"Custom" = "カスタム";
+"Delete preset" = "プリセットを削除";
+"Delete preset “%1$@”?" = "プリセット「%1$@」を削除しますか？";
+"Disable" = "オフにする";
+"Disabled" = "オフ";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "ダウンロード %1$ld 件、最新 %2$ld 件、削除 %3$ld 件。";
+"Enable" = "オンにする";
+"Enabled" = "オン";
+"Every file is inside rsrc/, which the game is not known to read" = "すべてのファイルがrsrc/内にあり、ゲームは読み込まない可能性があります";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "すべてのMODが再びオンになり、プリセットと順序は消去されます。MODファイルは残ります。";
+"File %1$ld of %2$ld" = "ファイル %1$ld / %2$ld";
+"Game files" = "ゲームファイル";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHubがこの接続からのリクエストを制限しています。1時間後にもう一度お試しください。";
+"Install" = "インストール";
+"Its mod.json cannot be read" = "mod.jsonを読み込めません";
+"Modpack" = "モッドパック";
+"Mods" = "MOD";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "同じファイルを変更する場合は下のMODが優先されます。移動するにはフィルターを解除してください。";
+"Move down" = "下へ";
+"Move up" = "上へ";
+"No mods match" = "該当するMODがありません";
+"No mods yet" = "MODはまだありません";
+"Not installed" = "未インストール";
+"Overridden by %1$@" = "%1$@ に上書きされます";
+"Overrides %1$@" = "%1$@ を上書き";
+"Preset options" = "プリセットの操作";
+"Preset: %1$@" = "プリセット: %1$@";
+"Reading the modpack list…" = "モッドパックの一覧を読み込み中…";
+"Remove" = "削除";
+"Remove %1$ld mods?" = "MOD %1$ld 件を削除しますか？";
+"Rename" = "名前を変更";
+"Rename preset" = "プリセット名を変更";
+"Rename preset…" = "プリセット名を変更…";
+"Reset mod settings" = "MOD設定をリセット";
+"Reset mod settings?" = "MOD設定をリセットしますか？";
+"Retry" = "再試行";
+"Save as preset" = "プリセットとして保存";
+"Save as preset…" = "プリセットとして保存…";
+"Search mods" = "MODを検索";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "追加されなかったファイルがあります";
+"Stopped. Nothing was removed." = "停止しました。何も削除していません。";
+"Switch %1$@ on or off" = "%1$@のオン/オフ";
+"Text" = "テキスト";
+"Textures" = "テクスチャ";
+"The connection dropped. Check your connection and try again." = "接続が切断されました。接続を確認して再試行してください。";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "ファイルはMODフォルダーから削除されます。SirDank's ModpackのMODは次回の更新で戻ります。";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "MOD設定ファイルが壊れているため、スイッチ、プリセット、順序を読み込めません。何も変更していません。";
+"The mods stay as they are." = "MODはそのままです。";
+"This file cannot be used" = "このファイルは使用できません";
+"This name is not available." = "この名前は使えません。";
+"Up to date" = "最新";
+"Update" = "更新";
+"Update available: %1$ld files to fetch or remove" = "更新があります: 取得または削除するファイル %1$ld 件";
+"Warnings" = "警告";
+"a modpack with no readable mods inside" = "読み込めるMODがないモッドパックです";
+"a name that starts with a dot is hidden and would be ignored" = "ドットで始まる名前は非表示になり、無視されます";
+"by %1$@" = "作者: %1$@";
+"cannot be read" = "読み込めません";
+"could not be copied" = "コピーできませんでした";
+"holds no files a mod could change" = "MODが変更できるファイルがありません";
+"its name cannot be used as a mod file name" = "この名前はMODのファイル名として使えません";
+"not a .zip, .jar or .modpack file" = ".zip、.jar、.modpackファイルではありません";
+"not a usable mod" = "使用できるMODではありません";
+"too large (over 1 GiB)" = "大きすぎます（1 GiB超）";
+"too many mods with this name" = "この名前のMODが多すぎます";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

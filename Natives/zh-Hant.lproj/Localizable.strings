@@ -59,11 +59,8 @@
 
 "Done" = "完成";
 
-"Download Failed" = "下載失敗";
 
-"Get SirDank's Modpack" = "下載模組包";
 
-"Downloading Mods" = "正在下載模組";
 
 "Edit Controls" = "編輯控制";
 "Graphics Settings" = "圖形設定";
@@ -266,9 +263,7 @@
 "My layout" = "我的配置";
 
 /* Modpack button */
-"Update Modpack" = "更新模組包";
 
-"Modpack up to date" = "模組包已是最新";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "顯示FPS計數器";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "請輸入Steam透過電子郵件寄給您的驗證碼。";
 
 "That code was not accepted." = "該驗證碼未獲接受。";
+
+"Haptic feedback" = "觸覺回饋";
+
+"Web Tools" = "網路工具";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "拍賣行價格：依物品、UV 和價格搜尋，並設定提醒。";
+
+"Find items, discover merchants with stock, and build your next costume." = "尋找物品，發現有庫存的商人，搭配你的下一套服裝。";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "瀏覽 Spiral Knights 的傳送門地圖。這是社群檢視器的分支，由 SirDank 維護。";
+
+
+"Reload" = "重新載入";
+
+"Open in browser" = "在瀏覽器中開啟";
+
+"Back" = "返回";
+
+"Keep open and return to the launcher" = "保持開啟並返回啟動器";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "無法讀取 %1$@，已略過";
+"%1$@ was added as %2$@ because that name was taken." = "名稱已被使用，%1$@ 已新增為 %2$@。";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "內含 %1$ld 個模組";
+"%1$ld of %2$ld shown · %3$ld on" = "顯示 %1$ld / %2$ld · 已啟用 %3$ld";
+"%1$ld protected game files are left out" = "已排除 %1$ld 個受保護的遊戲檔案";
+"%1$ld selected" = "已選 %1$ld 個";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "預設會記住哪些模組已啟用。之後選擇它即可恢復到這些模組。";
+"A preset with this name exists. Saving replaces it." = "已有同名預設。儲存會取代它。";
+"Add a mod file, or install SirDank's Modpack above." = "新增模組檔案，或安裝上方的 SirDank's Modpack。";
+"Add mods" = "新增模組";
+"Added %1$@" = "已新增 %1$@";
+"Added %1$ld mods" = "已新增 %1$ld 個模組";
+"All" = "全部";
+"All types" = "所有類型";
+"Audio" = "音訊";
+"Automatic order" = "自動排序";
+"Built for game version %1$@" = "適用於遊戲版本 %1$@";
+"Change the search or the filters." = "請變更搜尋或篩選條件。";
+"Checking…" = "檢查中…";
+"Clear filters" = "清除篩選";
+"Clear selection" = "取消選取";
+"Code" = "程式碼";
+"Could not check for updates" = "無法檢查更新";
+"Could not remove %1$@" = "無法移除 %1$@";
+"Could not update %1$ld: %2$@" = "%1$ld 個未能更新：%2$@";
+"Custom" = "自訂";
+"Delete preset" = "刪除預設";
+"Delete preset “%1$@”?" = "刪除預設「%1$@」？";
+"Disable" = "停用";
+"Disabled" = "已停用";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "已下載 %1$ld 個，已是最新 %2$ld 個，已移除 %3$ld 個。";
+"Enable" = "啟用";
+"Enabled" = "已啟用";
+"Every file is inside rsrc/, which the game is not known to read" = "所有檔案都在 rsrc/ 內，遊戲可能不會讀取";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "所有模組將重新啟用，預設和順序將被清除。模組檔案會保留。";
+"File %1$ld of %2$ld" = "檔案 %1$ld / %2$ld";
+"Game files" = "遊戲檔案";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub 正在限制此連線的請求。請一小時後再試。";
+"Install" = "安裝";
+"Its mod.json cannot be read" = "無法讀取其 mod.json";
+"Modpack" = "整合包";
+"Mods" = "模組";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "兩個模組修改同一檔案時，清單中靠下的優先。清除篩選後才能移動。";
+"Move down" = "下移";
+"Move up" = "上移";
+"No mods match" = "沒有符合的模組";
+"No mods yet" = "還沒有模組";
+"Not installed" = "未安裝";
+"Overridden by %1$@" = "被 %1$@ 覆蓋";
+"Overrides %1$@" = "覆蓋 %1$@";
+"Preset options" = "預設選項";
+"Preset: %1$@" = "預設：%1$@";
+"Reading the modpack list…" = "正在讀取整合包清單…";
+"Remove" = "移除";
+"Remove %1$ld mods?" = "移除 %1$ld 個模組？";
+"Rename" = "重新命名";
+"Rename preset" = "重新命名預設";
+"Rename preset…" = "重新命名預設…";
+"Reset mod settings" = "重設模組設定";
+"Reset mod settings?" = "重設模組設定？";
+"Retry" = "重試";
+"Save as preset" = "另存為預設";
+"Save as preset…" = "另存為預設…";
+"Search mods" = "搜尋模組";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "部分檔案未新增";
+"Stopped. Nothing was removed." = "已停止。未移除任何內容。";
+"Switch %1$@ on or off" = "開啟或關閉 %1$@";
+"Text" = "文字";
+"Textures" = "貼圖";
+"The connection dropped. Check your connection and try again." = "連線中斷。請檢查網路連線後重試。";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "這些檔案將從模組資料夾中刪除。SirDank's Modpack 的模組會在下次更新時還原。";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "模組設定檔已損壞，無法讀取開關、預設和順序。未做任何變更。";
+"The mods stay as they are." = "模組保持不變。";
+"This file cannot be used" = "此檔案無法使用";
+"This name is not available." = "此名稱無法使用。";
+"Up to date" = "已是最新";
+"Update" = "更新";
+"Update available: %1$ld files to fetch or remove" = "有可用更新：需下載或移除 %1$ld 個檔案";
+"Warnings" = "警告";
+"a modpack with no readable mods inside" = "整合包內沒有可讀取的模組";
+"a name that starts with a dot is hidden and would be ignored" = "以點開頭的名稱會被隱藏並被忽略";
+"by %1$@" = "作者：%1$@";
+"cannot be read" = "無法讀取";
+"could not be copied" = "無法複製";
+"holds no files a mod could change" = "沒有模組可修改的檔案";
+"its name cannot be used as a mod file name" = "此名稱不能用作模組檔名";
+"not a .zip, .jar or .modpack file" = "不是 .zip、.jar 或 .modpack 檔案";
+"not a usable mod" = "不是可用的模組";
+"too large (over 1 GiB)" = "太大（超過 1 GiB）";
+"too many mods with this name" = "同名模組過多";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

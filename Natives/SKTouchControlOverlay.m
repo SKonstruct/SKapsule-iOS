@@ -1,6 +1,7 @@
 #import "SKTouchControlOverlay.h"
-#import "SKDockPlacement.h"
 #import "NativeBridge.h"
+#import "SKDockPlacement.h"
+#import "SKGfxSettings.h"
 
 extern void sk_input_push_key(int key, int action, int modifiers);
 extern void sk_gamepad_set_virtual_active(BOOL active);
@@ -11,9 +12,8 @@ extern void sk_gamepad_set_axis(int index, float value);
 static UIColor *SKThemeColor(void) {
     static UIColor *color;
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-      color = [UIColor colorWithRed:171.0 / 255.0 green:74.0 / 255.0 blue:129.0 / 255.0 alpha:1.0];
-    });
+    dispatch_once(&onceToken,
+                  ^{ color = [UIColor colorWithRed:171.0 / 255.0 green:74.0 / 255.0 blue:129.0 / 255.0 alpha:1.0]; });
     return color;
 }
 
@@ -27,10 +27,10 @@ static const CGFloat kJoystickTravel = 0.6f;
 /// The right stick keeps its last direction after release so the attack fires where it was aimed.
 static const NSTimeInterval kAimHold = 0.2;
 
-/// Held, the game keeps the player facing where they are, so the left stick moves them without turning them. Held by the Strafe
-/// latch, and for the left stick alone while "Auto rotate player" is off (unless the right stick or a tap is aiming, which must
-/// be able to turn the player), or after a tap has had a moment to turn the player, so the stick cannot turn them away from what
-/// the tap aimed at. One owner for the button, so none releases what another holds.
+/// Held, the game keeps the player facing where they are, so the left stick moves them without turning them. Held by
+/// the Strafe latch, and for the left stick alone while "Auto rotate player" is off (unless the right stick or a tap is
+/// aiming, which must be able to turn the player), or after a tap has had a moment to turn the player, so the stick
+/// cannot turn them away from what the tap aimed at. One owner for the button, so none releases what another holds.
 static const int kStrafeButton = 10;
 static const NSTimeInterval kTapSettle = 0.12;
 static const NSTimeInterval kTapLinger = 0.25;
@@ -44,8 +44,8 @@ static BOOL sStrafePushed = NO;
 static NSInteger sStrafeTapGeneration = 0;
 
 static BOOL SKStrafeHolding(void) {
-    return sStrafeLatched ||
-           (sStrafeLeftActive && !sStrafeRightActive && ((sStrafeAutoRotateOff && !sStrafeTapDown) || sStrafeTapSettled));
+    return sStrafeLatched || (sStrafeLeftActive && !sStrafeRightActive &&
+                              ((sStrafeAutoRotateOff && !sStrafeTapDown) || sStrafeTapSettled));
 }
 
 static void SKStrafePush(void) {
@@ -62,29 +62,30 @@ void SKStrafeSetTapping(BOOL on) {
         sStrafeTapDown = YES;
         sStrafeTapSettled = NO;
         SKStrafePush();
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapSettle * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if (generation != sStrafeTapGeneration) return;
-            sStrafeTapSettled = YES;
-            SKStrafePush();
-        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapSettle * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+                         if (generation != sStrafeTapGeneration) return;
+                         sStrafeTapSettled = YES;
+                         SKStrafePush();
+                       });
         return;
     }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kTapLinger * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (generation != sStrafeTapGeneration) return;
-        sStrafeTapDown = NO;
-        sStrafeTapSettled = NO;
-        SKStrafePush();
+      if (generation != sStrafeTapGeneration) return;
+      sStrafeTapDown = NO;
+      sStrafeTapSettled = NO;
+      SKStrafePush();
     });
 }
 
-/// After a menu interaction the game stops treating Strafe as held but our reported state never changed: release for a moment and hold again.
+/// After a menu interaction the game stops treating Strafe as held but our reported state never changed: release for a
+/// moment and hold again.
 void SKStrafeReassert(void) {
     if (!SKStrafeHolding()) return;
     sk_gamepad_set_button(kStrafeButton, NO);
     sStrafePushed = NO;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SKStrafePush();
-    });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                   ^{ SKStrafePush(); });
 }
 
 static void SKEmitNode(SKControlNode *node, BOOL pressed) {
@@ -104,8 +105,9 @@ static void SKEmitNode(SKControlNode *node, BOOL pressed) {
 
 #pragma mark - Button glyphs
 
-/// Vector glyphs on a 24x24 grid; path data and colours identical to Android's ControlGlyphs.kt (keep in step). Colours from the
-/// game's HUD icons: attack red, buff-ring cyan for Dodge, stun-star gold for Bash; Defend a deeper blue to read apart from Dodge.
+/// Vector glyphs on a 24x24 grid; path data and colours identical to Android's ControlGlyphs.kt (keep in step). Colours
+/// from the game's HUD icons: attack red, buff-ring cyan for Dodge, stun-star gold for Bash; Defend a deeper blue to
+/// read apart from Dodge.
 static const CGFloat SKGlyphGrid = 24.0f;
 
 @interface SKGlyph : NSObject
@@ -131,18 +133,22 @@ static SKGlyph *SKGlyphForNode(NSString *nodeId) {
         return glyph;
       };
       glyphs = @{
-          @"btn_strafe" : make(@"M2 6 L15 6 L15 3.5 L22 7.5 L15 11.5 L15 9 L2 9 Z "
-                               @"M22 15 L9 15 L9 12.5 L2 16.5 L9 20.5 L9 18 L22 18 Z", 0xFFFFFF, NO),
-          @"btn_defend" : make(@"M12 2 L20 5 L20 11 C20 16.5 16.5 20.5 12 22 C7.5 20.5 4 16.5 4 11 L4 5 Z",
-                               0x3B82F6, YES),
-          @"btn_attack" : make(@"M19.4 4.6 L18.6 8.7 L11.5 15.7 L8.3 12.5 L15.3 5.4 Z "
-                               @"M5.8 10.0 L14.0 18.2 L12.3 19.9 L4.1 11.7 Z "
-                               @"M7.3 15.0 L9.0 16.7 L6.5 19.2 L4.8 17.5 Z "
-                               @"M4.2 16.9 L7.1 19.8 L6.0 21.0 L3.0 18.0 Z", 0xEB2121, YES),
-          @"btn_dodge" : make(@"M3 5 L10 12 L3 19 L6.6 19 L13.6 12 L6.6 5 Z "
-                              @"M11 5 L18 12 L11 19 L14.6 19 L21.6 12 L14.6 5 Z", 0x28D9FF, YES),
-          @"btn_shieldbash" : make(@"M12.0 1.5 L14.6 8.4 L22.0 8.8 L16.2 13.4 L18.2 20.5 L12.0 16.4 "
-                                   @"L5.8 20.5 L7.8 13.4 L2.0 8.8 L9.4 8.4 Z", 0xFEB200, YES),
+          @"btn_strafe": make(@"M2 6 L15 6 L15 3.5 L22 7.5 L15 11.5 L15 9 L2 9 Z "
+                              @"M22 15 L9 15 L9 12.5 L2 16.5 L9 20.5 L9 18 L22 18 Z",
+                              0xFFFFFF, NO),
+          @"btn_defend":
+              make(@"M12 2 L20 5 L20 11 C20 16.5 16.5 20.5 12 22 C7.5 20.5 4 16.5 4 11 L4 5 Z", 0x3B82F6, YES),
+          @"btn_attack": make(@"M19.4 4.6 L18.6 8.7 L11.5 15.7 L8.3 12.5 L15.3 5.4 Z "
+                              @"M5.8 10.0 L14.0 18.2 L12.3 19.9 L4.1 11.7 Z "
+                              @"M7.3 15.0 L9.0 16.7 L6.5 19.2 L4.8 17.5 Z "
+                              @"M4.2 16.9 L7.1 19.8 L6.0 21.0 L3.0 18.0 Z",
+                              0xEB2121, YES),
+          @"btn_dodge": make(@"M3 5 L10 12 L3 19 L6.6 19 L13.6 12 L6.6 5 Z "
+                             @"M11 5 L18 12 L11 19 L14.6 19 L21.6 12 L14.6 5 Z",
+                             0x28D9FF, YES),
+          @"btn_shieldbash": make(@"M12.0 1.5 L14.6 8.4 L22.0 8.8 L16.2 13.4 L18.2 20.5 L12.0 16.4 "
+                                  @"L5.8 20.5 L7.8 13.4 L2.0 8.8 L9.4 8.4 Z",
+                                  0xFEB200, YES),
       };
     });
     return glyphs[nodeId];
@@ -158,9 +164,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         [tokens addObject:[data substringWithRange:match.range]];
     }
     __block NSUInteger i = 0;
-    CGFloat (^num)(void) = ^CGFloat {
-      return i < tokens.count ? tokens[i++].doubleValue : 0;
-    };
+    CGFloat (^num)(void) = ^CGFloat { return i < tokens.count ? tokens[i++].doubleValue : 0; };
     while (i < tokens.count) {
         NSString *cmd = tokens[i++];
         if ([cmd isEqualToString:@"M"]) {
@@ -171,7 +175,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
             [path addLineToPoint:CGPointMake(x, y)];
         } else if ([cmd isEqualToString:@"C"]) {
             CGFloat x1 = num(), y1 = num(), x2 = num(), y2 = num(), x = num(), y = num();
-            [path addCurveToPoint:CGPointMake(x, y) controlPoint1:CGPointMake(x1, y1) controlPoint2:CGPointMake(x2, y2)];
+            [path addCurveToPoint:CGPointMake(x, y)
+                    controlPoint1:CGPointMake(x1, y1)
+                    controlPoint2:CGPointMake(x2, y2)];
         } else if ([cmd isEqualToString:@"Z"]) {
             [path closePath];
         }
@@ -219,9 +225,23 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     self.outline.path = [UIBezierPath bezierPathWithRect:self.bounds].CGPath;
 }
 
-- (void)releaseInput {}
+- (void)releaseInput {
+}
 
 @end
+
+#pragma mark - Haptics
+
+static void SKHaptic(UIImpactFeedbackStyle style) {
+    if (!SKHapticsEnabled()) return;
+    static NSMutableDictionary<NSNumber *, UIImpactFeedbackGenerator *> *generators;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ generators = [NSMutableDictionary new]; });
+    UIImpactFeedbackGenerator *generator = generators[@(style)];
+    if (!generator) generators[@(style)] = generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:style];
+    [generator impactOccurred];
+    [generator prepare];
+}
 
 #pragma mark - Button
 
@@ -306,8 +326,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _pressed = YES;
     if (self.node.isToggle) {
         _toggledOn = !_toggledOn;
+        SKHaptic(_toggledOn ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight);
         SKEmitNode(self.node, _toggledOn);
     } else {
+        SKHaptic(UIImpactFeedbackStyleLight);
         SKEmitNode(self.node, YES);
     }
     [self refreshFill];
@@ -397,7 +419,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)drawRect:(CGRect)rect {
     CGFloat radius = [self radius];
 
-    // The zone the stick may start in, always shown so the player knows where to put a thumb; the stick appears only under a held thumb.
+    // The zone the stick may start in, always shown so the player knows where to put a thumb; the stick appears only
+    // under a held thumb.
     CGRect zone = CGRectInset(self.bounds, 0.5f, 0.5f);
     UIBezierPath *square = [UIBezierPath bezierPathWithRoundedRect:zone
                                                       cornerRadius:MIN(zone.size.width, zone.size.height) * 0.12f];
@@ -463,6 +486,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     _dragging = YES;
+    SKHaptic(UIImpactFeedbackStyleSoft);
     _aimGeneration++;
     if (self.isRightStick) {
         sStrafeRightActive = YES;
@@ -491,11 +515,11 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         sk_gamepad_set_axis(5, -1.0f);
         NSInteger generation = ++_aimGeneration;
         __weak typeof(self) weakSelf = self;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAimHold * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            typeof(self) strongSelf = weakSelf;
-            if (strongSelf && strongSelf->_aimGeneration == generation) [strongSelf zeroAxes];
-        });
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAimHold * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                       ^{
+                         typeof(self) strongSelf = weakSelf;
+                         if (strongSelf && strongSelf->_aimGeneration == generation) [strongSelf zeroAxes];
+                       });
     } else {
         [self zeroAxes];
     }
@@ -508,7 +532,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)zeroAxes {
     sk_gamepad_set_axis(_axisX, 0.0f);
     sk_gamepad_set_axis(_axisY, 0.0f);
-    // The right stick zeroes after its aim hold, so Strafe stays off until the released attack has gone where it was aimed.
+    // The right stick zeroes after its aim hold, so Strafe stays off until the released attack has gone where it was
+    // aimed.
     if (self.isRightStick) {
         sStrafeRightActive = NO;
     } else {
@@ -529,7 +554,6 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 @end
 
-#import "SKGfxSettings.h"
 
 #pragma mark - Overlay
 
@@ -552,6 +576,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     UIStackView *_panelStack;
     UISwitch *_fpsSwitch;
     UISwitch *_cursorSwitch;
+    UISwitch *_hapticsSwitch;
     UISwitch *_avoidEdgesSwitch;
     UISlider *_sharpenSlider;
     UILabel *_sharpenLabel;
@@ -579,9 +604,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     self.opaque = NO;
 
     for (SKControlNode *node in _layout.nodes) {
-        SKControlView *view = (node.type == SKControlTypeButton)
-            ? [[SKButtonControl alloc] initWithNode:node]
-            : [[SKJoystickControl alloc] initWithNode:node];
+        SKControlView *view = (node.type == SKControlTypeButton) ? [[SKButtonControl alloc] initWithNode:node]
+                                                                 : [[SKJoystickControl alloc] initWithNode:node];
         [_controls addObject:view];
         [self addSubview:view];
     }
@@ -594,7 +618,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *hit = [super hitTest:point withEvent:event];
     if (self.editing) return hit ?: self;
-    // A stick's view is its zone, hit like any control; buttons are added after, so one over the zone wins. Else it falls through.
+    // A stick's view is its zone, hit like any control; buttons are added after, so one over the zone wins. Else it
+    // falls through.
     return hit == self ? nil : hit;
 }
 
@@ -632,11 +657,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     CGFloat panelWidth = MIN(320.0f, width - 40.0f);
     CGFloat contentHeight = [_panelStack systemLayoutSizeFittingSize:CGSizeMake(panelWidth - 32.0f, 0)
                                        withHorizontalFittingPriority:UILayoutPriorityRequired
-                                             verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 32.0f;
+                                             verticalFittingPriority:UILayoutPriorityFittingSizeLevel]
+                                .height +
+                            32.0f;
     CGFloat room = height - top - 12.0f;
     CGFloat panelHeight = MIN(contentHeight, room);
-    _panel.frame = CGRectMake((width - panelWidth) * 0.5f, top + (room - panelHeight) * 0.5f,
-                              panelWidth, panelHeight);
+    _panel.frame = CGRectMake((width - panelWidth) * 0.5f, top + (room - panelHeight) * 0.5f, panelWidth, panelHeight);
 
     [self dockNodePanel];
 }
@@ -647,15 +673,18 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     CGFloat dialogWidth = MIN(240.0f, width - 24.0f);
     CGFloat dialogHeight = [_nodeStack systemLayoutSizeFittingSize:CGSizeMake(dialogWidth - 24.0f, 0)
                                      withHorizontalFittingPriority:UILayoutPriorityRequired
-                                           verticalFittingPriority:UILayoutPriorityFittingSizeLevel].height + 24.0f;
+                                           verticalFittingPriority:UILayoutPriorityFittingSizeLevel]
+                               .height +
+                           24.0f;
     CGRect reserved[2] = {CGRectInset(_tabs.frame, -8, -8), CGRectMake(width - 150, 0, 150, 64)};
     CGRect control = _selected.frame;
-    CGPoint origin = SKDockPlace(CGSizeMake(width, height), CGSizeMake(dialogWidth, dialogHeight), &control, reserved,
-                                 2, 12, 16);
+    CGPoint origin =
+        SKDockPlace(CGSizeMake(width, height), CGSizeMake(dialogWidth, dialogHeight), &control, reserved, 2, 12, 16);
     _nodeSection.frame = CGRectMake(origin.x, origin.y, dialogWidth, dialogHeight);
 }
 
-/** Outside a level only the sticks and ESC stay (the only way out of a menu without a keyboard); the editor shows every button. */
+/** Outside a level only the sticks and ESC stay (the only way out of a menu without a keyboard); the editor shows every
+ * button. */
 - (BOOL)isHiddenByShowButtons:(SKControlNode *)node {
     return !_layout.actionBarVisible && !self.editing && node.type == SKControlTypeButton &&
            ![node.nodeId isEqualToString:@"btn_esc"];
@@ -665,6 +694,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     BOOL show = state != 0;
     if (_layout.actionBarVisible == show) return;
     _layout.actionBarVisible = show;
+    // Strafe's latch has no later tap to release it once its button is hidden.
+    if (!show) {
+        for (SKControlView *view in _controls) {
+            if (view.node.type == SKControlTypeButton) [view releaseInput];
+        }
+    }
     [self applyAppearance];
 }
 
@@ -701,7 +736,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         }
         view.userInteractionEnabled = !self.editing;
     }
-    // SK reads the virtual pad only while it reports connected: this gate disables the controls rather than hiding them.
+    // SK reads the virtual pad only while it reports connected: this gate disables the controls rather than hiding
+    // them.
     sk_gamepad_set_virtual_active(_layout.controlsEnabled);
     [self syncFacingLock];
 
@@ -721,7 +757,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)toggleEditMode {
-    // A control held when the mode flips stops receiving touches: release it or its input stays latched in the gamepad mailbox.
+    // A control held when the mode flips stops receiving touches: release it or its input stays latched in the gamepad
+    // mailbox.
     for (SKControlView *view in _controls) [view releaseInput];
     _editing = !_editing;
     _tabs.hidden = !_editing;
@@ -755,8 +792,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     _nodeSection.hidden = !(_editing && _page == 0 && control);
     if (control) {
-        _nodeTitle.text = [NSString stringWithFormat:@"Settings: %@",
-                           control.node.label.length ? control.node.label : control.node.nodeId];
+        _nodeTitle.text = [NSString
+            stringWithFormat:@"Settings: %@", control.node.label.length ? control.node.label : control.node.nodeId];
         _visibleSwitch.on = control.node.visible;
         _autoRotateRow.hidden = control.node.type != SKControlTypeJoystickLeft;
         _autoRotateSwitch.on = control.node.autoRotate;
@@ -776,7 +813,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!self.editing || _page != 0) return;
     CGPoint point = [touches.anyObject locationInView:self];
-    // Only panels on screen swallow a tap: a hidden one keeps its frame, and the Settings panel's is where most bottom-row buttons sit.
+    // Only panels on screen swallow a tap: a hidden one keeps its frame, and the Settings panel's is where most
+    // bottom-row buttons sit.
     if (!_panel.hidden && CGRectContainsPoint(_panel.frame, point)) return;
     if (!_nodeSection.hidden && CGRectContainsPoint(_nodeSection.frame, point)) return;
 
@@ -855,7 +893,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     button.layer.cornerRadius = 8;
     button.layer.borderWidth = 1;
     button.layer.borderColor = pink.CGColor;
-    [button setTitleColor:filled ? UIColor.whiteColor : [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1]
+    [button setTitleColor:filled ? UIColor.whiteColor
+                                 : [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1]
                  forState:UIControlStateNormal];
     button.titleLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     button.titleLabel.numberOfLines = 2;
@@ -914,7 +953,14 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _avoidEdgesSwitch = [UISwitch new];
     _avoidEdgesSwitch.onTintColor = SKThemeColor();
     _avoidEdgesSwitch.on = [[NSUserDefaults.standardUserDefaults objectForKey:@"avoid_screen_edges"] boolValue];
-    [_avoidEdgesSwitch addTarget:self action:@selector(onAvoidEdgesChanged) forControlEvents:UIControlEventValueChanged];
+    [_avoidEdgesSwitch addTarget:self
+                          action:@selector(onAvoidEdgesChanged)
+                forControlEvents:UIControlEventValueChanged];
+
+    _hapticsSwitch = [UISwitch new];
+    _hapticsSwitch.onTintColor = SKThemeColor();
+    _hapticsSwitch.on = SKHapticsEnabled();
+    [_hapticsSwitch addTarget:self action:@selector(onHapticsChanged) forControlEvents:UIControlEventValueChanged];
 
     _cursorSwitch = [UISwitch new];
     _cursorSwitch.onTintColor = SKThemeColor();
@@ -967,7 +1013,9 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     _scaleLabel = [self panelLabel:@""];
     _autoRotateSwitch = [UISwitch new];
     _autoRotateSwitch.onTintColor = SKThemeColor();
-    [_autoRotateSwitch addTarget:self action:@selector(onAutoRotateChanged) forControlEvents:UIControlEventValueChanged];
+    [_autoRotateSwitch addTarget:self
+                          action:@selector(onAutoRotateChanged)
+                forControlEvents:UIControlEventValueChanged];
     _autoRotateRow = [self rowWithLabel:@"Auto rotate player" control:_autoRotateSwitch];
     _autoRotateRow.hidden = YES;
 
@@ -992,12 +1040,13 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     ]];
     _nodeSection.hidden = YES;
 
-    _tabs = [[UISegmentedControl alloc] initWithItems:@[
-        NSLocalizedString(@"Edit", nil), NSLocalizedString(@"Settings", nil)]];
+    _tabs = [[UISegmentedControl alloc]
+        initWithItems:@[NSLocalizedString(@"Edit", nil), NSLocalizedString(@"Settings", nil)]];
     _tabs.selectedSegmentIndex = 0;
     _tabs.selectedSegmentTintColor = SKThemeColor();
-    [_tabs setTitleTextAttributes:@{NSForegroundColorAttributeName : UIColor.whiteColor} forState:UIControlStateNormal];
-    [_tabs setTitleTextAttributes:@{NSForegroundColorAttributeName : UIColor.whiteColor} forState:UIControlStateSelected];
+    [_tabs setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor} forState:UIControlStateNormal];
+    [_tabs setTitleTextAttributes:@{NSForegroundColorAttributeName: UIColor.whiteColor}
+                         forState:UIControlStateSelected];
     _tabs.backgroundColor = [UIColor colorWithWhite:0 alpha:0.70];
     _tabs.hidden = YES;
     [_tabs addTarget:self action:@selector(onTabChanged) forControlEvents:UIControlEventValueChanged];
@@ -1009,6 +1058,7 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self rowWithLabel:@"Show Controls" control:_enableSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Haptic feedback", nil) control:_hapticsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
         [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
@@ -1104,7 +1154,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [self applyAppearance];
 }
 
-/// Locking again lifts a scale below the floor back up and tells the game; otherwise the scale stays and only the range moves.
+/// Locking again lifts a scale below the floor back up and tells the game; otherwise the scale stays and only the range
+/// moves.
 - (void)onUnlockChanged {
     SKGfxSetUnlockLowResolutions(_unlockSwitch.on);
     float floor = SKGfxMinRenderScale(_unlockSwitch.on);
@@ -1149,14 +1200,16 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)onResolutionCommitted {
-    _layout.renderScale = MIN(MAX(_resolutionSlider.value, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
+    _layout.renderScale =
+        MIN(MAX(_resolutionSlider.value, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     [_layout save];
     [self.delegate touchOverlay:self didChangeRenderScale:_layout.renderScale];
 }
 
 #pragma mark Graphics
 
-/// Greyed out at 100% resolution (needs a scene smaller than the window); the hint says what to change and what the offscreen features share.
+/// Greyed out at 100% resolution (needs a scene smaller than the window); the hint says what to change and what the
+/// offscreen features share.
 - (void)refreshGfxPanel {
     int percent = (int)lround(_sharpenSlider.value);
     _sharpenLabel.text = percent > 0 ? [NSString stringWithFormat:@"Sharpening: %d%%", percent] : @"Sharpening: off";
@@ -1182,6 +1235,10 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
     [NSUserDefaults.standardUserDefaults setBool:_avoidEdgesSwitch.on forKey:@"avoid_screen_edges"];
     if ([self.delegate respondsToSelector:@selector(touchOverlay:didChangeAvoidEdges:)])
         [self.delegate touchOverlay:self didChangeAvoidEdges:_avoidEdgesSwitch.on];
+}
+
+- (void)onHapticsChanged {
+    SKSetHapticsEnabled(_hapticsSwitch.on);
 }
 
 - (void)onCursorChanged {
@@ -1233,12 +1290,12 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kResetConfirmWindow * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
-            typeof(self) strongSelf = weakSelf;
-            if (strongSelf && strongSelf->_resetArmed) {
-                strongSelf->_resetArmed = NO;
-                [strongSelf updateResetButton];
-            }
-        });
+                         typeof(self) strongSelf = weakSelf;
+                         if (strongSelf && strongSelf->_resetArmed) {
+                             strongSelf->_resetArmed = NO;
+                             [strongSelf updateResetButton];
+                         }
+                       });
         return;
     }
     _resetArmed = NO;
@@ -1281,7 +1338,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 }
 
 - (void)applySharedLayout:(SKSharedLayout *)shared {
-    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; the combat buttons keep following the game
+    [_layout applySharedLayout:shared];  // mutates the nodes the control views hold; the combat buttons keep following
+                                         // the game
     [_layout save];
 
     _opacitySlider.value = _layout.globalOpacity;

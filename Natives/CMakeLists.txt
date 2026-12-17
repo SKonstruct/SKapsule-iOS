@@ -36,10 +36,18 @@ add_executable(SKapsule
   AppDelegate.m
   SceneDelegate.m
   LauncherViewController.m
+  SKBrandLogo.m
+  SKSnowView.m
+  SKEventTheme.m
   SKZipUtils.m
   SKModManager.m
   SKModOrder.m
   SKModPack.m
+  SKModsImport.m
+  SKModsList.m
+  SKModsScan.m
+  SKModsState.m
+  SKModsViewController.m
   SKServers.m
   SKCredentials.m
   GameViewController.m
@@ -54,6 +62,7 @@ add_executable(SKapsule
   NativeBridge.m
   SKInstaller.m
   SKNewsFeed.m
+  SKWebToolsViewController.m
   SKBuiltinJIT.m
   SKJITPairing.m
   SKJITSetupViewController.m
@@ -101,10 +110,13 @@ target_link_libraries(SKapsule
   "-framework QuartzCore"
   "-framework OpenGLES"
   "-framework UIKit"
+  "-framework CoreMotion"
   "-framework GameController"
+  "-framework AVFoundation"
   "-framework IOKit"
   "-framework Security"
   "-framework SafariServices"
+  "-framework WebKit"
   "-framework UniformTypeIdentifiers"
   "-framework BackgroundTasks"
   "-framework UserNotifications"

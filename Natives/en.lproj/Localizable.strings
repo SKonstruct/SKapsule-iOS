@@ -59,11 +59,8 @@
 
 "Done" = "Done";
 
-"Download Failed" = "Download Failed";
 
-"Get SirDank's Modpack" = "Get SirDank's Modpack";
 
-"Downloading Mods" = "Downloading Mods";
 
 "Edit Controls" = "Edit Controls";
 "Graphics Settings" = "Graphics Settings";
@@ -266,9 +263,7 @@
 "My layout" = "My layout";
 
 /* Modpack button */
-"Update Modpack" = "Update Modpack";
 
-"Modpack up to date" = "Modpack up to date";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "Show FPS counter";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "Enter the code Steam emailed to you.";
 
 "That code was not accepted." = "That code was not accepted.";
+
+"Haptic feedback" = "Haptic feedback";
+
+"Web Tools" = "Web Tools";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "Auction House prices: search by item, UVs and price, and set alerts.";
+
+"Find items, discover merchants with stock, and build your next costume." = "Find items, discover merchants with stock, and build your next costume.";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank.";
+
+
+"Reload" = "Reload";
+
+"Open in browser" = "Open in browser";
+
+"Back" = "Back";
+
+"Keep open and return to the launcher" = "Keep open and return to the launcher";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "%1$@ could not be read and is skipped";
+"%1$@ was added as %2$@ because that name was taken." = "%1$@ was added as %2$@ because that name was taken.";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "%1$ld mods inside";
+"%1$ld of %2$ld shown · %3$ld on" = "%1$ld of %2$ld shown · %3$ld on";
+"%1$ld protected game files are left out" = "%1$ld protected game files are left out";
+"%1$ld selected" = "%1$ld selected";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "A preset keeps which mods are on. Choose it later to switch to exactly those mods.";
+"A preset with this name exists. Saving replaces it." = "A preset with this name exists. Saving replaces it.";
+"Add a mod file, or install SirDank's Modpack above." = "Add a mod file, or install SirDank's Modpack above.";
+"Add mods" = "Add mods";
+"Added %1$@" = "Added %1$@";
+"Added %1$ld mods" = "Added %1$ld mods";
+"All" = "All";
+"All types" = "All types";
+"Audio" = "Audio";
+"Automatic order" = "Automatic order";
+"Built for game version %1$@" = "Built for game version %1$@";
+"Change the search or the filters." = "Change the search or the filters.";
+"Checking…" = "Checking…";
+"Clear filters" = "Clear filters";
+"Clear selection" = "Clear selection";
+"Code" = "Code";
+"Could not check for updates" = "Could not check for updates";
+"Could not remove %1$@" = "Could not remove %1$@";
+"Could not update %1$ld: %2$@" = "Could not update %1$ld: %2$@";
+"Custom" = "Custom";
+"Delete preset" = "Delete preset";
+"Delete preset “%1$@”?" = "Delete preset “%1$@”?";
+"Disable" = "Disable";
+"Disabled" = "Disabled";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "Downloaded %1$ld, already current %2$ld, removed %3$ld.";
+"Enable" = "Enable";
+"Enabled" = "Enabled";
+"Every file is inside rsrc/, which the game is not known to read" = "Every file is inside rsrc/, which the game is not known to read";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "Every mod will be switched on again and your presets and order are forgotten. The mod files are kept.";
+"File %1$ld of %2$ld" = "File %1$ld of %2$ld";
+"Game files" = "Game files";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub is limiting requests from this connection. Try again in an hour.";
+"Install" = "Install";
+"Its mod.json cannot be read" = "Its mod.json cannot be read";
+"Modpack" = "Modpack";
+"Mods" = "Mods";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "Mods lower in the list win when two change the same file. Clear the filters to move them.";
+"Move down" = "Move down";
+"Move up" = "Move up";
+"No mods match" = "No mods match";
+"No mods yet" = "No mods yet";
+"Not installed" = "Not installed";
+"Overridden by %1$@" = "Overridden by %1$@";
+"Overrides %1$@" = "Overrides %1$@";
+"Preset options" = "Preset options";
+"Preset: %1$@" = "Preset: %1$@";
+"Reading the modpack list…" = "Reading the modpack list…";
+"Remove" = "Remove";
+"Remove %1$ld mods?" = "Remove %1$ld mods?";
+"Rename" = "Rename";
+"Rename preset" = "Rename preset";
+"Rename preset…" = "Rename preset…";
+"Reset mod settings" = "Reset mod settings";
+"Reset mod settings?" = "Reset mod settings?";
+"Retry" = "Retry";
+"Save as preset" = "Save as preset";
+"Save as preset…" = "Save as preset…";
+"Search mods" = "Search mods";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "Some files were not added";
+"Stopped. Nothing was removed." = "Stopped. Nothing was removed.";
+"Switch %1$@ on or off" = "Switch %1$@ on or off";
+"Text" = "Text";
+"Textures" = "Textures";
+"The connection dropped. Check your connection and try again." = "The connection dropped. Check your connection and try again.";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update.";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed.";
+"The mods stay as they are." = "The mods stay as they are.";
+"This file cannot be used" = "This file cannot be used";
+"This name is not available." = "This name is not available.";
+"Up to date" = "Up to date";
+"Update" = "Update";
+"Update available: %1$ld files to fetch or remove" = "Update available: %1$ld files to fetch or remove";
+"Warnings" = "Warnings";
+"a modpack with no readable mods inside" = "a modpack with no readable mods inside";
+"a name that starts with a dot is hidden and would be ignored" = "a name that starts with a dot is hidden and would be ignored";
+"by %1$@" = "by %1$@";
+"cannot be read" = "cannot be read";
+"could not be copied" = "could not be copied";
+"holds no files a mod could change" = "holds no files a mod could change";
+"its name cannot be used as a mod file name" = "its name cannot be used as a mod file name";
+"not a .zip, .jar or .modpack file" = "not a .zip, .jar or .modpack file";
+"not a usable mod" = "not a usable mod";
+"too large (over 1 GiB)" = "too large (over 1 GiB)";
+"too many mods with this name" = "too many mods with this name";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

@@ -21,19 +21,43 @@ static inline int SKGlfwKeyForChar(int cp) {
         if (cp == shiftedDigits[i]) return '0' + i;
     }
     switch (cp) {
-        case ' ': return 32;
-        case '\'': case '"': return 39;
-        case ',': case '<': return 44;
-        case '-': case '_': return 45;
-        case '.': case '>': return 46;
-        case '/': case '?': return 47;
-        case ';': case ':': return 59;
-        case '=': case '+': return 61;
-        case '[': case '{': return 91;
-        case '\\': case '|': return 92;
-        case ']': case '}': return 93;
-        case '`': case '~': return 96;
-        default: return kSKGlfwKeyUnknown;
+        case ' ':
+            return 32;
+        case '\'':
+        case '"':
+            return 39;
+        case ',':
+        case '<':
+            return 44;
+        case '-':
+        case '_':
+            return 45;
+        case '.':
+        case '>':
+            return 46;
+        case '/':
+        case '?':
+            return 47;
+        case ';':
+        case ':':
+            return 59;
+        case '=':
+        case '+':
+            return 61;
+        case '[':
+        case '{':
+            return 91;
+        case '\\':
+        case '|':
+            return 92;
+        case ']':
+        case '}':
+            return 93;
+        case '`':
+        case '~':
+            return 96;
+        default:
+            return kSKGlfwKeyUnknown;
     }
 }
 

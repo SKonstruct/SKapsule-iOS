@@ -14,13 +14,13 @@ typedef NS_ENUM(NSInteger, SKServerProblem) {
     SKServerProblemURL,
 };
 
-extern NSString *const SKServerIdKey;         ///< string
-extern NSString *const SKServerNameKey;       ///< string
-extern NSString *const SKServerHostKey;       ///< string
-extern NSString *const SKServerPortKey;       ///< NSNumber
-extern NSString *const SKServerPublicKeyKey;  ///< string, "modulus#exponent" in hex; blank uses Official's
-extern NSString *const SKServerClientURLKey;  ///< string, optional; blank uses Official's
-extern NSString *const SKServerContentURLKey; ///< string, optional; blank uses Official's
+extern NSString *const SKServerIdKey;          ///< string
+extern NSString *const SKServerNameKey;        ///< string
+extern NSString *const SKServerHostKey;        ///< string
+extern NSString *const SKServerPortKey;        ///< NSNumber
+extern NSString *const SKServerPublicKeyKey;   ///< string, "modulus#exponent" in hex; blank uses Official's
+extern NSString *const SKServerClientURLKey;   ///< string, optional; blank uses Official's
+extern NSString *const SKServerContentURLKey;  ///< string, optional; blank uses Official's
 
 /// A server is only connection settings: the stock client is pointed at it by rewriting the keys in code/config.jar's
 /// deployment.properties, as KnightLauncher does.
@@ -45,13 +45,16 @@ extern NSString *const SKServerContentURLKey; ///< string, optional; blank uses 
 
 + (nullable NSString *)manifestVersionInText:(nullable NSString *)text;
 
-/// The game's updater would replace config.jar after our edit and the game would silently connect to Official. An unreachable or
-/// unreadable manifest counts as no update, so an offline private server still launches. Blocks: call off the main queue.
+/// The game's updater would replace config.jar after our edit and the game would silently connect to Official. An
+/// unreachable or unreadable manifest counts as no update, so an offline private server still launches. Blocks: call
+/// off the main queue.
 + (BOOL)updatePendingForGameAtPath:(NSString *)skPath;
 
-/// An untouched jar is not rewritten. Error code 1 means the jar is missing (game not installed); on any failure the original is
-/// left as it was. Call off the main queue.
-+ (BOOL)applyServer:(nullable NSDictionary *)server toConfigJar:(NSString *)jarPath error:(NSError *_Nullable *_Nullable)error;
+/// An untouched jar is not rewritten. Error code 1 means the jar is missing (game not installed); on any failure the
+/// original is left as it was. Call off the main queue.
++ (BOOL)applyServer:(nullable NSDictionary *)server
+        toConfigJar:(NSString *)jarPath
+              error:(NSError *_Nullable *_Nullable)error;
 
 @end
 

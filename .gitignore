@@ -24,3 +24,6 @@ external/bootstrap/build/
 /build
 /Natives/build_xcode
 xcode-log.txt
+
+# Claude Code: personal overrides stay local
+.claude/settings.local.json

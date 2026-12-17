@@ -59,11 +59,8 @@
 
 "Done" = "完成";
 
-"Download Failed" = "下载失败";
 
-"Get SirDank's Modpack" = "下载模组包";
 
-"Downloading Mods" = "正在下载模组";
 
 "Edit Controls" = "编辑控制";
 "Graphics Settings" = "图形设置";
@@ -266,9 +263,7 @@
 "My layout" = "我的布局";
 
 /* Modpack button */
-"Update Modpack" = "更新模组包";
 
-"Modpack up to date" = "模组包已是最新";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "显示FPS计数器";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "请输入Steam通过电子邮件发送给您的验证码。";
 
 "That code was not accepted." = "该验证码未被接受。";
+
+"Haptic feedback" = "触觉反馈";
+
+"Web Tools" = "网络工具";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "拍卖行价格：按物品、UV 和价格搜索，并设置提醒。";
+
+"Find items, discover merchants with stock, and build your next costume." = "查找物品，发现有库存的商人，搭配你的下一套服装。";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "浏览 Spiral Knights 的传送门地图。这是一个社区查看器的分支，由 SirDank 运营。";
+
+
+"Reload" = "重新加载";
+
+"Open in browser" = "在浏览器中打开";
+
+"Back" = "返回";
+
+"Keep open and return to the launcher" = "保持打开并返回启动器";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "无法读取 %1$@，已跳过";
+"%1$@ was added as %2$@ because that name was taken." = "名称已被占用，%1$@ 已添加为 %2$@。";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "内含 %1$ld 个模组";
+"%1$ld of %2$ld shown · %3$ld on" = "显示 %1$ld / %2$ld · 已启用 %3$ld";
+"%1$ld protected game files are left out" = "已排除 %1$ld 个受保护的游戏文件";
+"%1$ld selected" = "已选 %1$ld 个";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "预设会记住哪些模组已启用。之后选择它即可恢复到这些模组。";
+"A preset with this name exists. Saving replaces it." = "已有同名预设。保存会替换它。";
+"Add a mod file, or install SirDank's Modpack above." = "添加模组文件，或安装上方的 SirDank's Modpack。";
+"Add mods" = "添加模组";
+"Added %1$@" = "已添加 %1$@";
+"Added %1$ld mods" = "已添加 %1$ld 个模组";
+"All" = "全部";
+"All types" = "所有类型";
+"Audio" = "音频";
+"Automatic order" = "自动排序";
+"Built for game version %1$@" = "适用于游戏版本 %1$@";
+"Change the search or the filters." = "请更改搜索或筛选条件。";
+"Checking…" = "正在检查…";
+"Clear filters" = "清除筛选";
+"Clear selection" = "取消选择";
+"Code" = "代码";
+"Could not check for updates" = "无法检查更新";
+"Could not remove %1$@" = "无法移除 %1$@";
+"Could not update %1$ld: %2$@" = "%1$ld 个未能更新：%2$@";
+"Custom" = "自定义";
+"Delete preset" = "删除预设";
+"Delete preset “%1$@”?" = "删除预设“%1$@”？";
+"Disable" = "停用";
+"Disabled" = "已停用";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "已下载 %1$ld 个，已是最新 %2$ld 个，已移除 %3$ld 个。";
+"Enable" = "启用";
+"Enabled" = "已启用";
+"Every file is inside rsrc/, which the game is not known to read" = "所有文件都在 rsrc/ 内，游戏可能不会读取";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "所有模组将重新启用，预设和顺序将被清除。模组文件会保留。";
+"File %1$ld of %2$ld" = "文件 %1$ld / %2$ld";
+"Game files" = "游戏文件";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub 正在限制此连接的请求。请一小时后重试。";
+"Install" = "安装";
+"Its mod.json cannot be read" = "无法读取其 mod.json";
+"Modpack" = "整合包";
+"Mods" = "模组";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "两个模组修改同一文件时，列表中靠下的优先。清除筛选后才能移动。";
+"Move down" = "下移";
+"Move up" = "上移";
+"No mods match" = "没有匹配的模组";
+"No mods yet" = "还没有模组";
+"Not installed" = "未安装";
+"Overridden by %1$@" = "被 %1$@ 覆盖";
+"Overrides %1$@" = "覆盖 %1$@";
+"Preset options" = "预设选项";
+"Preset: %1$@" = "预设：%1$@";
+"Reading the modpack list…" = "正在读取整合包列表…";
+"Remove" = "移除";
+"Remove %1$ld mods?" = "移除 %1$ld 个模组？";
+"Rename" = "重命名";
+"Rename preset" = "重命名预设";
+"Rename preset…" = "重命名预设…";
+"Reset mod settings" = "重置模组设置";
+"Reset mod settings?" = "重置模组设置？";
+"Retry" = "重试";
+"Save as preset" = "另存为预设";
+"Save as preset…" = "另存为预设…";
+"Search mods" = "搜索模组";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "部分文件未添加";
+"Stopped. Nothing was removed." = "已停止。未移除任何内容。";
+"Switch %1$@ on or off" = "开启或关闭 %1$@";
+"Text" = "文本";
+"Textures" = "贴图";
+"The connection dropped. Check your connection and try again." = "连接断开。请检查网络连接后重试。";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "这些文件将从模组文件夹中删除。SirDank's Modpack 的模组会在下次更新时恢复。";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "模组设置文件已损坏，无法读取开关、预设和顺序。未做任何更改。";
+"The mods stay as they are." = "模组保持不变。";
+"This file cannot be used" = "此文件无法使用";
+"This name is not available." = "此名称不可用。";
+"Up to date" = "已是最新";
+"Update" = "更新";
+"Update available: %1$ld files to fetch or remove" = "有可用更新：需下载或移除 %1$ld 个文件";
+"Warnings" = "警告";
+"a modpack with no readable mods inside" = "整合包内没有可读取的模组";
+"a name that starts with a dot is hidden and would be ignored" = "以点开头的名称会被隐藏并被忽略";
+"by %1$@" = "作者：%1$@";
+"cannot be read" = "无法读取";
+"could not be copied" = "无法复制";
+"holds no files a mod could change" = "没有模组可修改的文件";
+"its name cannot be used as a mod file name" = "此名称不能用作模组文件名";
+"not a .zip, .jar or .modpack file" = "不是 .zip、.jar 或 .modpack 文件";
+"not a usable mod" = "不是可用的模组";
+"too large (over 1 GiB)" = "太大（超过 1 GiB）";
+"too many mods with this name" = "同名模组过多";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

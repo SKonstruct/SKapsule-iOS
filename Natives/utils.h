@@ -5,7 +5,8 @@
 
 extern BOOL isJailbroken;
 
-/// Hand-rolled: `safeAreaInsets` mirrors the sensor-housing inset onto both sides and adds its own margin (wasted space beside the island).
+/// Hand-rolled: `safeAreaInsets` mirrors the sensor-housing inset onto both sides and adds its own margin (wasted space
+/// beside the island).
 UIEdgeInsets SKGameSafeAreaInsets(UIView *view);
 
 BOOL isJITEnabled(BOOL checkCSFlags);
@@ -24,20 +25,21 @@ BOOL DeviceHasJITFlags(JITFlags flags);
 // Exported so the AngelAuraMC libjvm can dlsym it to pick its codegen strategy.
 BOOL DeviceHasTXM(void);
 BOOL JIT26IsLikelyDebuggerKeepAttached(void);
-/// SIGTRAP handler for the JVM's `brk #0x69` JIT request. A servicing debugger's Mach exception port takes the trap first; without
-/// one the kernel would kill the process silently, so skip the instruction with x0 = 0 (the JVM then fails its mapping, loudly) and
-/// record it. Other traps keep their default.
+/// SIGTRAP handler for the JVM's `brk #0x69` JIT request. A servicing debugger's Mach exception port takes the trap
+/// first; without one the kernel would kill the process silently, so skip the instruction with x0 = 0 (the JVM then
+/// fails its mapping, loudly) and record it. Other traps keep their default.
 void skInstallJITTrapGuard(void);
 BOOL skJITTrapWasSkipped(void);
 NSURL *skJITEnableURL(void);
 NSString *skStageJITScriptToDocuments(void);
 
-/// SK's live set peaks near 300MB, so the JVM's ergonomics over-commit; KnightLauncher ships 512M, the default here is 1024M. Only the
-/// cap (the heap starts at 128M), stepped in 128MB, at most half of physical RAM so the heap cannot crowd the JIT mapping and textures
-/// into a jetsam kill.
+/// SK's live set peaks near 300MB, so the JVM's ergonomics over-commit; KnightLauncher ships 512M, the default here is
+/// 1024M. Only the cap (the heap starts at 128M), stepped in 128MB, at most half of physical RAM so the heap cannot
+/// crowd the JIT mapping and textures into a jetsam kill.
 #define SK_RAM_MIN_MB 512
 #define SK_RAM_STEP_MB 128
 #define SK_RAM_DEFAULT_MB 1024
+#define SK_RAM_NATIVE_RESERVE_MB 512
 
 int sk_ram_max_mb(void);
 int sk_ram_available_mb(void);

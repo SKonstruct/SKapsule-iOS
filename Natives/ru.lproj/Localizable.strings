@@ -59,11 +59,8 @@
 
 "Done" = "Готово";
 
-"Download Failed" = "Сбой загрузки";
 
-"Get SirDank's Modpack" = "Скачать модпак";
 
-"Downloading Mods" = "Загрузка модов";
 
 "Edit Controls" = "Настройка управления";
 "Graphics Settings" = "Настройки графики";
@@ -266,9 +263,7 @@
 "My layout" = "Моя раскладка";
 
 /* Modpack button */
-"Update Modpack" = "Обновить модпак";
 
-"Modpack up to date" = "Модпак актуален";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "Показывать счетчик FPS";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "Введите код, отправленный Steam на вашу почту.";
 
 "That code was not accepted." = "Этот код не принят.";
+
+"Haptic feedback" = "Тактильный отклик";
+
+"Web Tools" = "Веб-инструменты";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "Цены Аукционного дома: поиск по предмету, UV и цене, настройка уведомлений.";
+
+"Find items, discover merchants with stock, and build your next costume." = "Ищите предметы, находите торговцев с товаром и собирайте свой следующий костюм.";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "Просматривайте карты врат Spiral Knights. Форк общественного просмотрщика, который ведёт SirDank.";
+
+
+"Reload" = "Обновить";
+
+"Open in browser" = "Открыть в браузере";
+
+"Back" = "Назад";
+
+"Keep open and return to the launcher" = "Оставить открытым и вернуться в лаунчер";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "%1$@ не читается и пропущен";
+"%1$@ was added as %2$@ because that name was taken." = "%1$@ добавлен как %2$@, потому что имя занято.";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "Модов внутри: %1$ld";
+"%1$ld of %2$ld shown · %3$ld on" = "Показано %1$ld из %2$ld · включено %3$ld";
+"%1$ld protected game files are left out" = "Защищённых файлов игры исключено: %1$ld";
+"%1$ld selected" = "Выбрано: %1$ld";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "Пресет запоминает, какие моды включены. Выберите его позже, чтобы вернуть именно эти моды.";
+"A preset with this name exists. Saving replaces it." = "Пресет с таким названием уже есть. Сохранение заменит его.";
+"Add a mod file, or install SirDank's Modpack above." = "Добавьте файл мода или установите SirDank's Modpack выше.";
+"Add mods" = "Добавить моды";
+"Added %1$@" = "Добавлен: %1$@";
+"Added %1$ld mods" = "Добавлено модов: %1$ld";
+"All" = "Все";
+"All types" = "Все типы";
+"Audio" = "Звук";
+"Automatic order" = "Автоматический порядок";
+"Built for game version %1$@" = "Создан для версии игры %1$@";
+"Change the search or the filters." = "Измените поиск или фильтры.";
+"Checking…" = "Проверка…";
+"Clear filters" = "Сбросить фильтры";
+"Clear selection" = "Снять выбор";
+"Code" = "Код";
+"Could not check for updates" = "Не удалось проверить обновления";
+"Could not remove %1$@" = "Не удалось удалить %1$@";
+"Could not update %1$ld: %2$@" = "Не удалось обновить %1$ld: %2$@";
+"Custom" = "Свой набор";
+"Delete preset" = "Удалить пресет";
+"Delete preset “%1$@”?" = "Удалить пресет «%1$@»?";
+"Disable" = "Выключить";
+"Disabled" = "Выключенные";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "Загружено %1$ld, уже актуально %2$ld, удалено %3$ld.";
+"Enable" = "Включить";
+"Enabled" = "Включённые";
+"Every file is inside rsrc/, which the game is not known to read" = "Все файлы в rsrc/, который игра, вероятно, не читает";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "Все моды снова включатся, пресеты и порядок будут забыты. Файлы модов сохранятся.";
+"File %1$ld of %2$ld" = "Файл %1$ld из %2$ld";
+"Game files" = "Файлы игры";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub ограничивает запросы с этого подключения. Повторите через час.";
+"Install" = "Установить";
+"Its mod.json cannot be read" = "Не читается mod.json";
+"Modpack" = "Модпак";
+"Mods" = "Моды";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "Моды ниже в списке побеждают, если два меняют один файл. Сбросьте фильтры, чтобы переместить их.";
+"Move down" = "Ниже";
+"Move up" = "Выше";
+"No mods match" = "Моды не найдены";
+"No mods yet" = "Модов пока нет";
+"Not installed" = "Не установлен";
+"Overridden by %1$@" = "Заменён модом %1$@";
+"Overrides %1$@" = "Заменяет %1$@";
+"Preset options" = "Параметры пресета";
+"Preset: %1$@" = "Пресет: %1$@";
+"Reading the modpack list…" = "Чтение списка модпака…";
+"Remove" = "Удалить";
+"Remove %1$ld mods?" = "Удалить моды (%1$ld)?";
+"Rename" = "Переименовать";
+"Rename preset" = "Переименовать пресет";
+"Rename preset…" = "Переименовать пресет…";
+"Reset mod settings" = "Сбросить настройки модов";
+"Reset mod settings?" = "Сбросить настройки модов?";
+"Retry" = "Повторить";
+"Save as preset" = "Сохранить как пресет";
+"Save as preset…" = "Сохранить как пресет…";
+"Search mods" = "Поиск модов";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "Некоторые файлы не добавлены";
+"Stopped. Nothing was removed." = "Остановлено. Ничего не удалено.";
+"Switch %1$@ on or off" = "Включить или выключить %1$@";
+"Text" = "Текст";
+"Textures" = "Текстуры";
+"The connection dropped. Check your connection and try again." = "Связь прервана. Проверьте соединение и повторите попытку.";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "Файлы будут удалены из папки модов. Моды из SirDank's Modpack вернутся при следующем обновлении.";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "Файл настроек модов повреждён, поэтому переключатели, пресеты и порядок не читаются. Ничего не изменено.";
+"The mods stay as they are." = "Моды останутся как есть.";
+"This file cannot be used" = "Этот файл нельзя использовать";
+"This name is not available." = "Это название недоступно.";
+"Up to date" = "Актуально";
+"Update" = "Обновить";
+"Update available: %1$ld files to fetch or remove" = "Есть обновление: файлов для загрузки или удаления: %1$ld";
+"Warnings" = "Предупреждения";
+"a modpack with no readable mods inside" = "модпак без читаемых модов";
+"a name that starts with a dot is hidden and would be ignored" = "имя, начинающееся с точки, скрыто и будет проигнорировано";
+"by %1$@" = "автор: %1$@";
+"cannot be read" = "не читается";
+"could not be copied" = "не удалось скопировать";
+"holds no files a mod could change" = "нет файлов, которые мод мог бы изменить";
+"its name cannot be used as a mod file name" = "имя нельзя использовать как имя файла мода";
+"not a .zip, .jar or .modpack file" = "не файл .zip, .jar или .modpack";
+"not a usable mod" = "непригодный мод";
+"too large (over 1 GiB)" = "слишком большой (больше 1 ГиБ)";
+"too many mods with this name" = "слишком много модов с таким именем";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";

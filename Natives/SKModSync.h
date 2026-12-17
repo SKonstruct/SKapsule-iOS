@@ -19,15 +19,16 @@ typedef NS_ENUM(NSInteger, SKModSyncAction) {
     SKModSyncRestore,
 };
 
-/// `jars` is the game fingerprint. `storedMods` / `storedJars` are nil before anything was ever applied or reset; `storedMods` is "" after a restore
-/// with no mods.
+/// `jars` is the game fingerprint. `storedMods` / `storedJars` are nil before anything was ever applied or reset;
+/// `storedMods` is "" after a restore with no mods.
 static inline SKModSyncAction SKModSyncDecide(BOOL gameInstalled, NSString *mods, NSString *jars,
-                                               NSString *_Nullable storedMods, NSString *_Nullable storedJars) {
+                                              NSString *_Nullable storedMods, NSString *_Nullable storedJars) {
     if (!gameInstalled) return SKModSyncNone;
     BOOL haveMods = mods.length > 0;
     if (storedMods == nil) return haveMods ? SKModSyncApply : SKModSyncNone;
     if (!haveMods) return storedMods.length > 0 ? SKModSyncRestore : SKModSyncNone;
-    return ([mods isEqualToString:storedMods] && [jars isEqualToString:storedJars ?: @""]) ? SKModSyncNone : SKModSyncApply;
+    return ([mods isEqualToString:storedMods] && [jars isEqualToString:storedJars ?: @""]) ? SKModSyncNone
+                                                                                           : SKModSyncApply;
 }
 
 NS_ASSUME_NONNULL_END

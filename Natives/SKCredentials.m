@@ -32,7 +32,10 @@ static NSMutableDictionary *SKQuery(NSString *serverId) {
     NSString *text = [[NSString alloc] initWithData:(__bridge_transfer NSData *)result encoding:NSUTF8StringEncoding];
     NSRange split = [text rangeOfString:@"\n"];
     if (split.location == NSNotFound || split.location == 0 || NSMaxRange(split) == text.length) return nil;
-    return @{@"username": [text substringToIndex:split.location], @"password": [text substringFromIndex:NSMaxRange(split)]};
+    return @{
+        @"username": [text substringToIndex:split.location],
+        @"password": [text substringFromIndex:NSMaxRange(split)]
+    };
 }
 
 + (void)deleteLoginForServerId:(NSString *)serverId {

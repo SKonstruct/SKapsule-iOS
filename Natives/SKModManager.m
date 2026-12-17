@@ -1,67 +1,122 @@
 #import "SKModManager.h"
-#import "SKModOrder.h"
-#import "SKZipUtils.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <UIKit/UIKit.h>
+#import "SKInstaller.h"
+#import "SKModOrder.h"
+#import "SKModsState.h"
+#import "SKZipUtils.h"
 
-/** Lowercased, compared case-insensitively as KnightLauncher does; mirrors its ModManager.FILTER_LIST (configs that often collide with game updates). */
+/** Lowercased, compared case-insensitively as KnightLauncher does; mirrors its ModManager.FILTER_LIST (configs that
+ * often collide with game updates). */
 static NSSet<NSString *> *SKModFilteredFiles(void) {
     static NSSet<NSString *> *files;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
       NSArray *protectedFiles = @[
-          @"config/accessory.dat", @"config/accessory.xml",
-          @"config/actor.dat", @"config/actor.xml",
-          @"config/area.dat", @"config/area.xml",
-          @"config/attack.dat", @"config/attack.xml",
-          @"config/battle_sprite.dat", @"config/battle_sprite.xml",
-          @"config/behavior.dat", @"config/behavior.xml",
-          @"config/catalog.dat", @"config/catalog.xml",
-          @"config/conversation.dat", @"config/conversation.xml",
-          @"config/cursor.dat", @"config/cursor.xml",
-          @"config/depot_catalog.dat", @"config/depot_catalog.xml",
-          @"config/depth_scale.dat", @"config/depth_scale.xml",
-          @"config/description.dat", @"config/description.xml",
-          @"config/effect.dat", @"config/effect.xml",
-          @"config/emote.dat", @"config/emote.xml",
-          @"config/event.dat", @"config/event.xml",
-          @"config/fire_action.dat", @"config/fire_action.xml",
-          @"config/font.dat", @"config/font.xml",
-          @"config/forge_property.dat", @"config/forge_property.xml",
-          @"config/gift.dat", @"config/gift.xml",
-          @"config/ground.dat", @"config/ground.xml",
-          @"config/harness.dat", @"config/harness.xml",
-          @"config/interact.dat", @"config/interact.xml",
-          @"config/interface_script.dat", @"config/interface_script.xml",
-          @"config/item.dat", @"config/item.xml",
-          @"config/item_depth_weight.dat", @"config/item_depth_weight.xml",
-          @"config/item_property.dat", @"config/item_property.xml",
-          @"config/level_table.dat", @"config/level_table.xml",
-          @"config/material.dat", @"config/material.xml",
-          @"config/mission.dat", @"config/mission.xml",
-          @"config/mission_group.dat", @"config/mission_group.xml",
-          @"config/mission_property.dat", @"config/mission_property.xml",
-          @"config/parameterized_handler.dat", @"config/parameterized_handler.xml",
-          @"config/path.dat", @"config/path.xml",
-          @"config/placeable.dat", @"config/placeable.xml",
-          @"config/recipe.dat", @"config/recipe.xml",
-          @"config/recipe_property.dat", @"config/recipe_property.xml",
-          @"config/render_effect.dat", @"config/render_effect.xml",
-          @"config/render_queue.dat", @"config/render_queue.xml",
-          @"config/render_scheme.dat", @"config/render_scheme.xml",
-          @"config/scene_global.dat", @"config/scene_global.xml",
-          @"config/shader.dat", @"config/shader.xml",
-          @"config/sounder.dat", @"config/sounder.xml",
-          @"config/spawn_table.dat", @"config/spawn_table.xml",
-          @"config/status_condition.dat", @"config/status_condition.xml",
-          @"config/style.dat", @"config/style.xml",
-          @"config/texture.dat", @"config/texture.xml",
-          @"config/tile.dat", @"config/tile.xml",
-          @"config/tile_replacement.dat", @"config/tile_replacement.xml",
-          @"config/uplink.dat", @"config/uplink.xml",
-          @"config/variant.dat", @"config/variant.xml",
-          @"config/variant_table.dat", @"config/variant_table.xml",
-          @"config/wall.dat", @"config/wall.xml",
+          @"config/accessory.dat",
+          @"config/accessory.xml",
+          @"config/actor.dat",
+          @"config/actor.xml",
+          @"config/area.dat",
+          @"config/area.xml",
+          @"config/attack.dat",
+          @"config/attack.xml",
+          @"config/battle_sprite.dat",
+          @"config/battle_sprite.xml",
+          @"config/behavior.dat",
+          @"config/behavior.xml",
+          @"config/catalog.dat",
+          @"config/catalog.xml",
+          @"config/conversation.dat",
+          @"config/conversation.xml",
+          @"config/cursor.dat",
+          @"config/cursor.xml",
+          @"config/depot_catalog.dat",
+          @"config/depot_catalog.xml",
+          @"config/depth_scale.dat",
+          @"config/depth_scale.xml",
+          @"config/description.dat",
+          @"config/description.xml",
+          @"config/effect.dat",
+          @"config/effect.xml",
+          @"config/emote.dat",
+          @"config/emote.xml",
+          @"config/event.dat",
+          @"config/event.xml",
+          @"config/fire_action.dat",
+          @"config/fire_action.xml",
+          @"config/font.dat",
+          @"config/font.xml",
+          @"config/forge_property.dat",
+          @"config/forge_property.xml",
+          @"config/gift.dat",
+          @"config/gift.xml",
+          @"config/ground.dat",
+          @"config/ground.xml",
+          @"config/harness.dat",
+          @"config/harness.xml",
+          @"config/interact.dat",
+          @"config/interact.xml",
+          @"config/interface_script.dat",
+          @"config/interface_script.xml",
+          @"config/item.dat",
+          @"config/item.xml",
+          @"config/item_depth_weight.dat",
+          @"config/item_depth_weight.xml",
+          @"config/item_property.dat",
+          @"config/item_property.xml",
+          @"config/level_table.dat",
+          @"config/level_table.xml",
+          @"config/material.dat",
+          @"config/material.xml",
+          @"config/mission.dat",
+          @"config/mission.xml",
+          @"config/mission_group.dat",
+          @"config/mission_group.xml",
+          @"config/mission_property.dat",
+          @"config/mission_property.xml",
+          @"config/parameterized_handler.dat",
+          @"config/parameterized_handler.xml",
+          @"config/path.dat",
+          @"config/path.xml",
+          @"config/placeable.dat",
+          @"config/placeable.xml",
+          @"config/recipe.dat",
+          @"config/recipe.xml",
+          @"config/recipe_property.dat",
+          @"config/recipe_property.xml",
+          @"config/render_effect.dat",
+          @"config/render_effect.xml",
+          @"config/render_queue.dat",
+          @"config/render_queue.xml",
+          @"config/render_scheme.dat",
+          @"config/render_scheme.xml",
+          @"config/scene_global.dat",
+          @"config/scene_global.xml",
+          @"config/shader.dat",
+          @"config/shader.xml",
+          @"config/sounder.dat",
+          @"config/sounder.xml",
+          @"config/spawn_table.dat",
+          @"config/spawn_table.xml",
+          @"config/status_condition.dat",
+          @"config/status_condition.xml",
+          @"config/style.dat",
+          @"config/style.xml",
+          @"config/texture.dat",
+          @"config/texture.xml",
+          @"config/tile.dat",
+          @"config/tile.xml",
+          @"config/tile_replacement.dat",
+          @"config/tile_replacement.xml",
+          @"config/uplink.dat",
+          @"config/uplink.xml",
+          @"config/variant.dat",
+          @"config/variant.xml",
+          @"config/variant_table.dat",
+          @"config/variant_table.xml",
+          @"config/wall.dat",
+          @"config/wall.xml",
       ];
       files = [NSSet setWithArray:protectedFiles];
     });
@@ -69,8 +124,9 @@ static NSSet<NSString *> *SKModFilteredFiles(void) {
 }
 
 /**
- * What SKModOrder ranks by. A modpack sums its inner mods (top-level `.zip` entries); a plain mod reads only entry names (the filter
-  * rejects every entry, so nothing is inflated); an unreadable mod counts 0, sorts last and fails on its own.
+ * What SKModOrder ranks by. A modpack sums its inner mods (top-level `.zip` entries); a plain mod reads only entry
+ * names (the filter rejects every entry, so nothing is inflated); an unreadable mod counts 0, sorts last and fails on
+ * its own.
  */
 static NSInteger SKModFilesChanged(NSString *modPath, NSSet<NSString *> *protectedFiles) {
     NSMutableArray<NSString *> *names = [NSMutableArray array];
@@ -78,10 +134,8 @@ static NSInteger SKModFilesChanged(NSString *modPath, NSSet<NSString *> *protect
       [names addObject:name];
       return NO;
     };
-    BOOL (^never)(NSString *, NSData *) = ^BOOL(NSString *name, NSData *data) {
-      return YES;
-    };
-    if (![modPath hasSuffix:@".modpack"]) {
+    BOOL (^never)(NSString *, NSData *) = ^BOOL(NSString *name, NSData *data) { return YES; };
+    if (![SKModsStore isModpack:modPath]) {
         if (![SKZipUtils enumerateZip:modPath matching:collect usingBlock:never]) return 0;
         return [SKModOrder filesWrittenInEntryNames:names protectedFiles:protectedFiles];
     }
@@ -90,8 +144,8 @@ static NSInteger SKModFilesChanged(NSString *modPath, NSSet<NSString *> *protect
     BOOL ok = [SKZipUtils enumerateZip:modPath
         matching:^BOOL(NSString *name) { return ![name containsString:@"/"] && [name hasSuffix:@".zip"]; }
         usingBlock:^BOOL(NSString *name, NSData *inner) {
-          NSString *tmp = [NSTemporaryDirectory() stringByAppendingPathComponent:
-                                                      [NSString stringWithFormat:@"order-%@.zip", NSUUID.UUID.UUIDString]];
+          NSString *tmp = [NSTemporaryDirectory()
+              stringByAppendingPathComponent:[NSString stringWithFormat:@"order-%@.zip", NSUUID.UUID.UUIDString]];
           if ([inner writeToFile:tmp atomically:NO]) {
               NSMutableArray<NSString *> *innerNames = [NSMutableArray array];
               if ([SKZipUtils enumerateZip:tmp
@@ -118,12 +172,41 @@ static NSDictionary<NSString *, NSString *> *SKReadGetdown(NSString *path) {
         NSRange eq = [line rangeOfString:@" = "];
         if (eq.location == NSNotFound || eq.location == 0 || [line hasPrefix:@"#"]) continue;
         out[[[line substringToIndex:eq.location] stringByTrimmingCharactersInSet:ws]] =
-          [[line substringFromIndex:NSMaxRange(eq)] stringByTrimmingCharactersInSet:ws];
+            [[line substringFromIndex:NSMaxRange(eq)] stringByTrimmingCharactersInSet:ws];
     }
     return out;
 }
 
-/** Getdown's v2 digest: SHA-256 over entry contents in name order, independent of how the archive was written; directories add no bytes. */
+/// Empties rsrc/ down to the bundles the game itself ships (`rsrc/<name>` in digest2.txt) and their `.jarv` validation
+/// markers. A jar a mod planted there would otherwise be unpacked unfiltered on every apply and survive Remove Mods.
+/// With no bundle listed (a damaged install) every archive stays.
+static void SKPurgeResourceDir(NSString *rsrcDir, NSString *skPath) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    // Outlives a killed process, which +[SKInstaller repairUnpackedResources] reads as a half-unpacked rsrc/.
+    [fm createFileAtPath:[skPath stringByAppendingPathComponent:SKRsrcRebuildingMarker] contents:nil attributes:nil];
+    NSMutableSet<NSString *> *bundles = [NSMutableSet set];
+    BOOL listsJar = NO;
+    for (NSString *key in SKReadGetdown([skPath stringByAppendingPathComponent:@"digest2.txt"])) {
+        if (![key hasPrefix:@"rsrc/"]) continue;
+        NSString *name = [key substringFromIndex:5];
+        if ([name containsString:@"/"]) continue;
+        [bundles addObject:name];
+        if ([name hasSuffix:@".jar"]) listsJar = YES;
+    }
+    for (NSString *file in [fm contentsOfDirectoryAtPath:rsrcDir error:nil]) {
+        NSString *extension = file.pathExtension.lowercaseString;
+        BOOL isArchive = [extension isEqualToString:@"jar"] || [extension isEqualToString:@"zip"] ||
+                         [extension isEqualToString:@"jarv"];
+        NSString *bundleName = [extension isEqualToString:@"jarv"] ? [file substringToIndex:file.length - 1] : file;
+        BOOL isDir = NO;
+        [fm fileExistsAtPath:[rsrcDir stringByAppendingPathComponent:file] isDirectory:&isDir];
+        if (isArchive && !isDir && (!listsJar || [bundles containsObject:bundleName])) continue;
+        [fm removeItemAtPath:[rsrcDir stringByAppendingPathComponent:file] error:nil];
+    }
+}
+
+/** Getdown's v2 digest: SHA-256 over entry contents in name order, independent of how the archive was written;
+ * directories add no bytes. */
 static NSString *SKGetdownDigest(NSString *jarPath) {
     __block CC_SHA256_CTX ctx;
     CC_SHA256_Init(&ctx);
@@ -150,19 +233,21 @@ static NSError *SKRestoreFailure(NSString *message) {
 }
 
 /**
- * Class and locale mods merge here, and merging into last run's output keeps changes from removed mods (as KnightLauncher). "The
-  * game's own" matches the install's digest2.txt; a mismatch is re-fetched and swapped in only once it matches, so the host cannot
-  * hand us anything else. Untouched jars need no network. Call off the main queue (it may block on the download).
-  *
-  * @return nil on success, otherwise a message for the user.
+ * Class and locale mods merge here, and merging into last run's output keeps changes from removed mods (as
+ * KnightLauncher). "The game's own" matches the install's digest2.txt; a mismatch is re-fetched and swapped in only
+ * once it matches, so the host cannot hand us anything else. Untouched jars need no network. Call off the main queue
+ * (it may block on the download).
+ *
+ * @return nil on success, otherwise a message for the user.
  */
 static NSString *SKRestorePristineCodeJars(NSString *skPath) {
     NSDictionary *digests = SKReadGetdown([skPath stringByAppendingPathComponent:@"digest2.txt"]);
     NSDictionary *getdown = SKReadGetdown([skPath stringByAppendingPathComponent:@"getdown.txt"]);
-    for (NSString *name in @[ @"config.jar", @"projectx-config.jar" ]) {
+    for (NSString *name in @[@"config.jar", @"projectx-config.jar"]) {
         NSString *path = [@"code" stringByAppendingPathComponent:name];
         NSString *expected = digests[path];
-        if (!expected) return [NSString stringWithFormat:@"No digest for %@; launch the game once, then try again.", path];
+        if (!expected)
+            return [NSString stringWithFormat:@"No digest for %@; launch the game once, then try again.", path];
         NSString *jar = [skPath stringByAppendingPathComponent:path];
         NSString *pristine = [jar stringByAppendingString:@".pristine"];
         NSFileManager *fm = NSFileManager.defaultManager;
@@ -188,26 +273,34 @@ static NSString *SKRestorePristineCodeJars(NSString *skPath) {
         NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"%@/%@", base, path]];
 
         __block NSData *data = nil;
+        NSObject *dataLock = [NSObject new];
         dispatch_semaphore_t done = dispatch_semaphore_create(0);
         NSURLRequest *request = [NSURLRequest requestWithURL:url
                                                  cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                              timeoutInterval:30];
         NSURLSessionDataTask *task =
-          [NSURLSession.sharedSession dataTaskWithRequest:request
-                                        completionHandler:^(NSData *body, NSURLResponse *response, NSError *error) {
-                                          if (!error && ((NSHTTPURLResponse *)response).statusCode == 200) data = body;
-                                          dispatch_semaphore_signal(done);
-                                        }];
+            [NSURLSession.sharedSession dataTaskWithRequest:request
+                                          completionHandler:^(NSData *body, NSURLResponse *response, NSError *error) {
+                                            BOOL ok = !error && [response isKindOfClass:NSHTTPURLResponse.class] &&
+                                                      ((NSHTTPURLResponse *)response).statusCode == 200;
+                                            @synchronized(dataLock) {
+                                                data = ok ? body : nil;
+                                            }
+                                            dispatch_semaphore_signal(done);
+                                          }];
         [task resume];
         // The request's own timeout only covers idle time; bound the whole transfer too.
-        if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC)) != 0) {
-            [task cancel];
-            data = nil;
+        BOOL timedOut = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC)) != 0;
+        if (timedOut) [task cancel];
+        NSData *fetched = nil;
+        @synchronized(dataLock) {
+            fetched = timedOut ? nil : data;
         }
-        if (!data) return [NSString stringWithFormat:@"Couldn't download the original %@. Check your connection.", path];
+        if (!fetched)
+            return [NSString stringWithFormat:@"Couldn't download the original %@. Check your connection.", path];
 
         NSString *tmp = [jar stringByAppendingString:@".download"];
-        [data writeToFile:tmp atomically:YES];
+        [fetched writeToFile:tmp atomically:YES];
         BOOL verified = [SKGetdownDigest(tmp) isEqualToString:expected];
         if (verified) {
             [NSFileManager.defaultManager removeItemAtPath:pristine error:nil];
@@ -323,7 +416,8 @@ static NSString *SKDownloadVerified(NSURL *url, NSString *destPath, NSString *ex
         downloadTaskWithRequest:request
               completionHandler:^(NSURL *location, NSURLResponse *response, NSError *err) {
                 error = err;
-                if ([response isKindOfClass:NSHTTPURLResponse.class]) status = ((NSHTTPURLResponse *)response).statusCode;
+                if ([response isKindOfClass:NSHTTPURLResponse.class])
+                    status = ((NSHTTPURLResponse *)response).statusCode;
                 // The system deletes `location` when this returns.
                 if (!err && status == 200 && location) {
                     stored = [fm moveItemAtURL:location toURL:[NSURL fileURLWithPath:tmp] error:nil];
@@ -354,13 +448,17 @@ static NSString *SKDownloadVerified(NSURL *url, NSString *destPath, NSString *ex
     return nil;
 }
 
+@implementation SKModSyncReport
+@end
+
 @implementation SKModManager
 
 + (void)preservePristineCodeJarNamed:(NSString *)name {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     if (!homeEnv) return;
     NSString *skPath = [[NSString stringWithUTF8String:homeEnv] stringByAppendingPathComponent:@"sk"];
-    NSString *expected = SKReadGetdown([skPath stringByAppendingPathComponent:@"digest2.txt"])[[@"code/" stringByAppendingString:name]];
+    NSString *expected =
+        SKReadGetdown([skPath stringByAppendingPathComponent:@"digest2.txt"])[[@"code/" stringByAppendingString:name]];
     if (!expected) return;
     NSString *jar = [skPath stringByAppendingPathComponent:[@"code/" stringByAppendingString:name]];
     NSString *pristine = [jar stringByAppendingString:@".pristine"];
@@ -393,11 +491,14 @@ static NSString *SKSkPath(void) {
 
 static NSString *SKModsFingerprint(void) {
     NSString *dir = [SKSkPath() stringByAppendingPathComponent:@"mods"];
-    NSMutableArray *mods = [NSMutableArray array];
-    for (NSString *f in [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:nil] ?: @[]) {
-        if ([f hasSuffix:@".zip"] || [f hasSuffix:@".modpack"]) [mods addObject:f];
-    }
-    return SKFingerprint(dir, mods);
+    NSMutableArray *enabled = [[SKModsStore modFileNamesInDirectory:dir] mutableCopy];
+    SKModsState *state = [SKModsStore readFromDirectory:dir error:nil];
+    if (state) [enabled filterUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSString *n, id b) { return ![state.disabled containsObject:n]; }]];
+    NSString *files = SKFingerprint(dir, enabled);
+    if (files.length == 0) return @"";
+    // A damaged state file reads as every mod plus "?", so fixing it re-applies.
+    NSString *stamp = [SKModsStore orderStampForDirectory:dir];
+    return stamp.length ? [files stringByAppendingFormat:@"#%@", stamp] : files;
 }
 
 /// The game's own file list and digests: they change when the game updates, which puts its jars back. The jars
@@ -415,9 +516,7 @@ static NSString *SKJarsFingerprint(void) {
 + (instancetype)sharedManager {
     static SKModManager *sharedInstance = nil;
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-      sharedInstance = [[self alloc] init];
-    });
+    dispatch_once(&onceToken, ^{ sharedInstance = [[self alloc] init]; });
     return sharedInstance;
 }
 
@@ -459,8 +558,8 @@ static NSString *SKJarsFingerprint(void) {
 
     NSURL *url = [NSURL URLWithString:@"https://api.github.com/repos/SirDank/Spiral-Knights-Modpack/contents/mods"];
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
-                                                          cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
-                                                      timeoutInterval:15];
+                                                           cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                       timeoutInterval:15];
     [request setValue:@"SKapsule-Launcher-iOS" forHTTPHeaderField:@"User-Agent"];
     dispatch_semaphore_t sem = dispatch_semaphore_create(0);
     __block NSData *data = nil;
@@ -474,6 +573,7 @@ static NSString *SKJarsFingerprint(void) {
                                      dispatch_semaphore_signal(sem);
                                    }] resume];
     dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
+    self.modpackCheckLimited = (statusCode == 403 || statusCode == 429);
     if (!data || statusCode != 200) return nil;
 
     NSArray *listing = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
@@ -496,6 +596,9 @@ static NSString *SKJarsFingerprint(void) {
     }
 
     NSFileManager *fm = NSFileManager.defaultManager;
+    NSMutableArray<NSString *> *known = [NSMutableArray array];
+    for (NSString *name in names) if ([SKModsStore isModFileName:name]) [known addObject:name];
+    [NSUserDefaults.standardUserDefaults setObject:[known sortedArrayUsingSelector:@selector(compare:)] forKey:@"mods_pack_names"];
     return [SKModPackStatus statusForRemoteNames:names
         synced:synced
         exists:^BOOL(NSString *name) { return [fm fileExistsAtPath:[modsPath stringByAppendingPathComponent:name]]; }
@@ -515,184 +618,159 @@ static NSString *SKJarsFingerprint(void) {
         }];
 }
 
-- (void)downloadModsWithProgress:(void (^)(float progress, NSString *status))progressBlock
-                      completion:(void (^)(BOOL success, NSString *_Nullable summary,
-                                           NSError *_Nullable error))completionBlock {
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-      const char *homeEnv = getenv("SKAPSULE_HOME");
-      if (!homeEnv) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            NSError *err =
-                [NSError errorWithDomain:@"SKModManagerDomain"
-                                    code:1
-                                userInfo:@{NSLocalizedDescriptionKey: @"SKapsule home directory is not set."}];
-            completionBlock(NO, nil, err);
-          });
-          return;
-      }
++ (NSSet<NSString *> *)protectedFiles {
+    return SKModFilteredFiles();
+}
 
-      NSString *home = [NSString stringWithUTF8String:homeEnv];
-      NSString *modsPath = [home stringByAppendingPathComponent:@"sk/mods"];
-      [[NSFileManager defaultManager] createDirectoryAtPath:modsPath
-                                withIntermediateDirectories:YES
-                                                 attributes:nil
-                                                      error:nil];
++ (NSSet<NSString *> *)syncedFileNames {
+    NSMutableSet *out = [NSMutableSet set];
+    for (id name in [NSUserDefaults.standardUserDefaults arrayForKey:@"mod_sync_files"]) {
+        if (SKValidModFileName(name) && [SKModsStore isModFileName:name]) [out addObject:name];
+    }
+    return out;
+}
+
+/// The pack's file names from the last check, claimed or not: only the "SirDank's Modpack" preset uses them, never a delete.
++ (NSSet<NSString *> *)packFileNames {
+    NSMutableSet *out = [[self syncedFileNames] mutableCopy];
+    for (id name in [NSUserDefaults.standardUserDefaults arrayForKey:@"mods_pack_names"]) {
+        if (SKValidModFileName(name) && [SKModsStore isModFileName:name]) [out addObject:name];
+    }
+    return out;
+}
+
++ (NSString *)gameVersion {
+    NSString *text = [NSString stringWithContentsOfFile:[SKSkPath() stringByAppendingPathComponent:@"getdown.txt"]
+                                               encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        if ([line hasPrefix:@"version = "]) {
+            return [[line substringFromIndex:@"version = ".length] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        }
+    }
+    return nil;
+}
+
++ (NSString *)modsDirectory {
+    return [SKSkPath() stringByAppendingPathComponent:@"mods"];
+}
+
+- (void)syncModpackWithProgress:(void (^)(NSInteger current, NSInteger total))progress
+                         cancel:(BOOL (^)(void))cancel
+                     completion:(void (^)(SKModSyncReport *_Nullable report, NSError *_Nullable error))completion {
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+      void (^fail)(NSInteger, NSString *) = ^(NSInteger code, NSString *message) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+          completion(nil, [NSError errorWithDomain:@"SKModManagerDomain" code:code userInfo:@{NSLocalizedDescriptionKey: message}]);
+        });
+      };
+      if (!getenv("SKAPSULE_HOME")) return fail(1, @"SKapsule home directory is not set.");
+      NSString *modsPath = [SKModManager modsDirectory];
+      [NSFileManager.defaultManager createDirectoryAtPath:modsPath withIntermediateDirectories:YES attributes:nil error:nil];
 
       NSURL *url = [NSURL URLWithString:@"https://api.github.com/repos/SirDank/Spiral-Knights-Modpack/contents/mods"];
       NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
-                                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
-                                                        timeoutInterval:30];
+                                                             cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                         timeoutInterval:30];
       [request setValue:@"SKapsule-Launcher-iOS" forHTTPHeaderField:@"User-Agent"];
-
       dispatch_semaphore_t sem = dispatch_semaphore_create(0);
       __block NSData *data = nil;
       __block NSError *error = nil;
       __block NSInteger statusCode = 0;
-      NSURLSessionDataTask *task =
-          [NSURLSession.sharedSession dataTaskWithRequest:request
-                                       completionHandler:^(NSData *d, NSURLResponse *resp, NSError *err) {
-                                         data = d;
-                                         error = err;
-                                         if ([resp isKindOfClass:NSHTTPURLResponse.class]) {
-                                             statusCode = ((NSHTTPURLResponse *)resp).statusCode;
-                                         }
-                                         dispatch_semaphore_signal(sem);
-                                       }];
-      [task resume];
+      [[NSURLSession.sharedSession dataTaskWithRequest:request
+                                     completionHandler:^(NSData *d, NSURLResponse *resp, NSError *err) {
+                                       data = d;
+                                       error = err;
+                                       if ([resp isKindOfClass:NSHTTPURLResponse.class]) statusCode = ((NSHTTPURLResponse *)resp).statusCode;
+                                       dispatch_semaphore_signal(sem);
+                                     }] resume];
       dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
-
+      if (statusCode == 403 || statusCode == 429) return fail(13, @"GitHub is limiting requests from this connection. Try again in an hour.");
       if (error || !data || statusCode != 200) {
           dispatch_async(dispatch_get_main_queue(), ^{
-            NSError *err = error;
-            if (!err) {
-                err = [NSError errorWithDomain:@"SKModManagerDomain"
-                                          code:2
-                                      userInfo:@{
-                                          NSLocalizedDescriptionKey:
-                                              @"Failed to connect to GitHub. Check your internet connection."
-                                      }];
-            }
-            completionBlock(NO, nil, err);
+            completion(nil, error ?: [NSError errorWithDomain:@"SKModManagerDomain" code:2
+                                                     userInfo:@{NSLocalizedDescriptionKey: @"Failed to connect to GitHub. Check your internet connection."}]);
           });
           return;
       }
-
       NSArray *remoteFiles = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-      if (![remoteFiles isKindOfClass:[NSArray class]] || remoteFiles.count == 0) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            NSError *err = [NSError errorWithDomain:@"SKModManagerDomain"
-                                               code:3
-                                           userInfo:@{NSLocalizedDescriptionKey: @"No mods found in the repository."}];
-            completionBlock(NO, nil, err);
-          });
-          return;
-      }
+      if (![remoteFiles isKindOfClass:NSArray.class] || remoteFiles.count == 0) return fail(3, @"No mods found in the repository.");
 
       NSMutableArray *modsToSync = [NSMutableArray array];
       NSMutableSet *remoteNames = [NSMutableSet set];
-
       for (id file in remoteFiles) {
-          if (![file isKindOfClass:NSDictionary.class] || ![file[@"type"] isEqual:@"file"] ||
-              !SKValidModFileName(file[@"name"])) {
-              continue;
-          }
+          if (![file isKindOfClass:NSDictionary.class] || ![file[@"type"] isEqual:@"file"] || !SKValidModFileName(file[@"name"])) continue;
           [modsToSync addObject:file];
           [remoteNames addObject:file[@"name"]];
       }
 
-      // Only files an earlier sync wrote are ever removed: the mods folder also holds the
-      // user's own mods, which are not in the remote listing.
+      // Only files an earlier sync wrote are ever removed or kept as the pack's: the folder also holds the player's own mods.
       NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-      NSMutableSet *tracked = [NSMutableSet set];
-      for (id name in [defaults arrayForKey:@"mod_sync_files"]) {
-          if (SKValidModFileName(name)) [tracked addObject:name];
-      }
-
-      NSFileManager *fm = [NSFileManager defaultManager];
-      NSInteger deleted = 0;
-      for (NSString *name in tracked) {
-          if ([remoteNames containsObject:name]) continue;
-          if ([fm removeItemAtPath:[modsPath stringByAppendingPathComponent:name] error:nil]) deleted++;
-      }
+      NSSet<NSString *> *tracked = [SKModManager syncedFileNames];
+      NSFileManager *fm = NSFileManager.defaultManager;
       NSMutableSet *synced = [NSMutableSet set];
+      SKModSyncReport *report = [[SKModSyncReport alloc] init];
+      NSMutableArray<NSString *> *failed = [NSMutableArray array];
+      NSInteger total = modsToSync.count, downloaded = 0, skipped = 0, deleted = 0;
+      BOOL cancelled = NO;
 
-      NSInteger downloaded = 0;
-      NSInteger skipped = 0;
-      NSInteger failed = 0;
-
-      for (NSInteger i = 0; i < modsToSync.count; i++) {
+      for (NSInteger i = 0; i < total; i++) {
+          if (cancel && cancel()) {
+              cancelled = YES;
+              break;
+          }
           NSDictionary *mod = modsToSync[i];
           NSString *name = mod[@"name"];
           id shaValue = mod[@"sha"];
           NSString *remoteSha = [shaValue isKindOfClass:NSString.class] && [shaValue length] == 40 ? shaValue : nil;
-
           NSString *destPath = [modsPath stringByAppendingPathComponent:name];
+          dispatch_async(dispatch_get_main_queue(), ^{ progress(i + 1, total); });
 
-          dispatch_async(dispatch_get_main_queue(), ^{
-            float prog = (float)(i) / modsToSync.count;
-            NSString *msg =
-                [NSString stringWithFormat:@"Checking (%ld/%ld): %@", (long)(i + 1), (long)modsToSync.count, name];
-            progressBlock(prog, msg);
-          });
-
-          // Without a sha there is nothing to verify the download against.
           NSURL *downloadURL = SKModDownloadURL(mod[@"download_url"]);
           if (!remoteSha || !downloadURL) {
-              NSLog(@"[SKModManager] Skipping %@: no usable sha or download URL", name);
-              failed++;
+              [failed addObject:[name stringByAppendingString:@": no usable checksum or download address"]];
               continue;
           }
-
-          if ([fm fileExistsAtPath:destPath]) {
-              NSString *localSha = [SKZipUtils calculateGitBlobShaOfFile:destPath];
-              if ([localSha isEqualToString:remoteSha.lowercaseString]) {
-                  skipped++;
-                  [synced addObject:name];
-                  continue;
-              }
+          if ([fm fileExistsAtPath:destPath] && [[SKZipUtils calculateGitBlobShaOfFile:destPath] isEqualToString:remoteSha.lowercaseString]) {
+              skipped++;
+              // A matching file counts as the pack's only if an earlier sync wrote it: it may be the player's own.
+              if ([tracked containsObject:name]) [synced addObject:name];
+              continue;
           }
-
-          dispatch_async(dispatch_get_main_queue(), ^{
-            float prog = (float)(i) / modsToSync.count;
-            NSString *msg = [NSString stringWithFormat:@"[%ld/%ld]: %@", (long)(i + 1), (long)modsToSync.count, name];
-            progressBlock(prog, msg);
-          });
-
           NSString *why = SKDownloadVerified(downloadURL, destPath, remoteSha);
           if (why) {
-              NSLog(@"[SKModManager] Download of %@ failed: %@", name, why);
-              failed++;
+              [failed addObject:[NSString stringWithFormat:@"%@: %@", name, why]];
           } else {
               downloaded++;
               [synced addObject:name];
           }
       }
 
-      // A file whose update failed stays tracked if it already was.
-      NSMutableArray *manifest = [NSMutableArray array];
-      for (NSString *name in remoteNames) {
-          if ([synced containsObject:name] || [tracked containsObject:name]) [manifest addObject:name];
+      NSMutableSet *manifest = [NSMutableSet set];
+      if (cancelled) {
+          // Stopped: nothing is deleted and earlier claims stay.
+          [manifest unionSet:tracked];
+          [manifest unionSet:synced];
+      } else {
+          for (NSString *name in tracked) {
+              if ([remoteNames containsObject:name]) {
+                  [manifest addObject:name];
+                  continue;
+              }
+              if ([fm removeItemAtPath:[modsPath stringByAppendingPathComponent:name] error:nil]) deleted++;
+              else [manifest addObject:name];
+          }
+          [manifest unionSet:synced];
       }
-      [defaults setObject:manifest forKey:@"mod_sync_files"];
+      [defaults setObject:[manifest.allObjects sortedArrayUsingSelector:@selector(compare:)] forKey:@"mod_sync_files"];
 
+      report.downloaded = downloaded;
+      report.skipped = skipped;
+      report.deleted = deleted;
+      report.failed = failed;
+      report.cancelled = cancelled;
       dispatch_async(dispatch_get_main_queue(), ^{
-        if (failed > 0 && downloaded + skipped == 0) {
-            completionBlock(NO, nil,
-                            [NSError errorWithDomain:@"SKModManagerDomain"
-                                                code:9
-                                            userInfo:@{
-                                                NSLocalizedDescriptionKey:
-                                                    @"No mods could be downloaded. Check your connection and try again."
-                                            }]);
-            return;
-        }
-        NSMutableString *stats = [NSMutableString
-            stringWithFormat:@"Sync complete!\nDownloaded: %ld\nSkipped: %ld\nDeleted: %ld", (long)downloaded,
-                             (long)skipped, (long)deleted];
-        if (failed > 0) [stats appendFormat:@"\nFailed: %ld (try again)", (long)failed];
-        // Every file now matches the listing only if none failed.
-        if (failed == 0) self.modpackStatus = [SKModPackStatus currentStatus];
-        completionBlock(YES, stats, nil);
+        if (failed.count == 0 && !cancelled) self.modpackStatus = [SKModPackStatus currentStatus];
+        completion(report, nil);
       });
     });
 }
@@ -741,34 +819,38 @@ static NSString *SKJarsFingerprint(void) {
       }
 
       NSString *modsPath = [home stringByAppendingPathComponent:@"sk/mods"];
-      NSArray *modFiles = [fm contentsOfDirectoryAtPath:modsPath error:nil];
-      NSMutableArray *zipsOrModpacks = [NSMutableArray array];
-      for (NSString *file in modFiles) {
-          if ([file hasSuffix:@".zip"] || [file hasSuffix:@".modpack"]) {
-              [zipsOrModpacks addObject:file];
-          }
+      NSSet<NSString *> *protectedFiles = SKModFilteredFiles();
+      // The enabled mods, in the saved order when the player chose one, else most files first (SKModOrder): a later
+      // mod wins a shared file, so a small targeted mod beats a broad one.
+      NSError *stateError = nil;
+      NSArray<NSString *> *applyOrder = [SKModsStore
+          enabledNamesInApplyOrderForDirectory:modsPath
+                                  filesChanged:^NSInteger(NSString *name) {
+                                    return SKModFilesChanged([modsPath stringByAppendingPathComponent:name], protectedFiles);
+                                  }
+                                         error:&stateError];
+      if (!applyOrder) {
+          dispatch_async(dispatch_get_main_queue(), ^{
+            completionBlock(NO, nil, nil,
+                            [NSError errorWithDomain:@"SKModManagerDomain"
+                                                code:12
+                                            userInfo:@{NSLocalizedDescriptionKey: stateError.localizedDescription ?: @"The mods settings file is damaged."}]);
+          });
+          return;
       }
+      NSMutableArray *zipsOrModpacks = [applyOrder mutableCopy];
 
       if (zipsOrModpacks.count == 0) {
           dispatch_async(dispatch_get_main_queue(), ^{
             NSError *err = [NSError
                 errorWithDomain:@"SKModManagerDomain"
                            code:5
-                       userInfo:@{NSLocalizedDescriptionKey: @"No mods found in mods folder. Download mods first."}];
+                       userInfo:@{NSLocalizedDescriptionKey: @"No mods are turned on. Add or switch on a mod first."}];
             completionBlock(NO, nil, nil, err);
           });
           return;
       }
 
-      NSSet<NSString *> *protectedFiles = SKModFilteredFiles();
-
-      // A later mod wins on a shared file, so the order is worked out, never chosen: most files first, a small targeted mod beats a broad
-            // one (SKModOrder). contentsOfDirectoryAtPath: has no defined order.
-      zipsOrModpacks = [[SKModOrder optimalOrderOfNames:zipsOrModpacks
-                                           filesChanged:^NSInteger(NSString *name) {
-                                             return SKModFilesChanged([modsPath stringByAppendingPathComponent:name],
-                                                                      protectedFiles);
-                                           }] mutableCopy];
       NSLog(@"[SKModManager] Mod order: %@", [zipsOrModpacks componentsJoinedByString:@", "]);
 
       NSString *codeDir = [skPath stringByAppendingPathComponent:@"code"];
@@ -789,29 +871,15 @@ static NSString *SKJarsFingerprint(void) {
         });
       };
 
-      dispatch_async(dispatch_get_main_queue(), ^{
-        progressBlock(0.0f, @"Restoring original code jars…");
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ progressBlock(0.0f, @"Restoring original code jars…"); });
       NSString *restoreError = SKRestorePristineCodeJars(skPath);
       if (restoreError) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            completionBlock(NO, nil, nil,
-                            SKRestoreFailure(restoreError));
-          });
+          dispatch_async(dispatch_get_main_queue(),
+                         ^{ completionBlock(NO, nil, nil, SKRestoreFailure(restoreError)); });
           return;
       }
 
-      // Purge everything in rsrcDir except jar, zip, jarv files
-      NSArray *rsrcContents = [fm contentsOfDirectoryAtPath:rsrcDir error:nil];
-      for (NSString *contentFile in rsrcContents) {
-          NSString *extension = [contentFile pathExtension].lowercaseString;
-          if ([extension isEqualToString:@"jar"] || [extension isEqualToString:@"zip"] ||
-              [extension isEqualToString:@"jarv"]) {
-              continue;
-          }
-          NSString *contentPath = [rsrcDir stringByAppendingPathComponent:contentFile];
-          [fm removeItemAtPath:contentPath error:nil];
-      }
+      SKPurgeResourceDir(rsrcDir, skPath);
 
       NSArray *rsrcFiles = [fm contentsOfDirectoryAtPath:rsrcDir error:nil];
       NSMutableArray *jarFiles = [NSMutableArray array];
@@ -839,6 +907,7 @@ static NSString *SKJarsFingerprint(void) {
           }
           jarsUnpacked++;
       }
+      [fm removeItemAtPath:[skPath stringByAppendingPathComponent:SKRsrcRebuildingMarker] error:nil];
 
       [fm removeItemAtPath:classChangesDir error:nil];
       [fm createDirectoryAtPath:classChangesDir withIntermediateDirectories:YES attributes:nil error:nil];
@@ -877,7 +946,8 @@ static NSString *SKJarsFingerprint(void) {
             progressBlock(prog, msg);
           });
 
-          BOOL isModpack = [modFile hasSuffix:@".modpack"];
+          BOOL isModpack = [SKModsStore isModpack:modFile];
+          NSInteger skippedBefore = skipped;
 
           NSString *modName, *modType, *pxVersion;
           NSDictionary *localeChanges;
@@ -940,14 +1010,15 @@ static NSString *SKJarsFingerprint(void) {
                       }
                       if (!innerOK) {
                           skipped++;
-                          [warnings addObject:[NSString stringWithFormat:@"'%@' could not be fully applied", innerName]];
+                          [warnings
+                              addObject:[NSString stringWithFormat:@"'%@' could not be fully applied", innerName]];
                       }
 
-                      SKMergeLocale(globalLocaleChanges, innerLocale);
+                      // A mod that did not apply would leave strings for things the game does not have.
+                      if (innerOK) SKMergeLocale(globalLocaleChanges, innerLocale);
                   }
               }
-              if (innerApplied > 0)
-                  modpacks++;
+              if (innerApplied > 0) modpacks++;
               [fm removeItemAtPath:tempPack error:nil];
           } else if (isClassMod) {
               if (!pxVersion || !gameVersion || [pxVersion caseInsensitiveCompare:gameVersion] == NSOrderedSame) {
@@ -978,13 +1049,12 @@ static NSString *SKJarsFingerprint(void) {
               [warnings addObject:[NSString stringWithFormat:@"'%@' could not be fully applied", modName]];
           }
 
-          SKMergeLocale(globalLocaleChanges, localeChanges);
+          if (isModpack || skipped == skippedBefore) SKMergeLocale(globalLocaleChanges, localeChanges);
       }
 
       if (hasClassMods) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            progressBlock(0.95f, @"Merging class changes into config.jar…");
-          });
+          dispatch_async(dispatch_get_main_queue(),
+                         ^{ progressBlock(0.95f, @"Merging class changes into config.jar…"); });
           NSString *configJar = [codeDir stringByAppendingPathComponent:@"config.jar"];
           if ([fm fileExistsAtPath:configJar]) {
               NSString *configNewJar = [codeDir stringByAppendingPathComponent:@"config-new.jar"];
@@ -1006,9 +1076,7 @@ static NSString *SKJarsFingerprint(void) {
       [fm removeItemAtPath:classChangesDir error:nil];
 
       if (globalLocaleChanges.count > 0) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            progressBlock(0.98f, @"Applying locale changes…");
-          });
+          dispatch_async(dispatch_get_main_queue(), ^{ progressBlock(0.98f, @"Applying locale changes…"); });
           NSString *projectxConfig = [codeDir stringByAppendingPathComponent:@"projectx-config.jar"];
           if ([fm fileExistsAtPath:projectxConfig]) {
               [fm removeItemAtPath:localeChangesDir error:nil];
@@ -1031,17 +1099,28 @@ static NSString *SKJarsFingerprint(void) {
                       NSLog(@"[SKModManager] Ignoring locale bundle with an unsafe path: %@", bundlePath);
                       continue;
                   }
-                  if ([fm fileExistsAtPath:propsPath]) {
+                  BOOL propsIsDir = NO;
+                  if ([fm fileExistsAtPath:propsPath isDirectory:&propsIsDir] && !propsIsDir) {
+                      // Java reads .properties as ISO-8859-1; a file with accents is not valid UTF-8, and treating it
+                      // as empty would overwrite every vanilla string in the bundle.
+                      NSStringEncoding propsEncoding = NSUTF8StringEncoding;
                       NSString *propsContent = [NSString stringWithContentsOfFile:propsPath
-                                                                         encoding:NSUTF8StringEncoding
+                                                                         encoding:propsEncoding
                                                                             error:nil];
+                      if (!propsContent) {
+                          propsEncoding = NSISOLatin1StringEncoding;
+                          propsContent = [NSString stringWithContentsOfFile:propsPath encoding:propsEncoding error:nil];
+                      }
+                      if (!propsContent) {
+                          NSLog(@"[SKModManager] Leaving unreadable locale bundle alone: %@", bundlePath);
+                          continue;
+                      }
                       NSMutableDictionary *properties = [NSMutableDictionary dictionary];
                       NSArray *lines = [propsContent componentsSeparatedByString:@"\n"];
                       for (NSString *line in lines) {
                           NSString *trimmed =
                               [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-                          if ([trimmed hasPrefix:@"#"] || [trimmed hasPrefix:@"!"] || trimmed.length == 0)
-                              continue;
+                          if ([trimmed hasPrefix:@"#"] || [trimmed hasPrefix:@"!"] || trimmed.length == 0) continue;
                           NSRange range = [trimmed rangeOfString:@"="];
                           if (range.location != NSNotFound) {
                               NSString *key = [[trimmed substringToIndex:range.location]
@@ -1061,7 +1140,7 @@ static NSString *SKJarsFingerprint(void) {
                       for (NSString *key in properties) {
                           [newContent appendFormat:@"%@=%@\n", key, properties[key]];
                       }
-                      if (![newContent writeToFile:propsPath atomically:YES encoding:NSUTF8StringEncoding error:nil]) {
+                      if (![newContent writeToFile:propsPath atomically:YES encoding:propsEncoding error:nil]) {
                           localeOK = NO;
                       }
                   }
@@ -1097,8 +1176,8 @@ static NSString *SKJarsFingerprint(void) {
 }
 
 - (void)removeModsWithProgress:(void (^)(float progress, NSString *status))progressBlock
-                    completion:
-                        (void (^)(BOOL success, NSString *_Nullable summary, NSError *_Nullable error))callerCompletion {
+                    completion:(void (^)(BOOL success, NSString *_Nullable summary,
+                                         NSError *_Nullable error))callerCompletion {
     dispatch_block_t endBackground = SKBeginBackgroundWork(@"Remove mods");
     void (^completionBlock)(BOOL, NSString *, NSError *) = ^(BOOL success, NSString *summary, NSError *error) {
       endBackground();
@@ -1134,29 +1213,14 @@ static NSString *SKJarsFingerprint(void) {
       }
 
       // Class and locale mods live in the code jars, not rsrc/.
-      dispatch_async(dispatch_get_main_queue(), ^{
-        progressBlock(0.0f, @"Restoring original code jars…");
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ progressBlock(0.0f, @"Restoring original code jars…"); });
       NSString *restoreError = SKRestorePristineCodeJars(skPath);
       if (restoreError) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            completionBlock(NO, nil,
-                            SKRestoreFailure(restoreError));
-          });
+          dispatch_async(dispatch_get_main_queue(), ^{ completionBlock(NO, nil, SKRestoreFailure(restoreError)); });
           return;
       }
 
-      // Purge everything in rsrcDir except jar, zip, jarv files
-      NSArray *rsrcContents = [fm contentsOfDirectoryAtPath:rsrcDir error:nil];
-      for (NSString *contentFile in rsrcContents) {
-          NSString *extension = [contentFile pathExtension].lowercaseString;
-          if ([extension isEqualToString:@"jar"] || [extension isEqualToString:@"zip"] ||
-              [extension isEqualToString:@"jarv"]) {
-              continue;
-          }
-          NSString *contentPath = [rsrcDir stringByAppendingPathComponent:contentFile];
-          [fm removeItemAtPath:contentPath error:nil];
-      }
+      SKPurgeResourceDir(rsrcDir, skPath);
 
       NSArray *rsrcFiles = [fm contentsOfDirectoryAtPath:rsrcDir error:nil];
       NSMutableArray *jarFiles = [NSMutableArray array];
@@ -1194,6 +1258,7 @@ static NSString *SKJarsFingerprint(void) {
           }
           jarsUnpacked++;
       }
+      [fm removeItemAtPath:[skPath stringByAppendingPathComponent:SKRsrcRebuildingMarker] error:nil];
 
       dispatch_async(dispatch_get_main_queue(), ^{
         NSString *msg =

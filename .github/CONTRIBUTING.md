@@ -8,7 +8,7 @@ Bug reports and pull requests are welcome.
   [Conventional Commits](https://www.conventionalcommits.org/) style (`fix: ...`,
   `feat: ...`). Fill in the PR template.
 - **Building:** see [Building from source](../README.md#building-from-source).
-  [AGENTS.md](../AGENTS.md) has the conventions and the things that need a discussion first
+  [CLAUDE.md](../CLAUDE.md) has the conventions and the things that need a discussion first
   (signing, entitlements, workflows, submodule pointers).
 - **Licence:** contributions are released under [GPL-3.0](../LICENSE), like the rest of the
   project.

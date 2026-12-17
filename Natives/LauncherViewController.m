@@ -3,16 +3,22 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "GameViewController.h"
 #import "SKBuiltinJIT.h"
-#import "SKJITSetupViewController.h"
 #import "SKControlsEditorViewController.h"
 #import "SKCredentials.h"
 #import "SKGfxSettings.h"
+#import "SKGround.h"
 #import "SKInstaller.h"
+#import "SKJITSetupViewController.h"
 #import "SKModManager.h"
+#import "SKBrandLogo.h"
 #import "SKNewsFeed.h"
 #import "SKReporter.h"
 #import "SKServers.h"
 #import "SKTouchControls.h"
+#import "SKModsViewController.h"
+#import "SKEventTheme.h"
+#import "SKSnowView.h"
+#import "SKWebToolsViewController.h"
 #import "SKZipUtils.h"
 #import "config.h"
 #import "utils.h"
@@ -22,12 +28,14 @@ static const float kPlayerEstimateMult = 1.4f;
 
 @interface LauncherViewController () <UITextViewDelegate, UIScrollViewDelegate>
 @property (nonatomic, strong) UITextView *creditView;
+@property (nonatomic, strong) SKWebToolsViewController *webTools;
 @property (nonatomic, strong) UISegmentedControl *modeSegmentedControl;
 @property (nonatomic, strong) UIStackView *serverStack;
 @property (nonatomic, strong) UILabel *serverNameLabel;
 @property (nonatomic, strong) UIControl *serverPick;
 @property (nonatomic, strong) UIButton *serverActionButton;
 @property (nonatomic, strong) UIButton *btnLaunch;
+@property (nonatomic, strong) UIButton *donateButton;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UIView *newsCard;
 @property (nonatomic, strong) UIScrollView *newsScroll;
@@ -40,7 +48,14 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) NSTimer *newsTimer;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, UIImage *> *newsImages;
 @property (nonatomic, strong) NSMutableSet<NSString *> *newsImageRequests;
+@property (nonatomic, assign) BOOL newsImagesPurged;
 @property (nonatomic, strong) UIColor *newsChipColor;
+@property (nonatomic, strong) UIView *splash;
+@property (nonatomic, strong) SKBrandLogoView *splashLogo;
+@property (nonatomic, copy) NSArray<UIView *> *splashTargets;
+@property (nonatomic, copy) NSArray<NSArray *> *splashOriginals;
+@property (nonatomic, assign) BOOL splashReady, splashRevealed, splashStarted, splashMinDone;
+@property (nonatomic, assign) NSInteger servicePlayers;
 @property (nonatomic, assign) NSInteger liveSteamPlayers;
 @property (nonatomic, assign) NSInteger previewSteamPlayers;
 @property (nonatomic, strong) UILabel *titleLabel;
@@ -55,7 +70,6 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) NSTimer *jitStatusTimer;
 
 @property (nonatomic, strong) UIView *dimmingView;
-@property (nonatomic, strong) UIButton *downloadModsButton;
 @property (nonatomic, assign) BOOL modSyncRunning;
 @property (nonatomic, copy) NSString *modSyncFailedKey;
 @property (nonatomic, strong) UIView *sidebarView;
@@ -63,6 +77,8 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) UIButton *btnLogout;
 @property (nonatomic, strong) UIView *logoutDivider;
 @property (nonatomic, strong) UISwitch *shaderEffectsSwitch;
+@property (nonatomic, strong) UISwitch *eventEffectsSwitch;
+@property (nonatomic, strong) UIView *serverSelectorBox;
 @property (nonatomic, strong) UISwitch *crashReportSwitch;
 @property (nonatomic, strong) UIButton *ramMinusButton;
 @property (nonatomic, strong) UIButton *ramPlusButton;
@@ -79,7 +95,7 @@ static const float kPlayerEstimateMult = 1.4f;
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.view.backgroundColor = UIColor.blackColor;
+    SKInstallGround(self.view);
 
     UIColor *themeColor = [UIColor colorWithRed:171.0 / 255.0
                                           green:74.0 / 255.0
@@ -94,13 +110,13 @@ static const float kPlayerEstimateMult = 1.4f;
     [self.view addSubview:btnOptions];
 
     // Credit, top-leading and level with the gear. Only the two names are links (a text view hands their taps to the
-        // delegate); the heart is brand colour.
+    // delegate); the heart is brand colour.
     NSString *creditText = @"Built with \u2665\uFE0E by SirDank\nGot a PC? Try SKradle!";
     NSMutableAttributedString *credit = [[NSMutableAttributedString alloc]
         initWithString:creditText
             attributes:@{
-                NSFontAttributeName : [UIFont systemFontOfSize:12],
-                NSForegroundColorAttributeName : [UIColor colorWithWhite:0.5 alpha:1.0],
+                NSFontAttributeName: [UIFont systemFontOfSize:12],
+                NSForegroundColorAttributeName: [UIColor colorWithWhite:0.5 alpha:1.0],
             }];
     NSRange heart = [creditText rangeOfString:@"\u2665\uFE0E"];
     if (heart.location != NSNotFound) [credit addAttribute:NSForegroundColorAttributeName value:themeColor range:heart];
@@ -110,7 +126,7 @@ static const float kPlayerEstimateMult = 1.4f;
     }
     NSRange radleRange = [creditText rangeOfString:@"SKradle"];
     if (radleRange.location != NSNotFound) {
-        [credit addAttribute:NSLinkAttributeName value:@"https://github.com/SKonstruct/SKradle" range:radleRange];
+        [credit addAttribute:NSLinkAttributeName value:@"https://skonstruct.github.io/skradle/" range:radleRange];
     }
     self.creditView = [[UITextView alloc] init];
     self.creditView.attributedText = credit;
@@ -120,8 +136,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.creditView.textContainerInset = UIEdgeInsetsMake(10, 0, 10, 0);
     self.creditView.textContainer.lineFragmentPadding = 0;
     self.creditView.linkTextAttributes = @{
-        NSForegroundColorAttributeName : UIColor.whiteColor,
-        NSUnderlineStyleAttributeName : @(NSUnderlineStyleSingle),
+        NSForegroundColorAttributeName: [UIColor colorWithRed:0xE0 / 255.0 green:0x8B / 255.0 blue:0xBB / 255.0 alpha:1],  // pinkText
+        NSUnderlineStyleAttributeName: @(NSUnderlineStyleSingle),
     };
     self.creditView.delegate = self;
     self.creditView.translatesAutoresizingMaskIntoConstraints = NO;
@@ -138,6 +154,7 @@ static const float kPlayerEstimateMult = 1.4f;
     btnDonate.accessibilityLabel = NSLocalizedString(@"Support SKapsule on Buy Me a Coffee", nil);
     btnDonate.translatesAutoresizingMaskIntoConstraints = NO;
     [btnDonate addTarget:self action:@selector(onDonate) forControlEvents:UIControlEventTouchUpInside];
+    self.donateButton = btnDonate;
     [self.view addSubview:btnDonate];
 
     UILabel *titleLabel = [[UILabel alloc] init];
@@ -191,7 +208,9 @@ static const float kPlayerEstimateMult = 1.4f;
                         forControlEvents:UIControlEventValueChanged];
     // Server picker above the Web/Steam switch; the switch is Official's only, so showSelectedServer
     // hides it for a private server and the stack closes the gap.
-    self.serverStack = [[UIStackView alloc] initWithArrangedSubviews:@[ [self makeServerSelector], self.modeSegmentedControl ]];
+    self.serverSelectorBox = [self makeServerSelector];
+    self.serverStack =
+        [[UIStackView alloc] initWithArrangedSubviews:@[self.serverSelectorBox, self.modeSegmentedControl]];
     self.serverStack.axis = UILayoutConstraintAxisVertical;
     self.serverStack.alignment = UIStackViewAlignmentCenter;
     self.serverStack.spacing = 12;
@@ -227,8 +246,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.jitStatusButton.layer.borderWidth = 1;
     self.jitStatusButton.clipsToBounds = YES;
     self.jitStatusButton.translatesAutoresizingMaskIntoConstraints = NO;
-    // Icon-title gap via contentEdgeInsets, cancelled in the title/image insets so the intrinsic width stays right (a bare
-        // titleEdgeInsets shifts the label without widening the button, clipping it).
+    // Icon-title gap via contentEdgeInsets, cancelled in the title/image insets so the intrinsic width stays right (a
+    // bare titleEdgeInsets shifts the label without widening the button, clipping it).
     const CGFloat spacing = 6;
     self.jitStatusButton.contentEdgeInsets = UIEdgeInsetsMake(8, 16 + spacing / 2, 8, 16 + spacing / 2);
     self.jitStatusButton.imageEdgeInsets = UIEdgeInsetsMake(0, -spacing / 2, 0, spacing / 2);
@@ -263,9 +282,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.newsCard.clipsToBounds = YES;
     self.newsCard.hidden = YES;
     self.newsCard.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.newsCard addGestureRecognizer:[[UITapGestureRecognizer alloc]
-                                            initWithTarget:self
-                                                    action:@selector(onNewsTapped)]];
+    [self.newsCard addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
+                                                                                action:@selector(onNewsTapped)]];
     [self.view addSubview:self.newsCard];
 
     self.newsScroll = [[UIScrollView alloc] init];
@@ -302,7 +320,7 @@ static const float kPlayerEstimateMult = 1.4f;
     [self.dimmingView addGestureRecognizer:tapDismiss];
 
     self.sidebarView = [[UIView alloc] init];
-    self.sidebarView.backgroundColor = [UIColor colorWithWhite:0.08 alpha:1.0];
+    self.sidebarView.backgroundColor = [UIColor colorWithRed:38.0 / 255.0 green:38.0 / 255.0 blue:38.0 / 255.0 alpha:1.0];  // brand surface #262626
     self.sidebarView.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:self.sidebarView];
 
@@ -332,60 +350,63 @@ static const float kPlayerEstimateMult = 1.4f;
     UIButton *btnShare = [self createSidebarButtonWithTitle:NSLocalizedString(@"Share Logs", nil)
                                                    iconName:@"square.and.arrow.up"
                                                      action:@selector(onShareLogs)];
-    [stackView addArrangedSubview:btnShare];
 
-    UIButton *btnDownloadMods = [self createSidebarButtonWithTitle:NSLocalizedString(@"Get SirDank's Modpack", nil)
-                                                          iconName:@"icloud.and.arrow.down"
-                                                            action:@selector(onDownloadMods)];
-    [stackView addArrangedSubview:btnDownloadMods];
-    // The button says Update when the modpack changed. GitHub is asked once per app start.
-    self.downloadModsButton = btnDownloadMods;
-    [self refreshModpackButton];
-    if (!SKModManager.sharedManager.modpackStatus) {
-        __weak typeof(self) weakSelf = self;
-        [SKModManager.sharedManager checkModpackStatusWithCompletion:^(SKModPackStatus *status) {
-          [weakSelf refreshModpackButton];
-        }];
-    }
+    UIButton *btnMods = [self createSidebarButtonWithTitle:NSLocalizedString(@"Mods", nil)
+                                                  iconName:@"puzzlepiece.extension"
+                                                    action:@selector(onMods)];
 
     // No Apply button: the mods are applied by themselves when the folder changes (syncModsIfNeeded).
     UIButton *btnResetGame = [self createSidebarButtonWithTitle:NSLocalizedString(@"Reset Game Files", nil)
                                                        iconName:@"trash"
                                                          action:@selector(onResetGameFiles)];
-    [stackView addArrangedSubview:btnResetGame];
 
     UIButton *btnOpenFolder = [self createSidebarButtonWithTitle:NSLocalizedString(@"Open Folder", nil)
                                                         iconName:@"folder"
                                                           action:@selector(onOpenFolder)];
-    [stackView addArrangedSubview:btnOpenFolder];
 
     UIButton *btnEditControls = [self createSidebarButtonWithTitle:NSLocalizedString(@"Edit Controls", nil)
                                                           iconName:@"gamecontroller"
                                                             action:@selector(onEditControls)];
-    [stackView addArrangedSubview:btnEditControls];
 
     UIButton *btnGraphicsSettings = [self createSidebarButtonWithTitle:NSLocalizedString(@"Graphics Settings", nil)
                                                               iconName:@"slider.horizontal.3"
                                                                 action:@selector(onGraphicsSettings)];
-    [stackView addArrangedSubview:btnGraphicsSettings];
+
+    UIButton *btnWebsites = [self createSidebarButtonWithTitle:NSLocalizedString(@"Web Tools", nil)
+                                                      iconName:@"globe"
+                                                        action:@selector(onWebsites)];
 
     UIButton *btnJITSetup = [self createSidebarButtonWithTitle:NSLocalizedString(@"JIT Setup", nil)
                                                       iconName:@"bolt.badge.automatic"
                                                         action:@selector(onJITSetup:)];
-    [stackView addArrangedSubview:btnJITSetup];
 
     UIButton *btnCheckUpdates = [self createSidebarButtonWithTitle:NSLocalizedString(@"Check for Updates", nil)
                                                           iconName:@"arrow.triangle.2.circlepath"
                                                             action:@selector(onCheckForUpdates)];
-    [stackView addArrangedSubview:btnCheckUpdates];
     self.checkUpdatesButton = btnCheckUpdates;
 
-    UIButton *btnGitHub = [self createSidebarButtonWithTitle:@"GitHub" iconName:@"asset:GitHubMark" action:@selector(onGitHub)];
-    [stackView addArrangedSubview:btnGitHub];
+    UIButton *btnGitHub = [self createSidebarButtonWithTitle:@"GitHub"
+                                                    iconName:@"asset:GitHubMark"
+                                                      action:@selector(onGitHub)];
 
     UIButton *btnDiscord = [self createSidebarButtonWithTitle:@"Discord"
                                                      iconName:@"asset:DiscordMark"
                                                        action:@selector(onDiscord)];
+
+    // Sections: the game, its files and logs, the app, the links; each ends in a thin line.
+    [stackView addArrangedSubview:btnMods];
+    [stackView addArrangedSubview:btnEditControls];
+    [stackView addArrangedSubview:btnGraphicsSettings];
+    [stackView addArrangedSubview:btnWebsites];
+    [stackView addArrangedSubview:[self sidebarDivider]];
+    [stackView addArrangedSubview:btnOpenFolder];
+    [stackView addArrangedSubview:btnResetGame];
+    [stackView addArrangedSubview:btnShare];
+    [stackView addArrangedSubview:[self sidebarDivider]];
+    [stackView addArrangedSubview:btnJITSetup];
+    [stackView addArrangedSubview:btnCheckUpdates];
+    [stackView addArrangedSubview:[self sidebarDivider]];
+    [stackView addArrangedSubview:btnGitHub];
     [stackView addArrangedSubview:btnDiscord];
 
     self.logoutDivider = [[UIView alloc] init];
@@ -432,9 +453,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.ramValueLabel.textAlignment = NSTextAlignmentCenter;
     self.ramValueLabel.translatesAutoresizingMaskIntoConstraints = NO;
 
-    UIStackView *ramStepper = [[UIStackView alloc] initWithArrangedSubviews:@[
-        self.ramMinusButton, self.ramValueLabel, self.ramPlusButton
-    ]];
+    UIStackView *ramStepper =
+        [[UIStackView alloc] initWithArrangedSubviews:@[self.ramMinusButton, self.ramValueLabel, self.ramPlusButton]];
     ramStepper.axis = UILayoutConstraintAxisHorizontal;
     ramStepper.spacing = 2;
     ramStepper.alignment = UIStackViewAlignmentCenter;
@@ -452,14 +472,26 @@ static const float kPlayerEstimateMult = 1.4f;
     self.ramFreeLabel = [[UILabel alloc] init];
     self.ramFreeLabel.textColor = [UIColor colorWithWhite:0.67 alpha:1.0];
     self.ramFreeLabel.font = [UIFont systemFontOfSize:12];
+    self.ramFreeLabel.textAlignment = NSTextAlignmentCenter;
     self.ramFreeLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [stackView addArrangedSubview:self.ramFreeLabel];
     [self refreshRamLabels];
 
     self.shaderEffectsSwitch = [[UISwitch alloc] init];
-    [self.shaderEffectsSwitch addTarget:self action:@selector(onShaderEffectsChanged:) forControlEvents:UIControlEventValueChanged];
-    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Shader effects (experimental)", nil)
-                                                       switchView:self.shaderEffectsSwitch
+    [self.shaderEffectsSwitch addTarget:self
+                                 action:@selector(onShaderEffectsChanged:)
+                       forControlEvents:UIControlEventValueChanged];
+    [stackView
+        addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Shader effects (experimental)", nil)
+                                                switchView:self.shaderEffectsSwitch
+                                                 tintColor:themeColor]];
+
+    self.eventEffectsSwitch = [[UISwitch alloc] init];
+    [self.eventEffectsSwitch addTarget:self
+                                action:@selector(onEventEffectsChanged:)
+                      forControlEvents:UIControlEventValueChanged];
+    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Event effects", nil)
+                                                       switchView:self.eventEffectsSwitch
                                                         tintColor:themeColor]];
 
     [self refreshGraphicsSettings];
@@ -501,13 +533,14 @@ static const float kPlayerEstimateMult = 1.4f;
         [btnDonate.trailingAnchor constraintEqualToAnchor:btnOptions.leadingAnchor constant:-12],
         [btnDonate.widthAnchor constraintEqualToConstant:44], [btnDonate.heightAnchor constraintEqualToConstant:44],
 
-        // Title, picker, Launch, status and news card come from portraitConstraints / landscapeConstraints, swapped on rotation.
+        // Title, picker, Launch, status and news card come from portraitConstraints / landscapeConstraints, swapped on
+        // rotation.
         [self.modeSegmentedControl.widthAnchor constraintEqualToConstant:240],
         [self.modeSegmentedControl.heightAnchor constraintEqualToConstant:48],
         [self.btnLaunch.widthAnchor constraintEqualToConstant:240],
         [self.btnLaunch.heightAnchor constraintEqualToConstant:52],
         [self.updateButton.heightAnchor constraintEqualToConstant:26],
-        [self.newsCard.heightAnchor constraintEqualToConstant:129],
+        [self.newsCard.heightAnchor constraintEqualToConstant:200],
 
         [self.newsScroll.topAnchor constraintEqualToAnchor:self.newsCard.topAnchor],
         [self.newsScroll.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
@@ -546,7 +579,7 @@ static const float kPlayerEstimateMult = 1.4f;
         [crashLabel.leadingAnchor constraintEqualToAnchor:crashRow.leadingAnchor constant:8],
         [crashLabel.centerYAnchor constraintEqualToAnchor:crashRow.centerYAnchor],
         [self.crashReportSwitch.leadingAnchor constraintGreaterThanOrEqualToAnchor:crashLabel.trailingAnchor
-                                                                         constant:8],
+                                                                          constant:8],
         [self.crashReportSwitch.trailingAnchor constraintEqualToAnchor:crashRow.trailingAnchor constant:-8],
         [self.crashReportSwitch.centerYAnchor constraintEqualToAnchor:crashRow.centerYAnchor],
         [crashRow.heightAnchor constraintEqualToConstant:44],
@@ -555,14 +588,13 @@ static const float kPlayerEstimateMult = 1.4f;
         [ramLabel.centerYAnchor constraintEqualToAnchor:ramRow.centerYAnchor],
         [ramStepper.trailingAnchor constraintEqualToAnchor:ramRow.trailingAnchor constant:-8],
         [ramStepper.centerYAnchor constraintEqualToAnchor:ramRow.centerYAnchor],
-        [ramStepper.leadingAnchor constraintGreaterThanOrEqualToAnchor:ramLabel.trailingAnchor
-                                                             constant:8],
+        [ramStepper.leadingAnchor constraintGreaterThanOrEqualToAnchor:ramLabel.trailingAnchor constant:8],
         [self.ramValueLabel.widthAnchor constraintEqualToConstant:62],
         [ramRow.heightAnchor constraintEqualToConstant:40]
     ]];
 
-    // Portrait stacks everything down the middle; landscape puts title, update link and news left and server, Launch and status
-        // right, to fit a short screen. viewWillLayoutSubviews swaps the active set.
+    // Portrait stacks everything down the middle; landscape puts title, update link and news left and server, Launch
+    // and status right, to fit a short screen. viewWillLayoutSubviews swaps the active set.
     UILayoutGuide *leftColumn = [[UILayoutGuide alloc] init];
     UILayoutGuide *rightColumn = [[UILayoutGuide alloc] init];
     [self.view addLayoutGuide:leftColumn];
@@ -598,34 +630,37 @@ static const float kPlayerEstimateMult = 1.4f;
         [self.setupStatus.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-32],
 
         // Pinned to the bottom; the >= keeps it off the status line on a short screen.
-        [self.newsCard.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
-                                                   constant:24],
+        [self.newsCard.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:24],
         [self.newsCard.trailingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.trailingAnchor
                                                      constant:-24],
-        [self.newsCard.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor
-                                                   constant:-24],
-        [self.newsCard.topAnchor constraintGreaterThanOrEqualToAnchor:self.setupStatus.bottomAnchor
-                                                            constant:16],
+        [self.newsCard.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-24],
+        [self.newsCard.topAnchor constraintGreaterThanOrEqualToAnchor:self.setupStatus.bottomAnchor constant:16],
     ];
 
+    // Each side is one group, centred on the screen's middle.
+    UILayoutGuide *leftGroup = [[UILayoutGuide alloc] init];
+    UILayoutGuide *rightGroup = [[UILayoutGuide alloc] init];
+    [self.view addLayoutGuide:leftGroup];
+    [self.view addLayoutGuide:rightGroup];
     self.landscapeConstraints = @[
+        [leftGroup.topAnchor constraintEqualToAnchor:titleLabel.topAnchor],
+        [leftGroup.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
+        [leftGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [rightGroup.topAnchor constraintEqualToAnchor:self.serverStack.topAnchor],
+        [rightGroup.bottomAnchor constraintEqualToAnchor:self.jitStatusButton.bottomAnchor],
+        [rightGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
         [titleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
         [titleLabel.bottomAnchor constraintEqualToAnchor:self.subtitleLabel.topAnchor constant:-4],
         [self.subtitleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
-        [self.subtitleLabel.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:-6],
         [self.updateButton.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
         [self.updateButton.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:2],
         [self.newsCard.leadingAnchor constraintEqualToAnchor:leftColumn.leadingAnchor constant:24],
         [self.newsCard.trailingAnchor constraintEqualToAnchor:leftColumn.trailingAnchor constant:-16],
-        [self.newsCard.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor
-                                                   constant:-16],
-        [self.newsCard.topAnchor constraintGreaterThanOrEqualToAnchor:self.updateButton.bottomAnchor
-                                                            constant:12],
+        [self.newsCard.topAnchor constraintEqualToAnchor:self.updateButton.bottomAnchor constant:12],
 
         [self.serverStack.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
         [self.serverStack.bottomAnchor constraintEqualToAnchor:self.btnLaunch.topAnchor constant:-16],
         [self.btnLaunch.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
-        [self.btnLaunch.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:20],
         [self.jitStatusButton.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
         [self.jitStatusButton.topAnchor constraintEqualToAnchor:self.btnLaunch.bottomAnchor constant:12],
         [self.spinner.centerXAnchor constraintEqualToAnchor:rightColumn.centerXAnchor],
@@ -639,31 +674,29 @@ static const float kPlayerEstimateMult = 1.4f;
     self.landscapeLayoutActive = NO;
 
     [self setButtonsEnabled:NO];
+    [self installSplash];
     [self fetchPlayerCount];
     [self fetchNews];
     [self checkForUpdate];
-    // After init_redirectStdio rotates latestlog.txt, so the tail attached belongs to the run that crashed. The scan closes the
-        // previous session as "crashed" if it finds an hs_err, so it runs before the new one opens. Off the main thread (files up to
-        // half a megabyte each); both calls stay in one block to hold that order.
+    // After init_redirectStdio rotates latestlog.txt, so the tail attached belongs to the run that crashed. The scan
+    // closes the previous session as "crashed" if it finds an hs_err, so it runs before the new one opens. Off the main
+    // thread (files up to half a megabyte each); both calls stay in one block to hold that order.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
       SKReportScanCrashArtifacts();
       SKReportSessionStart();
     });
-    [NSNotificationCenter.defaultCenter
-        addObserverForName:UIApplicationDidEnterBackgroundNotification
-                    object:nil
-                     queue:NSOperationQueue.mainQueue
-                usingBlock:^(NSNotification *note) {
-                  SKReportSessionEnd(@"exited");
-                }];
-    [NSNotificationCenter.defaultCenter
-        addObserverForName:UIApplicationWillEnterForegroundNotification
-                    object:nil
-                     queue:NSOperationQueue.mainQueue
-                usingBlock:^(NSNotification *note) {
-                  // Else everything after the first background sits outside any session and later crashes are never attributed.
-                  SKReportSessionStart();
-                }];
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) { SKReportSessionEnd(@"exited"); }];
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillEnterForegroundNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) {
+                                                  // Else everything after the first background sits outside any session
+                                                  // and later crashes are never attributed.
+                                                  SKReportSessionStart();
+                                                }];
     [self ensureRuntime];
 
     [NSNotificationCenter.defaultCenter addObserver:self
@@ -677,13 +710,13 @@ static const float kPlayerEstimateMult = 1.4f;
     [self refreshJITStatus];
 }
 
-/** iOS does not re-evaluate orientations after the landscape-only game controller is dismissed: the launcher would stay as the game left it. */
+/** iOS does not re-evaluate orientations after the landscape-only game controller is dismissed: the launcher would stay
+ * as the game left it. */
 - (void)refreshOrientation {
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
     if (scene) {
-        UIWindowSceneGeometryPreferencesIOS *any =
-          [[UIWindowSceneGeometryPreferencesIOS alloc]
+        UIWindowSceneGeometryPreferencesIOS *any = [[UIWindowSceneGeometryPreferencesIOS alloc]
             initWithInterfaceOrientations:UIInterfaceOrientationMaskAllButUpsideDown];
         [scene requestGeometryUpdateWithPreferences:any errorHandler:nil];
     }
@@ -703,17 +736,21 @@ static const float kPlayerEstimateMult = 1.4f;
     [super viewDidAppear:animated];
     // Not viewDidLoad: presenting there silently drops the alert, and the one chance to explain the trap would be lost.
     [self warnIfJITTrapWentUnserviced];
-    // viewDidAppear, not viewWillAppear: the window scene (which performs the rotation) is nil until the view is in a window.
+    // viewDidAppear, not viewWillAppear: the window scene (which performs the rotation) is nil until the view is in a
+    // window.
     [self refreshOrientation];
     [self syncModsIfNeeded];
+    [self startSplash];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self refreshGraphicsSettings];
+    [self applyEventTheme];
     [self showSelectedServer];
     [self updateLogoutButtonVisibility];
     [self refreshJITStatus];
+    [self reloadNewsImagesIfPurged];
     [self startNewsRotation];
     [self.jitStatusTimer invalidate];
     self.jitStatusTimer = [NSTimer scheduledTimerWithTimeInterval:1.5
@@ -745,15 +782,17 @@ static const float kPlayerEstimateMult = 1.4f;
     UIColor *amber = [UIColor colorWithRed:0.95 green:0.62 blue:0.20 alpha:1.0];
     UIColor *color = enabled ? green : amber;
 
-    [self.jitStatusButton setTitle:(enabled ? NSLocalizedString(@"JIT enabled", nil) : NSLocalizedString(@"Enable JIT", nil)) forState:UIControlStateNormal];
+    [self.jitStatusButton
+        setTitle:(enabled ? NSLocalizedString(@"JIT enabled", nil) : NSLocalizedString(@"Enable JIT", nil))
+        forState:UIControlStateNormal];
     [self.jitStatusButton setTitleColor:color forState:UIControlStateNormal];
     self.jitStatusButton.tintColor = color;
     self.jitStatusButton.layer.borderColor = [color colorWithAlphaComponent:0.6].CGColor;
     self.jitStatusButton.backgroundColor = [color colorWithAlphaComponent:0.12];
     NSString *icon = enabled ? @"checkmark.seal.fill" : @"bolt.slash.fill";
     [self.jitStatusButton setImage:[UIImage systemImageNamed:icon] forState:UIControlStateNormal];
-    // Not `enabled`: UIControlStateDisabled ignores the Normal colours and would grey the badge out exactly when it should be
-        // green; this keeps the appearance and just stops taps.
+    // Not `enabled`: UIControlStateDisabled ignores the Normal colours and would grey the badge out exactly when it
+    // should be green; this keeps the appearance and just stops taps.
     self.jitStatusButton.userInteractionEnabled = !enabled;
 }
 
@@ -766,17 +805,24 @@ static const float kPlayerEstimateMult = 1.4f;
         return;
     }
     [SKBuiltinJIT requestJITWithFailure:^(NSString *message) {
-      UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Couldn't enable JIT", nil)
-                                                                     message:message
-                                                              preferredStyle:UIAlertControllerStyleAlert];
-      [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"JIT Setup", nil)
-                                                style:UIAlertActionStyleDefault
-                                              handler:^(UIAlertAction *action) {
-                                                [self onJITSetup:self.jitStatusButton];
-                                              }]];
+      UIAlertController *alert =
+          [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Couldn't enable JIT", nil)
+                                              message:message
+                                       preferredStyle:UIAlertControllerStyleAlert];
+      [alert addAction:[UIAlertAction
+                           actionWithTitle:NSLocalizedString(@"JIT Setup", nil)
+                                     style:UIAlertActionStyleDefault
+                                   handler:^(UIAlertAction *action) { [self onJITSetup:self.jitStatusButton]; }]];
       [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
       [self presentViewController:alert animated:YES completion:nil];
     }];
+}
+
+- (UIView *)sidebarDivider {
+    UIView *line = [[UIView alloc] init];
+    line.backgroundColor = [UIColor colorWithWhite:0.2 alpha:1.0];
+    [line.heightAnchor constraintEqualToConstant:1].active = YES;
+    return line;
 }
 
 - (UIButton *)createSidebarButtonWithTitle:(NSString *)title iconName:(NSString *)iconName action:(SEL)action {
@@ -788,9 +834,9 @@ static const float kPlayerEstimateMult = 1.4f;
     btn.contentEdgeInsets = UIEdgeInsetsMake(12, 8, 12, 8);
     [btn addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
     // "asset:Name" is a brand mark from the asset catalog (GitHub, Discord); anything else is an SF Symbol.
-    UIImage *icon = [iconName hasPrefix:@"asset:"]
-        ? [[UIImage imageNamed:[iconName substringFromIndex:6]] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
-        : [UIImage systemImageNamed:iconName];
+    UIImage *icon = [iconName hasPrefix:@"asset:"] ? [[UIImage imageNamed:[iconName substringFromIndex:6]]
+                                                         imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]
+                                                   : [UIImage systemImageNamed:iconName];
     [btn setImage:icon forState:UIControlStateNormal];
     btn.tintColor = UIColor.whiteColor;
     btn.imageEdgeInsets = UIEdgeInsetsMake(0, 0, 0, 8);
@@ -842,8 +888,8 @@ static const float kPlayerEstimateMult = 1.4f;
     self.ramValueLabel.text = [NSString stringWithFormat:@"%d MB", current];
     self.ramMinusButton.enabled = current > SK_RAM_MIN_MB;
     self.ramPlusButton.enabled = current < max;
-    self.ramFreeLabel.text = [NSString stringWithFormat:@"%d MB free of %d MB",
-                              sk_ram_available_mb(), sk_ram_total_mb()];
+    self.ramFreeLabel.text =
+        [NSString stringWithFormat:@"%d MB free of %d MB", sk_ram_available_mb(), sk_ram_total_mb()];
 }
 
 - (void)onSegmentChanged:(UISegmentedControl *)sender {
@@ -886,6 +932,29 @@ static const float kPlayerEstimateMult = 1.4f;
 /// The editor's Settings page changes the same setting, so it is read again whenever the launcher appears.
 - (void)refreshGraphicsSettings {
     self.shaderEffectsSwitch.on = SKGfxShaderEffects();
+    self.eventEffectsSwitch.on = [SKEventTheme enabled];
+}
+
+- (void)onEventEffectsChanged:(UISwitch *)sender {
+    [SKEventTheme setEnabled:sender.on];
+    [self applyEventTheme];
+}
+
+/// Snow behind the home controls while an event runs; the server picker and JIT pill turn to glass over it.
+- (void)applyEventTheme {
+    BOOL on = [SKEventTheme syncOnHost:self.view];
+    [SKEventTheme setGlass:on onCard:self.serverSelectorBox restoreColor:UIColor.clearColor];
+    [SKEventTheme setGlass:on onCard:self.jitStatusButton restoreColor:UIColor.clearColor];
+    [SKEventTheme setGlass:on onCard:self.modeSegmentedControl restoreColor:nil];
+    [SKEventTheme setSnowCap:on onView:self.btnLaunch];
+    [SKEventTheme setSnowCap:on onView:self.donateButton];
+    [SKEventTheme setSnowCap:on onView:self.newsCard];
+    [self refreshJITStatus];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [SKEventTheme pauseOnHost:self.view];
 }
 
 - (void)onShaderEffectsChanged:(UISwitch *)sender {
@@ -895,7 +964,8 @@ static const float kPlayerEstimateMult = 1.4f;
 - (void)onShareLogs {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     if (!homeEnv) {
-        [self showAlertWithTitle:NSLocalizedString(@"No Logs", nil) message:NSLocalizedString(@"SKapsule home directory is not set.", nil)];
+        [self showAlertWithTitle:NSLocalizedString(@"No Logs", nil)
+                         message:NSLocalizedString(@"SKapsule home directory is not set.", nil)];
         return;
     }
     NSString *home = [NSString stringWithUTF8String:homeEnv];
@@ -933,36 +1003,46 @@ static const float kPlayerEstimateMult = 1.4f;
         }
         [self presentViewController:activityVC animated:YES completion:nil];
     } else {
-        [self showAlertWithTitle:NSLocalizedString(@"No Logs", nil) message:NSLocalizedString(@"No log files found yet. Launch the game first.", nil)];
+        [self showAlertWithTitle:NSLocalizedString(@"No Logs", nil)
+                         message:NSLocalizedString(@"No log files found yet. Launch the game first.", nil)];
     }
 }
 
-/** isJITEnabled() only checks that a debugger is attached, so StikDebug without skapsule-jit.js assigned to this bundle id looks like a working setup and the launch dies on an unserviced trap with no crash report. */
+/** isJITEnabled() only checks that a debugger is attached, so StikDebug without skapsule-jit.js assigned to this bundle
+ * id looks like a working setup and the launch dies on an unserviced trap with no crash report. */
 - (void)warnIfJITTrapWentUnserviced {
-    // viewDidAppear runs after every modal dismiss and return from the game while the check stays true: gate it or the alert repeats.
+    // viewDidAppear runs after every modal dismiss and return from the game while the check stays true: gate it or the
+    // alert repeats.
     static BOOL warned = NO;
     if (warned) return;
     if (!SKPreviousRunDiedOnJITTrap()) return;
     warned = YES;
     [self showAlertWithTitle:NSLocalizedString(@"JIT was not enabled", nil)
                      message:NSLocalizedString(@"The last launch stopped when the runtime asked for its JIT "
-                             @"memory and nothing answered.\n\nIn StikDebug, import "
-                             @"skapsule-jit.js and assign it to this app, then enable JIT "
-                             @"again. A debugger attached without that script is not enough.", nil)];
+                                               @"memory and nothing answered.\n\nIn StikDebug, import "
+                                               @"skapsule-jit.js and assign it to this app, then enable JIT "
+                                               @"again. A debugger attached without that script is not enough.",
+                                               nil)];
 }
 
 #pragma mark - News
 
 /**
- * Paging carousel: with several events it starts on a random one and slides every SKNewsRotateInterval, as KnightLauncher
-  * does. The first event is repeated after the last so the slide wraps forward, swapped for the real first page once it
-  * settles. Hidden when there is nothing to show; slides only while visible.
+ * Paging carousel: with several events it starts on a random one and slides every SKNewsRotateInterval, as
+ * KnightLauncher does. The first event is repeated after the last so the slide wraps forward, swapped for the real
+ * first page once it settles. Hidden when there is nothing to show; slides only while visible.
  */
 - (void)fetchNews {
     __weak typeof(self) weakSelf = self;
     SKNewsFetch(^(NSArray<SKNewsItem *> *items) {
       typeof(self) self = weakSelf;
-      if (!self || items.count == 0) return;
+      if (!self) return;
+      [SKEventTheme updateWithNews:items];
+      [self applyEventTheme];
+      if (items.count == 0) {
+          [self splashMarkReady];
+          return;
+      }
       self.newsItems = items;
       self.newsImages = [NSMutableDictionary dictionary];
       self.newsImageRequests = [NSMutableSet set];
@@ -974,7 +1054,94 @@ static const float kPlayerEstimateMult = 1.4f;
       [self syncNewsOffset];
       for (SKNewsItem *item in items) [self loadNewsImage:item];
       [self startNewsRotation];
+      [self splashMarkReady];
     });
+}
+
+#pragma mark - Splash
+
+/// The launch screen is the glyph on the ground; this overlay starts from the same picture, loops while the home screen
+/// settles (news in, 1.5 s at most), then the glyph flashes and lifts away as the home controls rise into place.
+/// Once per process: the launcher view appears again after every game and every sheet.
+static BOOL sSplashPlayed;
+
+- (void)installSplash {
+    if (sSplashPlayed || UIAccessibilityIsReduceMotionEnabled()) return;
+    sSplashPlayed = YES;
+    self.splash = [[UIView alloc] initWithFrame:self.view.bounds];
+    self.splash.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    self.splash.backgroundColor = [UIColor colorNamed:@"LaunchBackground"] ?: [UIColor colorWithWhite:0.086 alpha:1];
+    CGSize size = [SKBrandLogoView defaultSize];
+    self.splashLogo = [[SKBrandLogoView alloc] initWithFrame:CGRectMake(0, 0, size.width, size.height)];
+    self.splashLogo.center = CGPointMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds));
+    self.splashLogo.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin |
+                                       UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
+    [self.splash addSubview:self.splashLogo];
+
+    NSMutableArray *targets = [NSMutableArray array], *originals = [NSMutableArray array];
+    for (UIView *v in [self.view.subviews copy]) {
+        if (v == self.sidebarView || v == self.dimmingView || v == self.splash || [v isKindOfClass:SKSnowView.class]) continue;
+        [targets addObject:v];
+        [originals addObject:@[ @(v.alpha), [NSValue valueWithCGAffineTransform:v.transform] ]];
+        v.alpha = 0;
+    }
+    self.splashTargets = targets;
+    self.splashOriginals = originals;
+    [self.view addSubview:self.splash];
+}
+
+- (void)startSplash {
+    if (!self.splash || self.splashStarted) return;
+    self.splashStarted = YES;
+    [self.splashLogo startLoop];
+    __weak typeof(self) weakSelf = self;
+    // A slow network must not hold the screen.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      [weakSelf splashMarkReady];
+    });
+    // The loop shows at least once.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.9 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      weakSelf.splashMinDone = YES;
+      [weakSelf revealSplashIfReady];
+    });
+}
+
+- (void)splashMarkReady {
+    if (!self.splash) return;
+    self.splashReady = YES;
+    [self revealSplashIfReady];
+}
+
+- (void)revealSplashIfReady {
+    if (!self.splash || self.splashRevealed || !self.splashStarted || !self.splashReady || !self.splashMinDone) return;
+    self.splashRevealed = YES;
+    __weak typeof(self) weakSelf = self;
+    [self.splashLogo playExitWithCompletion:nil];
+    // The ground fades as the glyph leaves, then the controls rise, top to bottom.
+    [UIView animateWithDuration:0.3 delay:0.35 options:UIViewAnimationOptionCurveEaseIn animations:^{ weakSelf.splash.alpha = 0; } completion:^(BOOL done) {
+      [weakSelf.splashLogo stop];
+      [weakSelf.splash removeFromSuperview];
+      weakSelf.splash = nil;
+    }];
+    NSMutableArray<NSNumber *> *order = [NSMutableArray array];
+    for (NSUInteger i = 0; i < self.splashTargets.count; i++) [order addObject:@(i)];
+    [order sortUsingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) {
+      CGFloat ya = CGRectGetMinY(self.splashTargets[a.unsignedIntegerValue].frame), yb = CGRectGetMinY(self.splashTargets[b.unsignedIntegerValue].frame);
+      return ya < yb ? NSOrderedAscending : (ya > yb ? NSOrderedDescending : NSOrderedSame);
+    }];
+    NSUInteger rank = 0;
+    for (NSNumber *n in order) {
+        UIView *v = self.splashTargets[n.unsignedIntegerValue];
+        NSArray *orig = self.splashOriginals[n.unsignedIntegerValue];
+        CGAffineTransform final = [orig[1] CGAffineTransformValue];
+        v.transform = CGAffineTransformScale(CGAffineTransformTranslate(final, 0, 18), 0.94, 0.94);
+        UIViewPropertyAnimator *rise = [[UIViewPropertyAnimator alloc] initWithDuration:0.42 controlPoint1:CGPointMake(0.16, 1) controlPoint2:CGPointMake(0.3, 1) animations:^{
+          // The launch button's alpha belongs to setButtonsEnabled:.
+          v.alpha = v == weakSelf.btnLaunch ? (weakSelf.btnLaunch.enabled ? 1.0 : 0.4) : [orig[0] doubleValue];
+          v.transform = final;
+        }];
+        [rise startAnimationAfterDelay:0.3 + 0.06 * rank++];
+    }
 }
 
 - (void)buildNewsPages {
@@ -998,7 +1165,7 @@ static const float kPlayerEstimateMult = 1.4f;
     self.newsScroll.scrollEnabled = count > 1;
 }
 
-/// Banner, a scrim that keeps the text legible over any art, status chip, title and body.
+/// Banner, title and status chip at the top, body along the bottom, text shadows for contrast.
 - (UIView *)newsPageForItem:(SKNewsItem *)item image:(UIImageView **)imageOut {
     UIView *page = [[UIView alloc] init];
     page.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1010,20 +1177,15 @@ static const float kPlayerEstimateMult = 1.4f;
     image.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:image];
 
-    // The banner art is arbitrary: the text carries its own contrast.
-    UIView *scrim = [[UIView alloc] init];
-    scrim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
-    scrim.translatesAutoresizingMaskIntoConstraints = NO;
-    [page addSubview:scrim];
-
-    // Evergreen events have no window: collapse the chip (a hidden view keeps its frame, leaving a gap above the title).
+    // Evergreen events have no window: collapse the chip so the title keeps the full width.
     NSString *status = SKNewsStatusLabel(item.startsAt, item.endsAt);
     BOOL endingSoon = item.isEndingSoon;
     UIView *chip = [[UIView alloc] init];
     chip.layer.cornerRadius = 4;
     chip.clipsToBounds = YES;
     chip.hidden = (status == nil);
-    // Brand warning amber with black text when ending soon, else brand pink with white (SKonstruct/brand tokens/colors.json).
+    // Brand warning amber with black text when ending soon, else brand pink with white (SKonstruct/brand
+    // tokens/colors.json).
     chip.backgroundColor = endingSoon ? [UIColor colorWithRed:242 / 255.0 green:191 / 255.0 blue:58 / 255.0 alpha:1.0]
                                       : self.newsChipColor;
     chip.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1044,34 +1206,40 @@ static const float kPlayerEstimateMult = 1.4f;
     [page addSubview:title];
 
     UILabel *body = [[UILabel alloc] init];
-    body.font = [UIFont systemFontOfSize:12];
-    body.textColor = [UIColor colorWithWhite:0.87 alpha:1.0];
-    body.numberOfLines = 2;
+    body.font = [UIFont systemFontOfSize:13];
+    body.textColor = UIColor.whiteColor;
+    body.numberOfLines = 0;
     body.text = item.body;
     body.translatesAutoresizingMaskIntoConstraints = NO;
     [page addSubview:body];
+    // The banner art is arbitrary: the text carries its own contrast, as a shadow.
+    for (UILabel *l in @[ title, body ]) {
+        l.layer.shadowColor = UIColor.blackColor.CGColor;
+        l.layer.shadowOpacity = 0.9;
+        l.layer.shadowRadius = 3;
+        l.layer.shadowOffset = CGSizeMake(0, 1);
+        l.layer.masksToBounds = NO;
+    }
 
     [NSLayoutConstraint activateConstraints:@[
         [image.topAnchor constraintEqualToAnchor:page.topAnchor],
         [image.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
         [image.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
         [image.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
-        [scrim.topAnchor constraintEqualToAnchor:page.topAnchor],
-        [scrim.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
-        [scrim.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
-        [scrim.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
         [chip.topAnchor constraintEqualToAnchor:page.topAnchor constant:12],
-        [chip.leadingAnchor constraintEqualToAnchor:page.leadingAnchor constant:12],
+        [chip.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
         [chip.heightAnchor constraintEqualToConstant:status ? 20 : 0],
         [chipLabel.leadingAnchor constraintEqualToAnchor:chip.leadingAnchor constant:10],
         [chipLabel.trailingAnchor constraintEqualToAnchor:chip.trailingAnchor constant:-10],
         [chipLabel.centerYAnchor constraintEqualToAnchor:chip.centerYAnchor],
-        [title.topAnchor constraintEqualToAnchor:chip.bottomAnchor constant:6],
+        [title.topAnchor constraintEqualToAnchor:page.topAnchor constant:12],
         [title.leadingAnchor constraintEqualToAnchor:page.leadingAnchor constant:12],
-        [title.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
-        [body.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:2],
+        status ? [title.trailingAnchor constraintLessThanOrEqualToAnchor:chip.leadingAnchor constant:-8]
+               : [title.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
+        [body.topAnchor constraintGreaterThanOrEqualToAnchor:title.bottomAnchor constant:2],
         [body.leadingAnchor constraintEqualToAnchor:page.leadingAnchor constant:12],
         [body.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
+        [body.bottomAnchor constraintEqualToAnchor:page.bottomAnchor constant:-32],
     ]];
     *imageOut = image;
     return page;
@@ -1084,9 +1252,7 @@ static const float kPlayerEstimateMult = 1.4f;
     __weak typeof(self) weakSelf = self;
     self.newsTimer = [NSTimer scheduledTimerWithTimeInterval:SKNewsRotateInterval
                                                      repeats:YES
-                                                       block:^(NSTimer *timer) {
-                                                         [weakSelf advanceNews];
-                                                       }];
+                                                       block:^(NSTimer *timer) { [weakSelf advanceNews]; }];
 }
 
 - (void)advanceNews {
@@ -1147,6 +1313,23 @@ static const float kPlayerEstimateMult = 1.4f;
     [self startNewsRotation];
 }
 
+/// The decoded banners stay pinned behind the running game; when memory runs short and the launcher is not on screen
+/// they go.
+- (void)didReceiveMemoryWarning {
+    [super didReceiveMemoryWarning];
+    if (self.view.window || !self.newsImages.count) return;
+    [self.newsImages removeAllObjects];
+    [self.newsImageRequests removeAllObjects];
+    for (UIImageView *view in self.newsPageImages) view.image = nil;
+    self.newsImagesPurged = YES;
+}
+
+- (void)reloadNewsImagesIfPurged {
+    if (!self.newsImagesPurged) return;
+    self.newsImagesPurged = NO;
+    for (SKNewsItem *item in self.newsItems) [self loadNewsImage:item];
+}
+
 /// Each URL is requested once per feed load, so a failing one is not retried every rotation.
 - (void)loadNewsImage:(SKNewsItem *)item {
     if (!item.imageURL || [self.newsImageRequests containsObject:item.imageURL]) return;
@@ -1191,8 +1374,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     return 0;
 }
 
-/// A sideloaded app cannot install its own update, so iOS only notifies and links out. The API allows 60 unauthenticated
-/// requests an hour per IP, so a good response is cached six hours.
+/// A sideloaded app cannot install its own update, so iOS only notifies and links out. The API allows 60
+/// unauthenticated requests an hour per IP, so a good response is cached six hours.
 - (void)checkForUpdate {
     [self checkForUpdateForced:NO completion:nil];
 }
@@ -1202,7 +1385,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSDate *lastCheck = [defaults objectForKey:@"update_check_time"];
     NSDictionary *cached = [defaults dictionaryForKey:@"update_check_result"];
-    // A cached answer belongs to the version that fetched it: after an update it would call a fresh install a development build.
+    // A cached answer belongs to the version that fetched it: after an update it would call a fresh install a
+    // development build.
     BOOL cacheIsCurrent = [[defaults stringForKey:@"update_check_app_version"] isEqualToString:@CONFIG_VERSION];
     if (!force && cacheIsCurrent && cached && lastCheck && -lastCheck.timeIntervalSinceNow < 6 * 60 * 60) {
         [self applyUpdateResult:cached];
@@ -1210,9 +1394,9 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         return;
     }
 
-    NSMutableURLRequest *request = [NSMutableURLRequest
-        requestWithURL:[NSURL URLWithString:@"https://api.github.com/repos/SKonstruct/"
-                                            @"SKapsule-iOS/releases/latest"]];
+    NSMutableURLRequest *request =
+        [NSMutableURLRequest requestWithURL:[NSURL URLWithString:@"https://api.github.com/repos/SKonstruct/"
+                                                                 @"SKapsule-iOS/releases/latest"]];
     [request setValue:@"application/vnd.github+json" forHTTPHeaderField:@"Accept"];
     [request setValue:@"SKapsule-iOS" forHTTPHeaderField:@"User-Agent"];
     request.timeoutInterval = 10;
@@ -1220,25 +1404,39 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     __weak typeof(self) weakSelf = self;
     void (^fail)(void) = ^{
       if (!completion) return;
-      dispatch_async(dispatch_get_main_queue(), ^{
-        completion(nil);
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ completion(nil); });
     };
     [[NSURLSession.sharedSession
         dataTaskWithRequest:request
           completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-            if (error || ((NSHTTPURLResponse *)response).statusCode != 200 || !data) { fail(); return; }
+            if (error || ((NSHTTPURLResponse *)response).statusCode != 200 || !data) {
+                fail();
+                return;
+            }
             NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-            if (![json isKindOfClass:NSDictionary.class]) { fail(); return; }
+            if (![json isKindOfClass:NSDictionary.class]) {
+                fail();
+                return;
+            }
             NSString *tag = json[@"tag_name"];
             NSString *htmlURL = json[@"html_url"];
-            if (![tag isKindOfClass:NSString.class] || ![htmlURL isKindOfClass:NSString.class] ||
-                tag.length == 0 || htmlURL.length == 0) {
-                { fail(); return; }
+            if (![tag isKindOfClass:NSString.class] || ![htmlURL isKindOfClass:NSString.class] || tag.length == 0 ||
+                htmlURL.length == 0) {
+                {
+                    fail();
+                    return;
+                }
+            }
+            // The link is cached and later opened, so only this repo's GitHub pages are believed.
+            NSURL *releasePage = [NSURL URLWithString:htmlURL];
+            if (![releasePage.scheme isEqualToString:@"https"] || ![releasePage.host isEqualToString:@"github.com"] ||
+                ![releasePage.path hasPrefix:@"/SKonstruct/SKapsule-iOS/"]) {
+                fail();
+                return;
             }
             NSDictionary *result = @{
-                @"version" : [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : tag,
-                @"url" : htmlURL,
+                @"version": [tag hasPrefix:@"v"] ? [tag substringFromIndex:1] : tag,
+                @"url": htmlURL,
             };
             [defaults setObject:result forKey:@"update_check_result"];
             [defaults setObject:NSDate.date forKey:@"update_check_time"];
@@ -1267,33 +1465,42 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                       NSString *url = result[@"url"];
                       if (![remote isKindOfClass:NSString.class] || ![url isKindOfClass:NSString.class]) {
                           [self showAlertWithTitle:NSLocalizedString(@"Couldn't Check for Updates", nil)
-                                           message:NSLocalizedString(@"Check your connection and try again. GitHub also limits "
-                                                   @"how often a network can ask, so a busy network may need "
-                                                   @"to wait a while.", nil)];
+                                           message:NSLocalizedString(
+                                                       @"Check your connection and try again. GitHub also limits "
+                                                       @"how often a network can ask, so a busy network may need "
+                                                       @"to wait a while.",
+                                                       nil)];
                           return;
                       }
                       int cmp = SKCompareVersions(@CONFIG_VERSION, remote);
                       if (cmp > 0) {
                           [self showAlertWithTitle:NSLocalizedString(@"Development Build", nil)
-                                           message:[NSString stringWithFormat:NSLocalizedString(@"You're on v%s, which is newer than "
-                                                                              @"the latest release (v%@).", nil),
+                                           message:[NSString stringWithFormat:NSLocalizedString(
+                                                                                  @"You're on v%s, which is newer than "
+                                                                                  @"the latest release (v%@).",
+                                                                                  nil),
                                                                               CONFIG_VERSION, remote]];
                           return;
                       }
                       if (cmp == 0) {
                           self.titleLabel.text = [NSString stringWithFormat:@"SKapsule v%s", CONFIG_VERSION];
                           self.titleLabel.textColor = UIColor.whiteColor;
-                          [self showAlertWithTitle:NSLocalizedString(@"Up to Date", nil)
-                                           message:[NSString stringWithFormat:NSLocalizedString(@"You're on the latest version (v%s).", nil),
-                                                                              CONFIG_VERSION]];
+                          [self
+                              showAlertWithTitle:NSLocalizedString(@"Up to Date", nil)
+                                         message:[NSString
+                                                     stringWithFormat:NSLocalizedString(
+                                                                          @"You're on the latest version (v%s).", nil),
+                                                                      CONFIG_VERSION]];
                           return;
                       }
                       UIAlertController *alert = [UIAlertController
                           alertControllerWithTitle:NSLocalizedString(@"Update Available", nil)
-                                           message:[NSString stringWithFormat:NSLocalizedString(@"v%@ is out; you have v%s. Download "
-                                                                              @"the new IPA from the release page "
-                                                                              @"and install it the same way you "
-                                                                              @"installed this one.", nil),
+                                           message:[NSString stringWithFormat:NSLocalizedString(
+                                                                                  @"v%@ is out; you have v%s. Download "
+                                                                                  @"the new IPA from the release page "
+                                                                                  @"and install it the same way you "
+                                                                                  @"installed this one.",
+                                                                                  nil),
                                                                               remote, CONFIG_VERSION]
                                     preferredStyle:UIAlertControllerStyleAlert];
                       [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"View Release", nil)
@@ -1363,6 +1570,16 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     [self openControlsEditorOnSettingsPage:YES];
 }
 
+- (void)onWebsites {
+    if (self.sidebarOpen) {
+        [self toggleSidebar];
+    }
+    // Kept, so an open site survives leaving the screen until its Back button closes it.
+    if (!self.webTools) self.webTools = [[SKWebToolsViewController alloc] init];
+    self.webTools.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:self.webTools animated:YES completion:nil];
+}
+
 - (void)onEditControls {
     [self openControlsEditorOnSettingsPage:NO];
 }
@@ -1381,23 +1598,25 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 - (void)onOpenFolder {
     NSString *docsDir = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
     if (!docsDir) {
-        [self showAlertWithTitle:NSLocalizedString(@"Open Folder", nil) message:NSLocalizedString(@"Could not locate Documents directory.", nil)];
+        [self showAlertWithTitle:NSLocalizedString(@"Open Folder", nil)
+                         message:NSLocalizedString(@"Could not locate Documents directory.", nil)];
         return;
     }
     NSURL *docsURL = [NSURL fileURLWithPath:docsDir];
-    // shareddocuments:// + the Documents path (visible via UIFileSharingEnabled) opens Files on the game folder; the folder
-        // picker, which starts there too, is the fallback.
-    NSString *escaped = [docsDir stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
+    // shareddocuments:// + the Documents path (visible via UIFileSharingEnabled) opens Files on the game folder; the
+    // folder picker, which starts there too, is the fallback.
+    NSString *escaped =
+        [docsDir stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
     NSURL *filesURL = escaped ? [NSURL URLWithString:[@"shareddocuments://" stringByAppendingString:escaped]] : nil;
     __weak typeof(self) weakSelf = self;
     void (^pickFolder)(void) = ^{
-        typeof(self) strongSelf = weakSelf;
-        if (!strongSelf) return;
-        UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
-            initForOpeningContentTypes:@[[UTType typeWithIdentifier:@"public.folder"]]];
-        picker.directoryURL = docsURL;
-        picker.delegate = (id)strongSelf;
-        [strongSelf presentViewController:picker animated:YES completion:nil];
+      typeof(self) strongSelf = weakSelf;
+      if (!strongSelf) return;
+      UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
+          initForOpeningContentTypes:@[[UTType typeWithIdentifier:@"public.folder"]]];
+      picker.directoryURL = docsURL;
+      picker.delegate = (id)strongSelf;
+      [strongSelf presentViewController:picker animated:YES completion:nil];
     };
     if (!filesURL) {
         pickFolder();
@@ -1406,8 +1625,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     [UIApplication.sharedApplication openURL:filesURL
                                      options:@{}
                            completionHandler:^(BOOL opened) {
-        if (!opened) dispatch_async(dispatch_get_main_queue(), pickFolder);
-    }];
+                             if (!opened) dispatch_async(dispatch_get_main_queue(), pickFolder);
+                           }];
 }
 
 - (void)onGitHub {
@@ -1426,18 +1645,18 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     UIAlertController *alert =
         [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Logout", nil)
                                             message:NSLocalizedString(@"Sign out of Steam? Your saved session will be "
-                                                    @"cleared.", nil)
+                                                                      @"cleared.",
+                                                                      nil)
                                      preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Sign out", nil)
                                               style:UIAlertActionStyleDestructive
                                             handler:^(UIAlertAction *action) {
-                                              NSString *cred = [SKInstaller credFilePath];
-                                              if ([NSFileManager.defaultManager fileExistsAtPath:cred]) {
-                                                  [NSFileManager.defaultManager removeItemAtPath:cred error:nil];
-                                              }
+                                              [SKInstaller clearSteamLogin];
                                               [self updateLogoutButtonVisibility];
                                             }]];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
 }
 
@@ -1466,17 +1685,18 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     NSDictionary *server = SKServers.selectedServer;
     // Steam tickets belong to Official; a private server gets the stock logon window instead.
     if (server) mode = SKLoginModeWeb;
-    [self pointGameAtServer:server then:^{
-      if (mode == SKLoginModeSteam) {
-          [self onPlaySteam];
-      } else {
-          [self onPlayWeb];
-      }
-    }];
+    [self pointGameAtServer:server
+                       then:^{
+                         if (mode == SKLoginModeSteam) {
+                             [self onPlaySteam];
+                         } else {
+                             [self onPlayWeb];
+                         }
+                       }];
 }
 
-/// Official is written too, so a game left on a private server is healed before anything of Official's (a Steam token) is
-/// sent; that write failing stops the launch.
+/// Official is written too, so a game left on a private server is healed before anything of Official's (a Steam token)
+/// is sent; that write failing stops the launch.
 - (void)pointGameAtServer:(NSDictionary *)server then:(void (^)(void))proceed {
     const char *homeEnv = getenv("SKAPSULE_HOME");
     NSString *jar = homeEnv ? [[[NSString stringWithUTF8String:homeEnv] stringByAppendingPathComponent:@"sk"]
@@ -1487,28 +1707,38 @@ static int SKCompareVersions(NSString *a, NSString *b) {
       NSError *error = nil;
       BOOL ok = NO;
       if (jar) {
+          [SKInstaller repairGameJars];
           [SKModManager preservePristineCodeJarNamed:@"config.jar"];
           ok = [SKServers applyServer:server toConfigJar:jar error:&error];
       }
-      BOOL updatePending = ok && server && [SKServers updatePendingForGameAtPath:[jar stringByDeletingLastPathComponent].stringByDeletingLastPathComponent];
+      BOOL updatePending =
+          ok && server &&
+          [SKServers
+              updatePendingForGameAtPath:[jar stringByDeletingLastPathComponent].stringByDeletingLastPathComponent];
       dispatch_async(dispatch_get_main_queue(), ^{
         [self setButtonsEnabled:YES];
         BOOL notInstalled = !ok && jar && error.code == 1;
         if (updatePending) {
             [self showAlertWithTitle:NSLocalizedString(@"Servers", nil)
-                             message:NSLocalizedString(@"The game has an update. Select Official and launch once so it updates, "
-                                     @"then connect to this server.", nil)];
+                             message:NSLocalizedString(
+                                         @"The game has an update. Select Official and launch once so it updates, "
+                                         @"then connect to this server.",
+                                         nil)];
         } else if (ok || (notInstalled && !server)) {
             // Not installed yet and heading for Official: the first launch downloads Official's files.
             proceed();
         } else if (notInstalled) {
             [self showAlertWithTitle:NSLocalizedString(@"Servers", nil)
-                             message:NSLocalizedString(@"Launch the game once on Official first, so its files are downloaded, "
-                                     @"then connect to this server.", nil)];
+                             message:NSLocalizedString(
+                                         @"Launch the game once on Official first, so its files are downloaded, "
+                                         @"then connect to this server.",
+                                         nil)];
         } else {
             [self showAlertWithTitle:NSLocalizedString(@"Servers", nil)
-                             message:[NSString stringWithFormat:NSLocalizedString(@"Couldn't point the game at this server: %@", nil),
-                                                                error.localizedDescription ?: NSLocalizedString(@"unknown error", nil)]];
+                             message:[NSString stringWithFormat:NSLocalizedString(
+                                                                    @"Couldn't point the game at this server: %@", nil),
+                                                                error.localizedDescription
+                                                                    ?: NSLocalizedString(@"unknown error", nil)]];
         }
       });
     });
@@ -1530,10 +1760,11 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     pick.accessibilityTraits = UIAccessibilityTraitButton;
     pick.accessibilityHint = NSLocalizedString(@"Choose a server", nil);
     pick.showsMenuAsPrimaryAction = YES;
-    pick.menu = [UIMenu menuWithChildren:@[ [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-                 completion([self serverMenuItems]);
-               }] ]];
-    [pick addTarget:self action:@selector(onServerPickDown:) forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
+    pick.menu = [UIMenu menuWithChildren:@[[UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(
+                                             NSArray<UIMenuElement *> *)) { completion([self serverMenuItems]); }]]];
+    [pick addTarget:self
+                  action:@selector(onServerPickDown:)
+        forControlEvents:UIControlEventTouchDown | UIControlEventTouchDragEnter];
     [pick addTarget:self
                   action:@selector(onServerPickUp:)
         forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel |
@@ -1551,13 +1782,13 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     self.serverNameLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightBold];
     self.serverNameLabel.textColor = UIColor.whiteColor;
     self.serverNameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[ caption, self.serverNameLabel ]];
+    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[caption, self.serverNameLabel]];
     labels.axis = UILayoutConstraintAxisVertical;
     labels.userInteractionEnabled = NO;
     UIImageView *chevron = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.down"]];
     chevron.tintColor = dim;
     chevron.contentMode = UIViewContentModeScaleAspectFit;
-    for (UIView *v in @[ icon, labels, chevron ]) {
+    for (UIView *v in @[icon, labels, chevron]) {
         v.translatesAutoresizingMaskIntoConstraints = NO;
         v.userInteractionEnabled = NO;
         [pick addSubview:v];
@@ -1569,15 +1800,20 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     self.serverActionButton = [UIButton buttonWithType:UIButtonTypeSystem];
     self.serverActionButton.tintColor = UIColor.whiteColor;
     self.serverActionButton.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.serverActionButton addTarget:self action:@selector(onServerAction) forControlEvents:UIControlEventTouchUpInside];
+    [self.serverActionButton addTarget:self
+                                action:@selector(onServerAction)
+                      forControlEvents:UIControlEventTouchUpInside];
 
-    for (UIView *v in @[ pick, divider, self.serverActionButton ]) [box addSubview:v];
+    for (UIView *v in @[pick, divider, self.serverActionButton]) [box addSubview:v];
     [NSLayoutConstraint activateConstraints:@[
-        [box.widthAnchor constraintEqualToConstant:240], [box.heightAnchor constraintEqualToConstant:48],
-        [pick.leadingAnchor constraintEqualToAnchor:box.leadingAnchor], [pick.topAnchor constraintEqualToAnchor:box.topAnchor],
+        [box.widthAnchor constraintEqualToConstant:240],
+        [box.heightAnchor constraintEqualToConstant:48],
+        [pick.leadingAnchor constraintEqualToAnchor:box.leadingAnchor],
+        [pick.topAnchor constraintEqualToAnchor:box.topAnchor],
         [pick.bottomAnchor constraintEqualToAnchor:box.bottomAnchor],
         [pick.trailingAnchor constraintEqualToAnchor:divider.leadingAnchor],
-        [divider.widthAnchor constraintEqualToConstant:1], [divider.heightAnchor constraintEqualToConstant:24],
+        [divider.widthAnchor constraintEqualToConstant:1],
+        [divider.heightAnchor constraintEqualToConstant:24],
         [divider.centerYAnchor constraintEqualToAnchor:box.centerYAnchor],
         [divider.trailingAnchor constraintEqualToAnchor:self.serverActionButton.leadingAnchor],
         [self.serverActionButton.trailingAnchor constraintEqualToAnchor:box.trailingAnchor],
@@ -1585,12 +1821,14 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         [self.serverActionButton.bottomAnchor constraintEqualToAnchor:box.bottomAnchor],
         [self.serverActionButton.widthAnchor constraintEqualToConstant:48],
         [icon.leadingAnchor constraintEqualToAnchor:pick.leadingAnchor constant:16],
-        [icon.centerYAnchor constraintEqualToAnchor:pick.centerYAnchor], [icon.widthAnchor constraintEqualToConstant:18],
+        [icon.centerYAnchor constraintEqualToAnchor:pick.centerYAnchor],
+        [icon.widthAnchor constraintEqualToConstant:18],
         [labels.leadingAnchor constraintEqualToAnchor:icon.trailingAnchor constant:10],
         [labels.centerYAnchor constraintEqualToAnchor:pick.centerYAnchor],
         [labels.trailingAnchor constraintEqualToAnchor:chevron.leadingAnchor constant:-6],
         [chevron.trailingAnchor constraintEqualToAnchor:pick.trailingAnchor constant:-8],
-        [chevron.centerYAnchor constraintEqualToAnchor:pick.centerYAnchor], [chevron.widthAnchor constraintEqualToConstant:18],
+        [chevron.centerYAnchor constraintEqualToAnchor:pick.centerYAnchor],
+        [chevron.widthAnchor constraintEqualToConstant:18],
     ]];
     return box;
 }
@@ -1604,21 +1842,27 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 }
 
 - (nullable NSString *)playerCountText {
-    NSInteger total = (NSInteger)roundf(self.liveSteamPlayers * kPlayerEstimateMult) +
+    NSInteger total = self.servicePlayers > 0 ? self.servicePlayers : (NSInteger)roundf(self.liveSteamPlayers * kPlayerEstimateMult) +
                       (NSInteger)roundf(self.previewSteamPlayers * kPlayerEstimateMult);
-    return total > 0 ? [NSString stringWithFormat:NSLocalizedString(@"Fight alongside ~%ld other Spiral Knights!", nil), (long)total] : nil;
+    return total > 0 ? [NSString stringWithFormat:NSLocalizedString(@"Fight alongside ~%ld other Spiral Knights!", nil),
+                                                  (long)total]
+                     : nil;
 }
 
-/// Steam sign-in belongs to Official: a private server hides the Web/Steam switch and Play uses Web; the saved choice is kept.
+/// Steam sign-in belongs to Official: a private server hides the Web/Steam switch and Play uses Web; the saved choice
+/// is kept.
 - (void)showSelectedServer {
     NSDictionary *server = SKServers.selectedServer;
     NSString *name = server[SKServerNameKey] ?: NSLocalizedString(@"Official", nil);
     self.serverNameLabel.text = name;
     self.serverPick.accessibilityLabel = [NSString stringWithFormat:NSLocalizedString(@"Server: %@", nil), name];
-    [self.serverActionButton setImage:[UIImage systemImageNamed:server ? @"pencil" : @"plus"] forState:UIControlStateNormal];
-    self.serverActionButton.accessibilityLabel = server ? NSLocalizedString(@"Edit server", nil) : NSLocalizedString(@"Add server", nil);
+    [self.serverActionButton setImage:[UIImage systemImageNamed:server ? @"pencil" : @"plus"]
+                             forState:UIControlStateNormal];
+    self.serverActionButton.accessibilityLabel =
+        server ? NSLocalizedString(@"Edit server", nil) : NSLocalizedString(@"Add server", nil);
     self.modeSegmentedControl.hidden = server != nil;
-    self.subtitleLabel.text = (server ? nil : [self playerCountText]) ?: NSLocalizedString(@"Spiral Knights for iOS", nil);
+    self.subtitleLabel.text =
+        (server ? nil : [self playerCountText]) ?: NSLocalizedString(@"Spiral Knights for iOS", nil);
 }
 
 - (void)onServerAction {
@@ -1645,30 +1889,33 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                                             [SKServers selectServerWithId:server[SKServerIdKey]];
                                             [weakSelf showSelectedServer];
                                           }];
-        row.state = [server[SKServerIdKey] isEqualToString:selected[SKServerIdKey]] ? UIMenuElementStateOn : UIMenuElementStateOff;
+        row.state = [server[SKServerIdKey] isEqualToString:selected[SKServerIdKey]] ? UIMenuElementStateOn
+                                                                                    : UIMenuElementStateOff;
         [rows addObject:row];
     }
     UIAction *add = [UIAction actionWithTitle:NSLocalizedString(@"Add Server…", nil)
                                         image:[UIImage systemImageNamed:@"plus"]
                                    identifier:nil
-                                      handler:^(UIAction *action) {
-                                        [weakSelf presentServerForm:nil draft:nil];
-                                      }];
+                                      handler:^(UIAction *action) { [weakSelf presentServerForm:nil draft:nil]; }];
     return @[
         [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:rows],
-        [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ add ]],
+        [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[add]],
     ];
 }
 
 - (void)presentServerForm:(NSDictionary *)existing draft:(NSDictionary *)draft {
     NSDictionary *shown = draft ?: existing;
     UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:existing ? NSLocalizedString(@"Edit Server", nil) : NSLocalizedString(@"Add Server", nil)
+        alertControllerWithTitle:existing ? NSLocalizedString(@"Edit Server", nil)
+                                          : NSLocalizedString(@"Add Server", nil)
                          message:NSLocalizedString(@"Leave the key and URLs blank to use Official's.", nil)
                   preferredStyle:UIAlertControllerStyleAlert];
     NSArray *fields = @[
-        @[NSLocalizedString(@"Name", nil), SKServerNameKey], @[NSLocalizedString(@"Address", nil), SKServerHostKey], @[NSLocalizedString(@"Port", nil), SKServerPortKey],
-        @[NSLocalizedString(@"Public key (modulus#exponent)", nil), SKServerPublicKeyKey], @[NSLocalizedString(@"Client URL (optional)", nil), SKServerClientURLKey],
+        @[NSLocalizedString(@"Name", nil), SKServerNameKey],
+        @[NSLocalizedString(@"Address", nil), SKServerHostKey],
+        @[NSLocalizedString(@"Port", nil), SKServerPortKey],
+        @[NSLocalizedString(@"Public key (modulus#exponent)", nil), SKServerPublicKeyKey],
+        @[NSLocalizedString(@"Client URL (optional)", nil), SKServerClientURLKey],
         @[NSLocalizedString(@"Content URL (optional)", nil), SKServerContentURLKey],
         @[NSLocalizedString(@"Username (optional, for quick login)", nil), @"loginUser"],
         @[NSLocalizedString(@"Password (optional)", nil), @"loginPass"],
@@ -1688,10 +1935,13 @@ static int SKCompareVersions(NSString *a, NSString *b) {
           tf.text = [value isKindOfClass:NSNumber.class] ? [value stringValue] : value;
           tf.autocorrectionType = UITextAutocorrectionTypeNo;
           tf.autocapitalizationType = UITextAutocapitalizationTypeNone;
-          tf.keyboardType = [field[1] isEqualToString:SKServerPortKey] ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
+          tf.keyboardType =
+              [field[1] isEqualToString:SKServerPortKey] ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
         }];
     }
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
     if (existing) {
         [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Delete", nil)
                                                   style:UIAlertActionStyleDestructive
@@ -1702,88 +1952,114 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                                                 }]];
     }
     __weak UIAlertController *weakAlert = alert;
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Save", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *action) {
-                                              NSArray<UITextField *> *tf = weakAlert.textFields;
-                                              NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
-                                              NSDictionary *candidate = @{
-                                                  SKServerIdKey: existing[SKServerIdKey] ?: [SKServers newServerId],
-                                                  SKServerNameKey: [tf[0].text stringByTrimmingCharactersInSet:ws] ?: @"",
-                                                  SKServerHostKey: [tf[1].text stringByTrimmingCharactersInSet:ws] ?: @"",
-                                                  SKServerPortKey: @([[tf[2].text stringByTrimmingCharactersInSet:ws] integerValue]),
-                                                  SKServerPublicKeyKey: [tf[3].text stringByTrimmingCharactersInSet:ws] ?: @"",
-                                                  SKServerClientURLKey: [tf[4].text stringByTrimmingCharactersInSet:ws] ?: @"",
-                                                  SKServerContentURLKey: [tf[5].text stringByTrimmingCharactersInSet:ws] ?: @"",
-                                              };
-                                              NSString *loginUser = [tf[6].text stringByTrimmingCharactersInSet:ws] ?: @"";
-                                              NSString *typedPass = tf[7].text ?: @"";
-                                              NSString *loginPass = typedPass.length ? typedPass : (savedLogin[@"password"] ?: @"");
-                                              // The draft keeps the username across a rejected try; the password is never kept.
-                                              NSMutableDictionary *draftForRetry = [candidate mutableCopy];
-                                              draftForRetry[@"loginUser"] = loginUser;
-                                              SKServerProblem problem = [SKServers validateServer:candidate against:SKServers.servers];
-                                              BOOL badLogin = (!loginUser.length && typedPass.length) || (loginUser.length && !loginPass.length) ||
-                                                              [[loginUser stringByAppendingString:typedPass] containsString:@"\n"] ||
-                                                              loginUser.length > 100 || typedPass.length > 100;
-                                              if (problem != SKServerProblemNone || badLogin) {
-                                                  [self presentServerProblem:problem retry:^{
-                                                    [self presentServerForm:existing draft:draftForRetry];
-                                                  }];
-                                                  return;
-                                              }
-                                              [SKServers saveServer:candidate];
-                                              if (loginUser.length) {
-                                                  if (![SKCredentials saveUsername:loginUser password:loginPass forServerId:candidate[SKServerIdKey]]) {
-                                                      [self showAlertWithTitle:NSLocalizedString(@"Servers", nil) message:NSLocalizedString(@"Couldn't save the login on this device.", nil)];
-                                                  }
-                                              } else {
-                                                  [SKCredentials deleteLoginForServerId:candidate[SKServerIdKey]];
-                                              }
-                                              // A server you just added or edited is the one you mean to play on.
-                                              [SKServers selectServerWithId:candidate[SKServerIdKey]];
-                                              [self showSelectedServer];
-                                            }]];
+    [alert
+        addAction:[UIAlertAction
+                      actionWithTitle:NSLocalizedString(@"Save", nil)
+                                style:UIAlertActionStyleDefault
+                              handler:^(UIAlertAction *action) {
+                                NSArray<UITextField *> *tf = weakAlert.textFields;
+                                NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+                                NSDictionary *candidate = @{
+                                    SKServerIdKey: existing[SKServerIdKey] ?: [SKServers newServerId],
+                                    SKServerNameKey: [tf[0].text stringByTrimmingCharactersInSet:ws] ?: @"",
+                                    SKServerHostKey: [tf[1].text stringByTrimmingCharactersInSet:ws] ?: @"",
+                                    SKServerPortKey: @([[tf[2].text stringByTrimmingCharactersInSet:ws] integerValue]),
+                                    SKServerPublicKeyKey: [tf[3].text stringByTrimmingCharactersInSet:ws] ?: @"",
+                                    SKServerClientURLKey: [tf[4].text stringByTrimmingCharactersInSet:ws] ?: @"",
+                                    SKServerContentURLKey: [tf[5].text stringByTrimmingCharactersInSet:ws] ?: @"",
+                                };
+                                NSString *loginUser = [tf[6].text stringByTrimmingCharactersInSet:ws] ?: @"";
+                                NSString *typedPass = tf[7].text ?: @"";
+                                NSString *loginPass = typedPass.length ? typedPass : (savedLogin[@"password"] ?: @"");
+                                // The draft keeps the username across a rejected try; the password is never kept.
+                                NSMutableDictionary *draftForRetry = [candidate mutableCopy];
+                                draftForRetry[@"loginUser"] = loginUser;
+                                SKServerProblem problem = [SKServers validateServer:candidate
+                                                                            against:SKServers.servers];
+                                BOOL badLogin = (!loginUser.length && typedPass.length) ||
+                                                (loginUser.length && !loginPass.length) ||
+                                                [[[loginUser stringByAppendingString:typedPass]
+                                                     stringByAppendingString:loginPass ?: @""]
+                                                    rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet]
+                                                        .location != NSNotFound ||
+                                                loginUser.length > 100 || typedPass.length > 100;
+                                if (problem != SKServerProblemNone || badLogin) {
+                                    [self presentServerProblem:problem
+                                                         retry:^{
+                                                           [self presentServerForm:existing draft:draftForRetry];
+                                                         }];
+                                    return;
+                                }
+                                [SKServers saveServer:candidate];
+                                if (loginUser.length) {
+                                    if (![SKCredentials saveUsername:loginUser
+                                                            password:loginPass
+                                                         forServerId:candidate[SKServerIdKey]]) {
+                                        [self showAlertWithTitle:NSLocalizedString(@"Servers", nil)
+                                                         message:NSLocalizedString(
+                                                                     @"Couldn't save the login on this device.", nil)];
+                                    }
+                                } else {
+                                    [SKCredentials deleteLoginForServerId:candidate[SKServerIdKey]];
+                                }
+                                // A server you just added or edited is the one you mean to play on.
+                                [SKServers selectServerWithId:candidate[SKServerIdKey]];
+                                [self showSelectedServer];
+                              }]];
     [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)presentServerProblem:(SKServerProblem)problem retry:(void (^)(void))retry {
     NSString *text = NSLocalizedString(@"Check the server's details.", nil);
     switch (problem) {
-        case SKServerProblemName: text = NSLocalizedString(@"Enter a name of up to 40 characters.", nil); break;
-        case SKServerProblemDuplicate: text = NSLocalizedString(@"A server with that name already exists.", nil); break;
-        case SKServerProblemHost: text = NSLocalizedString(@"Enter a valid server address.", nil); break;
-        case SKServerProblemPort: text = NSLocalizedString(@"Enter a port from 1 to 65535.", nil); break;
-        case SKServerProblemKey: text = NSLocalizedString(@"The key must look like modulus#exponent, in hex.", nil); break;
-        case SKServerProblemURL: text = NSLocalizedString(@"URLs must start with http:// or https://.", nil); break;
-        case SKServerProblemNone: text = NSLocalizedString(@"Enter both a username and a password, or leave both blank.", nil); break;
+        case SKServerProblemName:
+            text = NSLocalizedString(@"Enter a name of up to 40 characters.", nil);
+            break;
+        case SKServerProblemDuplicate:
+            text = NSLocalizedString(@"A server with that name already exists.", nil);
+            break;
+        case SKServerProblemHost:
+            text = NSLocalizedString(@"Enter a valid server address.", nil);
+            break;
+        case SKServerProblemPort:
+            text = NSLocalizedString(@"Enter a port from 1 to 65535.", nil);
+            break;
+        case SKServerProblemKey:
+            text = NSLocalizedString(@"The key must look like modulus#exponent, in hex.", nil);
+            break;
+        case SKServerProblemURL:
+            text = NSLocalizedString(@"URLs must start with http:// or https://.", nil);
+            break;
+        case SKServerProblemNone:
+            text = NSLocalizedString(@"Enter both a username and a password, or leave both blank.", nil);
+            break;
     }
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Servers", nil)
                                                                    message:text
                                                             preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK"
                                               style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *action) {
-                                              retry();
-                                            }]];
+                                            handler:^(UIAlertAction *action) { retry(); }]];
     [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)setButtonsEnabled:(BOOL)enabled {
     self.btnLaunch.enabled = enabled;
     self.btnLaunch.alpha = enabled ? 1.0 : 0.4;
+    // The launch reads the selected server again after its async prepare, so the choice stays put meanwhile.
+    self.serverPick.enabled = enabled;
+    self.serverActionButton.enabled = enabled;
+    self.modeSegmentedControl.enabled = enabled;
 }
 
 - (void)ensureRuntime {
     if ([SKInstaller isInstalled]) {
         NSLog(@"[Launcher] Runtime already installed");
-        // Still refresh the jars: a same-commit update leaves the version marker untouched and the game would load the old ones. Launch
-                // stays disabled until done: starting the JVM mid-copy would load half a jar.
+        // Still refresh the jars: a same-commit update leaves the version marker untouched and the game would load the
+        // old ones. Launch stays disabled until done: starting the JVM mid-copy would load half a jar.
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
           [SKInstaller refreshStagedJars];
-          dispatch_async(dispatch_get_main_queue(), ^{
-            [self setButtonsEnabled:YES];
-          });
+          dispatch_async(dispatch_get_main_queue(), ^{ [self setButtonsEnabled:YES]; });
         });
         return;
     }
@@ -1793,9 +2069,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
       BOOL ok = [SKInstaller installWithProgress:^(NSString *status) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-          self.setupStatus.text = status;
-        });
+        dispatch_async(dispatch_get_main_queue(), ^{ self.setupStatus.text = status; });
       }];
       dispatch_async(dispatch_get_main_queue(), ^{
         [self.spinner stopAnimating];
@@ -1803,7 +2077,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
             self.setupStatus.text = @"";
             [self setButtonsEnabled:YES];
         } else {
-            self.setupStatus.text = NSLocalizedString(@"Setup failed. Check your internet connection and relaunch.", nil);
+            self.setupStatus.text =
+                NSLocalizedString(@"Setup failed. Check your internet connection and relaunch.", nil);
             SKReportFailure(@"runtime_install_failed", @"SKInstaller reported failure", nil);
         }
       });
@@ -1823,7 +2098,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     gameVC.loginMode = mode;
     // No stored sign-in: the QR code is shown in portrait, before the screen turns landscape.
     gameVC.signInInPortrait =
-      mode == SKLoginModeSteam && ![NSFileManager.defaultManager fileExistsAtPath:[SKInstaller credFilePath]];
+        mode == SKLoginModeSteam && ![NSFileManager.defaultManager fileExistsAtPath:[SKInstaller credFilePath]];
     // A private server's saved login, if it has one; the game withholds it unless it is set up for that server.
     NSDictionary *server = SKServers.selectedServer;
     if (mode == SKLoginModeWeb && server) {
@@ -1844,8 +2119,34 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     return NO;
 }
 
-/** Both servers' counts are scaled by kPlayerEstimateMult for standalone installs and summed, as KnightLauncher does. */
+/** Both servers' counts are scaled by kPlayerEstimateMult for standalone installs and summed, as KnightLauncher does.
+ */
 - (void)fetchPlayerCount {
+    static const int kAppIdLive = 99900;
+    static const int kAppIdPreview = 99920;
+
+    static NSString *const kServiceURL = @"http://flamingo.knightlauncher.com:6060/player-count/history/?tz=UTC";
+    __weak typeof(self) weakSelf = self;
+    [[NSURLSession.sharedSession
+          dataTaskWithURL:[NSURL URLWithString:kServiceURL]
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+          NSDictionary *json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+          NSNumber *count = [json isKindOfClass:NSDictionary.class] ? json[@"playerCount"] : nil;
+          NSInteger service = [count isKindOfClass:NSNumber.class] ? count.integerValue : -1;
+          dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) self = weakSelf;
+            if (!self) return;
+            if (service > 0) {
+                self.servicePlayers = service;
+                [self showPlayerCount];
+            } else {
+                [self fetchSteamPlayerCount];
+            }
+          });
+        }] resume];
+}
+
+- (void)fetchSteamPlayerCount {
     static const int kAppIdLive = 99900;
     static const int kAppIdPreview = 99920;
 
@@ -1854,26 +2155,27 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
     for (int i = 0; i < 2; i++) {
         BOOL isLive = (i == 0);
-        NSString *urlString =
-          [NSString stringWithFormat:@"https://api.steampowered.com/ISteamUserStats/"
-                                     @"GetNumberOfCurrentPlayers/v1/?appid=%d",
-                                     isLive ? kAppIdLive : kAppIdPreview];
+        NSString *urlString = [NSString stringWithFormat:@"https://api.steampowered.com/ISteamUserStats/"
+                                                         @"GetNumberOfCurrentPlayers/v1/?appid=%d",
+                                                         isLive ? kAppIdLive : kAppIdPreview];
         dispatch_group_enter(group);
-        [[NSURLSession.sharedSession
-            dataTaskWithURL:[NSURL URLWithString:urlString]
-          completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
-            if (!error && data) {
-                NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data
-                                                                     options:0
-                                                                       error:nil];
-                NSDictionary *resp = json[@"response"];
-                if ([resp isKindOfClass:NSDictionary.class] && resp[@"player_count"]) {
-                    NSInteger count = [resp[@"player_count"] integerValue];
-                    if (isLive) live = count; else preview = count;
-                }
-            }
-            dispatch_group_leave(group);
-          }] resume];
+        [[NSURLSession.sharedSession dataTaskWithURL:[NSURL URLWithString:urlString]
+                                   completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+                                     if (!error && data) {
+                                         NSDictionary *json = [NSJSONSerialization JSONObjectWithData:data
+                                                                                              options:0
+                                                                                                error:nil];
+                                         NSDictionary *resp = json[@"response"];
+                                         if ([resp isKindOfClass:NSDictionary.class] && resp[@"player_count"]) {
+                                             NSInteger count = [resp[@"player_count"] integerValue];
+                                             if (isLive)
+                                                 live = count;
+                                             else
+                                                 preview = count;
+                                         }
+                                     }
+                                     dispatch_group_leave(group);
+                                   }] resume];
     }
 
     __weak typeof(self) weakSelf = self;
@@ -1885,34 +2187,38 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
       self.liveSteamPlayers = MAX(live, 0);
       self.previewSteamPlayers = MAX(preview, 0);
-      NSString *countText = [self playerCountText];
-      if (countText && !SKServers.selectedServer) {
-          self.subtitleLabel.text = countText;
-          // Once: this runs on every refresh, and stacked recognizers would fire together.
-          if (!self.subtitleLabel.userInteractionEnabled) {
-              self.subtitleLabel.userInteractionEnabled = YES;
-              [self.subtitleLabel addGestureRecognizer:
-                                    [[UITapGestureRecognizer alloc]
-                                        initWithTarget:self
-                                                action:@selector(onPlayerCountTapped)]];
-          }
-      }
+      [self showPlayerCount];
     });
 }
 
+- (void)showPlayerCount {
+    NSString *countText = [self playerCountText];
+    if (countText && !SKServers.selectedServer) {
+        self.subtitleLabel.text = countText;
+        // Once: this runs on every refresh, and stacked recognizers would fire together.
+        if (!self.subtitleLabel.userInteractionEnabled) {
+            self.subtitleLabel.userInteractionEnabled = YES;
+            [self.subtitleLabel
+                addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
+                                                                             action:@selector(onPlayerCountTapped)]];
+        }
+    }
+}
+
 - (void)onPlayerCountTapped {
-    if (SKServers.selectedServer) return;
+    if (SKServers.selectedServer || self.servicePlayers > 0) return;
     NSInteger live = (NSInteger)roundf(self.liveSteamPlayers * 1.4f);
     NSInteger preview = (NSInteger)roundf(self.previewSteamPlayers * 1.4f);
     [self showAlertWithTitle:NSLocalizedString(@"Players online", nil)
-                     message:[NSString stringWithFormat:
-                                         NSLocalizedString(@"This is an approximation based on the players "
-                                         @"currently online through Steam, increased by 1.4x "
-                                         @"to account for standalone players as well.\n\n"
-                                         @"Live server: %ld on Steam, %ld estimated\n"
-                                         @"Preview server: %ld on Steam, %ld estimated", nil),
-                                         (long)self.liveSteamPlayers, (long)live,
-                                         (long)self.previewSteamPlayers, (long)preview]];
+                     message:[NSString stringWithFormat:NSLocalizedString(
+                                                            @"This is an approximation based on the players "
+                                                            @"currently online through Steam, increased by 1.4x "
+                                                            @"to account for standalone players as well.\n\n"
+                                                            @"Live server: %ld on Steam, %ld estimated\n"
+                                                            @"Preview server: %ld on Steam, %ld estimated",
+                                                            nil),
+                                                        (long)self.liveSteamPlayers, (long)live,
+                                                        (long)self.previewSteamPlayers, (long)preview]];
 }
 
 
@@ -1940,6 +2246,16 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     return alert;
 }
 
+- (void)dismissProgressAlert:(UIAlertController *)alert completion:(void (^)(void))completion {
+    // UIKit drops a dismissal that arrives while the alert is still animating in, and never calls the completion.
+    if (alert.beingPresented) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(),
+                       ^{ [self dismissProgressAlert:alert completion:completion]; });
+        return;
+    }
+    [alert dismissViewControllerAnimated:YES completion:completion];
+}
+
 - (void)updateProgressAlert:(UIAlertController *)alert progress:(float)progress message:(NSString *)message {
     alert.message = message;
     UIProgressView *progressView = [alert.view viewWithTag:999];
@@ -1948,50 +2264,11 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     }
 }
 
-- (void)refreshModpackButton {
-    SKModPackStatus *status = SKModManager.sharedManager.modpackStatus;
-    NSString *title = NSLocalizedString(@"Get SirDank's Modpack", nil);
-    if (status.state == SKModPackStateUpdate) {
-        title = NSLocalizedString(@"Update Modpack", nil);
-    } else if (status.state == SKModPackStateCurrent) {
-        title = NSLocalizedString(@"Modpack up to date", nil);
-    }
-    [self.downloadModsButton setTitle:[NSString stringWithFormat:@"  %@", title] forState:UIControlStateNormal];
-}
-
-- (void)onDownloadMods {
-    UIAlertController *alert = [self createProgressAlertWithTitle:NSLocalizedString(@"Downloading Mods", nil)];
-    [self presentViewController:alert animated:YES completion:nil];
-
-    [[SKModManager sharedManager]
-        downloadModsWithProgress:^(float progress, NSString *status) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            [self updateProgressAlert:alert progress:progress message:status];
-          });
-        }
-        completion:^(BOOL success, NSString *summary, NSError *error) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            [alert dismissViewControllerAnimated:YES
-                                      completion:^{
-                                        if (success) {
-                                            [self refreshModpackButton];
-                                            UIAlertController *done = [UIAlertController
-                                                alertControllerWithTitle:NSLocalizedString(@"Get SirDank's Modpack", nil)
-                                                                 message:summary
-                                                          preferredStyle:UIAlertControllerStyleAlert];
-                                            [done addAction:[UIAlertAction actionWithTitle:@"OK"
-                                                                                     style:UIAlertActionStyleDefault
-                                                                                   handler:^(UIAlertAction *a) {
-                                                                                     [self syncModsIfNeeded];
-                                                                                   }]];
-                                            [self presentViewController:done animated:YES completion:nil];
-                                        } else {
-                                            [self showAlertWithTitle:NSLocalizedString(@"Download Failed", nil)
-                                                             message:error.localizedDescription];
-                                        }
-                                      }];
-          });
-        }];
+- (void)onMods {
+    if (self.sidebarOpen) [self toggleSidebar];
+    SKModsViewController *mods = [[SKModsViewController alloc] init];
+    mods.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:mods animated:YES completion:nil];
 }
 
 /// When the mods folder or the game changed (SKModSync.h); quiet when it works, a progress alert while it runs.
@@ -2005,38 +2282,38 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     self.modSyncRunning = YES;
     [self setButtonsEnabled:NO];
     BOOL apply = (action == SKModSyncApply);
-    UIAlertController *alert = [self createProgressAlertWithTitle:apply ? NSLocalizedString(@"Applying Mods", nil)
-                                                                        : NSLocalizedString(@"Resetting Game Files", nil)];
+    UIAlertController *alert =
+        [self createProgressAlertWithTitle:apply ? NSLocalizedString(@"Applying Mods", nil)
+                                                 : NSLocalizedString(@"Resetting Game Files", nil)];
     [self presentViewController:alert animated:YES completion:nil];
 
     void (^progress)(float, NSString *) = ^(float value, NSString *status) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        [self updateProgressAlert:alert progress:value message:status];
-      });
+      dispatch_async(dispatch_get_main_queue(), ^{ [self updateProgressAlert:alert progress:value message:status]; });
     };
-    void (^finish)(BOOL, NSArray<NSString *> *, NSError *) = ^(BOOL success, NSArray<NSString *> *warnings, NSError *error) {
-      dispatch_async(dispatch_get_main_queue(), ^{
-        [alert dismissViewControllerAnimated:YES
-                                  completion:^{
-                                    self.modSyncRunning = NO;
-                                    [self setButtonsEnabled:YES];
-                                    if (success) {
-                                        if (warnings.count > 0) {
-                                            [self showAlertWithTitle:NSLocalizedString(@"Mods applied with warnings", nil)
-                                                             message:[warnings componentsJoinedByString:@"\n"]];
-                                        }
-                                        return;
-                                    }
-                                    self.modSyncFailedKey = key;
-                                    if (!(error.code == 8 && [error.domain isEqualToString:@"SKModManagerDomain"]))
-                                        SKReportFailure(apply ? @"mods_apply_failed" : @"mods_reset_failed",
-                                                        error.localizedDescription, nil);
-                                    [self showAlertWithTitle:apply ? NSLocalizedString(@"Apply Failed", nil)
-                                                                   : NSLocalizedString(@"Reset Failed", nil)
-                                                     message:error.localizedDescription];
-                                  }];
-      });
-    };
+    void (^finish)(BOOL, NSArray<NSString *> *, NSError *) =
+        ^(BOOL success, NSArray<NSString *> *warnings, NSError *error) {
+          dispatch_async(dispatch_get_main_queue(), ^{
+            [self dismissProgressAlert:alert
+                            completion:^{
+                              self.modSyncRunning = NO;
+                              [self setButtonsEnabled:YES];
+                              if (success) {
+                                  if (warnings.count > 0) {
+                                      [self showAlertWithTitle:NSLocalizedString(@"Mods applied with warnings", nil)
+                                                       message:[warnings componentsJoinedByString:@"\n"]];
+                                  }
+                                  return;
+                              }
+                              self.modSyncFailedKey = key;
+                              if (!((error.code == 5 || error.code == 8 || error.code == 12) && [error.domain isEqualToString:@"SKModManagerDomain"]))
+                                  SKReportFailure(apply ? @"mods_apply_failed" : @"mods_reset_failed",
+                                                  error.localizedDescription, nil);
+                              [self showAlertWithTitle:apply ? NSLocalizedString(@"Apply Failed", nil)
+                                                             : NSLocalizedString(@"Reset Failed", nil)
+                                               message:error.localizedDescription];
+                            }];
+          });
+        };
     if (apply) {
         [manager applyModsWithProgress:progress
                             completion:^(BOOL ok, NSString *summary, NSArray *warnings, NSError *error) {
@@ -2044,33 +2321,38 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                             }];
     } else {
         [manager removeModsWithProgress:progress
-                             completion:^(BOOL ok, NSString *summary, NSError *error) {
-                               finish(ok, nil, error);
-                             }];
+                             completion:^(BOOL ok, NSString *summary, NSError *error) { finish(ok, nil, error); }];
     }
 }
 
 - (void)onResetGameFiles {
+    if (self.modSyncRunning) return;
+    self.modSyncRunning = YES;
+    [self setButtonsEnabled:NO];
     UIAlertController *alert = [self createProgressAlertWithTitle:NSLocalizedString(@"Resetting Game Files", nil)];
     [self presentViewController:alert animated:YES completion:nil];
 
     [[SKModManager sharedManager]
         removeModsWithProgress:^(float progress, NSString *status) {
-          dispatch_async(dispatch_get_main_queue(), ^{
-            [self updateProgressAlert:alert progress:progress message:status];
-          });
+          dispatch_async(dispatch_get_main_queue(),
+                         ^{ [self updateProgressAlert:alert progress:progress message:status]; });
         }
         completion:^(BOOL success, NSString *summary, NSError *error) {
           dispatch_async(dispatch_get_main_queue(), ^{
-            [alert
-                dismissViewControllerAnimated:YES
-                                   completion:^{
-                                     if (success) {
-                                         [self showAlertWithTitle:NSLocalizedString(@"Operation completed successfully.", nil) message:summary];
-                                     } else {
-                                         [self showAlertWithTitle:NSLocalizedString(@"Reset Failed", nil) message:error.localizedDescription];
-                                     }
-                                   }];
+            [self dismissProgressAlert:alert
+                            completion:^{
+                              self.modSyncRunning = NO;
+                              [self setButtonsEnabled:YES];
+                              if (success) {
+                                  [self showAlertWithTitle:NSLocalizedString(@"Operation completed successfully.", nil)
+                                                   message:summary];
+                              } else {
+                                  if (!((error.code == 5 || error.code == 8 || error.code == 12) && [error.domain isEqualToString:@"SKModManagerDomain"]))
+                                      SKReportFailure(@"mods_reset_failed", error.localizedDescription, nil);
+                                  [self showAlertWithTitle:NSLocalizedString(@"Reset Failed", nil)
+                                                   message:error.localizedDescription];
+                              }
+                            }];
           });
         }];
 }

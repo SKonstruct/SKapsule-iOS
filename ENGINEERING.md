@@ -1,7 +1,7 @@
 # SKapsule-iOS Engineering Notes
 
 Invariants, open gaps and diagnostics for contributors. [README.md](README.md) has the
-end-user setup; [AGENTS.md](AGENTS.md) the conventions.
+end-user setup; [CLAUDE.md](CLAUDE.md) the conventions.
 
 Resolved sagas are condensed to their conclusions. Full detail is in git history.
 
@@ -105,13 +105,17 @@ and the natives (`libjava`, `libjimage`, `libzip`, …) live in `jre25/lib`, `co
   `raw.githubusercontent.com` over HTTPS) before being moved into place. The listing's
   `main` branch is trusted, not pinned. A sync only deletes files an earlier sync wrote
   (`mod_sync_files`); the user's own mods are never removed.
-- **Apply order is automatic, never chosen** (`Natives/SKModOrder.{h,m}`, Foundation only). A later mod
-  wins a clash, and `contentsOfDirectoryAtPath:` has no defined order, so apply sorts: the mods that write
-  the most files first, equal ones by name (ignoring case, then exact), so a small, targeted mod wins over a
-  broad one. A mod's weight is the files it writes: no directories, `mod.json`/`mod.png`, protected files or
-  paths that leave the root; a modpack is the sum of its top-level inner `.zip` mods; an unreadable mod is 0.
-  This is SKradle's "optimal" order (`core::mods::list`) and Android's `ModsOrder.kt`: keep the three in
-  step. `SKModOrderTests.m` and Android's `ModsOrderTest.kt` run the same cases.
+- **The Mods page and apply order** (`Natives/SKModsState`, `SKModsScan`, `SKModsImport`, `SKModsList` `.{h,m}`, Foundation only,
+  host-tested by `SKModsTests.m`; UI in `SKModsViewController`). State is `.skapsule-mods.json` in the mods folder (same JSON
+  as SKradle's `.skradle-mods.json` and Android's `ModsState.kt`; shared fixtures in `Tests/fixtures/`). A mod is on unless
+  listed under `disabled`; a damaged file is an error, never "everything on". Presets: the built-in "SirDank's Modpack" is the
+  files the last sync wrote (`mod_sync_files`, never stored), activating a preset turns every other mod off, "current" is
+  computed, presets keep no order. Apply takes the enabled mods only (`.zip`, `.jar`, `.modpack`): the saved order when
+  **Automatic order** is off, else `SKModOrder` (the mods that write the most files first, equal ones by name, so a small
+  mod wins; SKradle's "optimal" order and Android's `ModsOrder.kt`). A mod's weight is the files it writes: no directories,
+  `mod.json`/`mod.png`, protected files or paths that leave the root; a modpack sums its top-level inner `.zip` mods. The mods
+  fingerprint is the enabled files plus the saved order, so a switch or a move re-applies. Adding a file copies it to a hidden
+  name, rescans it and links it into place without overwriting (` (2)` on a clash). Keep these rules in step with Android.
 - **Mods apply by themselves** (`Natives/SKModSync.h` decides, `SKModManager pendingSyncAction`, run by the launcher on
   appearing, on becoming active and after a download; same rule and cases as Android's `ModsSync.kt`). Two
   fingerprints are saved after each apply or reset: the mods folder (name, size, time) and the SHA-1 of the
@@ -324,6 +328,14 @@ ergonomics (`gc.log` says `Using G1`), so there the same recommendation holds wi
 
 ## Diagnostics
 
+### GL trace (`LIBGL_TRACE`)
+
+gl4es logs, once per call site and again at 10, 100, 1000 repeats: GL errors (its own and the driver's) with the gl4es function and line,
+shader compile and program link failures with their source and log, incomplete framebuffers, stubbed functions, depth and float textures,
+and shadow compare modes. Each line starts `TRACE`; the first is `TRACE on`. A driver error left by an earlier unchecked call is
+blamed on the next checked one, so read a site as "at or just before". Simulator: `SIMCTL_CHILD_LIBGL_TRACE=1 make sim-run`, the lines land in
+`latestlog.txt`. `out/sim/gl4es` is only rebuilt when missing: delete it after changing gl4es. Same switch and code in SKapsule (Android).
+
 ### AddressSanitizer
 
 ```sh
@@ -349,9 +361,14 @@ Seeded on first launch by `init_seedGamePrefs` (`Natives/main.m`), matching Andr
 `PrefsInstaller`: `anonymous_logon=false`, `auto_target=false`, `compatibility_mode=true`,
 `cull_transients_prod=true`, `render_quality=LOW`. Written only when absent.
 
-The file lands at `home/.userPrefs/.java/.userPrefs/projectx/prefs.xml` (the JDK's
-`FileSystemPreferences` appends `.java/.userPrefs` itself). Every component is a dotfile,
-which is why `home/` **looks** empty in Files.app; it is visible over USB in Finder.
+The file lands at `.userPrefs/.java/.userPrefs/projectx/prefs.xml` under the private home (the JDK's
+`FileSystemPreferences` appends `.java/.userPrefs` itself).
+
+The private home is `Library/SKapsule/home` (`SKAPSULE_USER_HOME`, set by `init_setupPrivateHome`), not `Documents/`:
+it holds `steam.creds` and the AES key that seals it (`co/frenchpress/prefs.xml` in the same prefs tree), and
+`Documents/` is shared through Files and Finder. A `Documents/home` from an older build is moved over once at launch;
+if the move fails the app starts with an empty home (a new sign-in), logged as `[Pre-Init] Could not move home/`.
+Sign out goes through `+[SKInstaller clearSteamLogin]`, which removes the token, its `.tmp` and the key.
 
 ### Simulator
 

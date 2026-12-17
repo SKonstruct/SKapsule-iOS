@@ -39,11 +39,21 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
     return NO;
 }
 
-+ (SKJITPairingPhase)phase { return gPhase; }
-+ (NSString *)pin { return gPin; }
-+ (NSString *)deviceName { return gDevice; }
-+ (NSString *)failure { return gFailure; }
-+ (BOOL)backgroundLimited { return gBackgroundLimited; }
++ (SKJITPairingPhase)phase {
+    return gPhase;
+}
++ (NSString *)pin {
+    return gPin;
+}
++ (NSString *)deviceName {
+    return gDevice;
+}
++ (NSString *)failure {
+    return gFailure;
+}
++ (BOOL)backgroundLimited {
+    return gBackgroundLimited;
+}
 
 + (BOOL)running {
     return atomic_load(&gRunning);
@@ -56,8 +66,8 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 #pragma mark - Background time
 
-/// "<bundle id>.pairing.session" when "<bundle id>.pairing.*" is permitted. A sideloader that re-signs under another identifier
-/// leaves it stale and iOS refuses the task (only the short grace period remains).
+/// "<bundle id>.pairing.session" when "<bundle id>.pairing.*" is permitted. A sideloader that re-signs under another
+/// identifier leaves it stale and iOS refuses the task (only the short grace period remains).
 + (nullable NSString *)continuedTaskIdentifier {
     NSArray *permitted = [NSBundle.mainBundle objectForInfoDictionaryKey:@"BGTaskSchedulerPermittedIdentifiers"];
     NSString *prefix = [NSBundle.mainBundle.bundleIdentifier stringByAppendingString:@".pairing."];
@@ -71,19 +81,26 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 + (void)beginBackgroundTime {
     gHasGraceTask = YES;
-    gGraceTask = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"SKapsule pairing"
-                                                            expirationHandler:^{
-                                                              if (!gContinuedTask) {
-                                                                  [self cancelWithReason:@"iOS stopped SKapsule in the "
-                                                                                         @"background. Start again and go to "
-                                                                                         @"Settings straight away."];
-                                                              }
-                                                            }];
+    gGraceTask =
+        [UIApplication.sharedApplication beginBackgroundTaskWithName:@"SKapsule pairing"
+                                                   expirationHandler:^{
+                                                     // iOS ends the process if the assertion outlives this handler.
+                                                     if (gHasGraceTask) {
+                                                         [UIApplication.sharedApplication endBackgroundTask:gGraceTask];
+                                                         gHasGraceTask = NO;
+                                                     }
+                                                     if (!gContinuedTask) {
+                                                         [self cancelWithReason:@"iOS stopped SKapsule in the "
+                                                                                @"background. Start again and go to "
+                                                                                @"Settings straight away."];
+                                                     }
+                                                   }];
     gBackgroundLimited = YES;
     NSString *identifier = [self continuedTaskIdentifier];
     if (!identifier) return;
     if (@available(iOS 26.0, *)) {
-        // Register the concrete identifier that is submitted: submitting an unregistered one raises, registering one twice kills the app.
+        // Register the concrete identifier that is submitted: submitting an unregistered one raises, registering one
+        // twice kills the app.
         static NSString *registered;
         if (![registered isEqualToString:identifier]) {
             BOOL ok = [BGTaskScheduler.sharedScheduler
@@ -98,9 +115,11 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
                                   continued.progress.totalUnitCount = 2;
                                   continued.progress.completedUnitCount = gShowingPin ? 1 : 0;
                                   gContinuedTask = continued;
+                                  __weak BGContinuedProcessingTask *weakContinued = continued;
                                   continued.expirationHandler = ^{
                                     // gSession is freed on the main queue, so cancel there too.
                                     dispatch_async(dispatch_get_main_queue(), ^{
+                                      [weakContinued setTaskCompletedWithSuccess:NO];
                                       gContinuedTask = nil;
                                       [self cancelWithReason:@"iOS stopped the pairing in the background. Try again."];
                                     });
@@ -113,10 +132,10 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
             }
             registered = identifier;
         }
-        BGContinuedProcessingTaskRequest *request =
-            [[BGContinuedProcessingTaskRequest alloc] initWithIdentifier:identifier
-                                                                   title:@"Pairing with SKapsule"
-                                                                subtitle:@"Settings > Privacy & Security > Developer Mode"];
+        BGContinuedProcessingTaskRequest *request = [[BGContinuedProcessingTaskRequest alloc]
+            initWithIdentifier:identifier
+                         title:@"Pairing with SKapsule"
+                      subtitle:@"Settings > Privacy & Security > Developer Mode"];
         request.strategy = BGContinuedProcessingTaskRequestSubmissionStrategyFail;
         NSError *error = nil;
         if ([BGTaskScheduler.sharedScheduler submitTaskRequest:request error:&error]) {
@@ -143,20 +162,23 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 
 #pragma mark - PIN
 
-/// Shown in the app, the continued task's progress UI and a notification (the user is in Settings when it is asked for).
+/// Shown in the app, the continued task's progress UI and a notification (the user is in Settings when it is asked
+/// for).
 + (void)showPin:(NSString *)pin {
     NSLog(@"[JITPairing] showing the code: phase %ld, app state %ld, continued task %@", (long)gPhase,
           (long)UIApplication.sharedApplication.applicationState, gContinuedTask ? @"yes" : @"no");
-    [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
-      NSLog(@"[JITPairing] notifications: authorization %ld, alerts %ld", (long)settings.authorizationStatus,
-            (long)settings.alertSetting);
-    }];
+    [UNUserNotificationCenter.currentNotificationCenter
+        getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+          NSLog(@"[JITPairing] notifications: authorization %ld, alerts %ld", (long)settings.authorizationStatus,
+                (long)settings.alertSetting);
+        }];
     if (gPhase != SKJITPairingPhaseWaiting && gPhase != SKJITPairingPhasePin) return;
     gShowingPin = YES;
     gPin = pin;
     if (@available(iOS 26.0, *)) {
         BGContinuedProcessingTask *task = gContinuedTask;
-        [task updateTitle:[NSString stringWithFormat:@"Pairing code %@", pin] subtitle:@"Enter it on this device to pair with SKapsule"];
+        [task updateTitle:[NSString stringWithFormat:@"Pairing code %@", pin]
+                 subtitle:@"Enter it on this device to pair with SKapsule"];
         task.progress.completedUnitCount = 1;
     }
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
@@ -164,7 +186,9 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
         content.title = [NSString stringWithFormat:@"SKapsule pairing code: %@", pin];
         content.body = @"Enter this code on the pairing screen to finish.";
         [UNUserNotificationCenter.currentNotificationCenter
-            addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"skapsule.pairing.pin" content:content trigger:nil]
+            addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"skapsule.pairing.pin"
+                                                                        content:content
+                                                                        trigger:nil]
              withCompletionHandler:nil];
     }
     [self setPhase:SKJITPairingPhasePin];
@@ -173,9 +197,7 @@ NSNotificationName const SKJITPairingDidChange = @"SKJITPairingDidChange";
 static void skPinCallback(const char *pin, void *context) {
     NSLog(@"[JITPairing] the pairing peer asked for the code");  // never the code itself
     NSString *code = @(pin);
-    dispatch_async(dispatch_get_main_queue(), ^{
-      [SKJITPairing showPin:code];
-    });
+    dispatch_async(dispatch_get_main_queue(), ^{ [SKJITPairing showPin:code]; });
 }
 
 #pragma mark - Bonjour
@@ -184,15 +206,16 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
                             const char *type, const char *domain, void *context) {
     if (error == kDNSServiceErr_NoError) return;
     dispatch_async(dispatch_get_main_queue(), ^{
-      [SKJITPairing cancelWithReason:error == kDNSServiceErr_PolicyDenied
-                                         ? @"Local Network access is off for SKapsule. Turn it on in Settings > "
-                                           @"Privacy & Security > Local Network."
-                                         : [NSString stringWithFormat:@"Couldn't publish the pairing service (%d).",
-                                                                      (int)error]];
+      [SKJITPairing
+          cancelWithReason:error == kDNSServiceErr_PolicyDenied
+                               ? @"Local Network access is off for SKapsule. Turn it on in Settings > "
+                                 @"Privacy & Security > Local Network."
+                               : [NSString stringWithFormat:@"Couldn't publish the pairing service (%d).", (int)error]];
     });
 }
 
-/// Via mDNSResponder, so only Local Network permission is needed, not the multicast entitlement. NULL on success, else a message.
+/// Via mDNSResponder, so only Local Network permission is needed, not the multicast entitlement. NULL on success, else
+/// a message.
 + (nullable NSString *)publishService {
     TXTRecordRef txt;
     uint8_t buffer[1024];
@@ -201,9 +224,9 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
         const char *key = skrp_txt_key(gSession, i), *value = skrp_txt_value(gSession, i);
         if (key && value) TXTRecordSetValue(&txt, key, (uint8_t)strlen(value), value);
     }
-    DNSServiceErrorType error = DNSServiceRegister(&gService, 0, 0, skrp_service_name(gSession), kServiceType.UTF8String,
-                                                   NULL, NULL, htons(skrp_port(gSession)), TXTRecordGetLength(&txt),
-                                                   TXTRecordGetBytesPtr(&txt), skRegisterReply, NULL);
+    DNSServiceErrorType error = DNSServiceRegister(
+        &gService, 0, 0, skrp_service_name(gSession), kServiceType.UTF8String, NULL, NULL, htons(skrp_port(gSession)),
+        TXTRecordGetLength(&txt), TXTRecordGetBytesPtr(&txt), skRegisterReply, NULL);
     TXTRecordDeallocate(&txt);
     if (error != kDNSServiceErr_NoError) {
         gService = NULL;
@@ -239,8 +262,7 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
         return;
     }
     [UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:UNAuthorizationOptionAlert
-                                                                      completionHandler:^(BOOL granted, NSError *e){
-                                                                      }];
+                                                                      completionHandler:^(BOOL granted, NSError *e){}];
     [self beginBackgroundTime];
 
     SkrpSession *session = gSession;
@@ -249,7 +271,8 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
       size_t length = 0;
       char *device = NULL, *failure = NULL;
       int32_t code = skrp_accept(session, skPinCallback, NULL, &plist, &length, &device, &failure);
-      NSLog(@"[JITPairing] accept finished with code %d%@", code, failure ? [NSString stringWithFormat:@": %s", failure] : @"");
+      NSLog(@"[JITPairing] accept finished with code %d%@", code,
+            failure ? [NSString stringWithFormat:@": %s", failure] : @"");
       NSData *data = (code == 0 && plist) ? [NSData dataWithBytes:plist length:length] : nil;
       NSString *deviceName = device ? @(device) : @"this device";
       NSString *message = failure ? @(failure) : nil;
@@ -267,9 +290,11 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
         }
       });
     });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kPairingTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      if (gSession == session) [self cancelWithReason:@"Pairing timed out. Start again when you are ready to pair from Settings."];
-    });
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kPairingTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+          if (gSession == session)
+              [self cancelWithReason:@"Pairing timed out. Start again when you are ready to pair from Settings."];
+        });
 }
 
 + (void)cancel {
@@ -302,7 +327,8 @@ static void skRegisterReply(DNSServiceRef ref, DNSServiceFlags flags, DNSService
     [self endBackgroundTimeSuccess:device != nil];
     gShowingPin = NO;
     gPin = nil;
-    [UNUserNotificationCenter.currentNotificationCenter removeDeliveredNotificationsWithIdentifiers:@[ @"skapsule.pairing.pin" ]];
+    [UNUserNotificationCenter.currentNotificationCenter
+        removeDeliveredNotificationsWithIdentifiers:@[@"skapsule.pairing.pin"]];
     gDevice = device;
     gFailure = error;
     atomic_store(&gRunning, false);

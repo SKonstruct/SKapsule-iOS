@@ -2,12 +2,14 @@
 #import "GameViewController.h"
 #import "JavaLauncher.h"
 #import "NativeBridge.h"
+#import "SKBrandLogo.h"
+#import "SKEventTheme.h"
 #import "SKBuiltinJIT.h"
 #import "SKInstaller.h"
 #import "SKKeyboardBridge.h"
+#import "SKLayoutLibrary.h"
 #import "SKMouseButtons.h"
 #import "SKReporter.h"
-#import "SKLayoutLibrary.h"
 #import "SKTouchControlOverlay.h"
 #import "utils.h"
 
@@ -193,26 +195,19 @@ static int glfw_key_code(UIKeyboardHIDUsage usage) {
 
 static int glfw_modifiers(UIKeyModifierFlags flags) {
     int modifiers = 0;
-    if (flags & UIKeyModifierShift)
-        modifiers |= 0x0001;
-    if (flags & UIKeyModifierControl)
-        modifiers |= 0x0002;
-    if (flags & UIKeyModifierAlternate)
-        modifiers |= 0x0004;
-    if (flags & UIKeyModifierCommand)
-        modifiers |= 0x0008;
-    if (flags & UIKeyModifierAlphaShift)
-        modifiers |= 0x0010;
+    if (flags & UIKeyModifierShift) modifiers |= 0x0001;
+    if (flags & UIKeyModifierControl) modifiers |= 0x0002;
+    if (flags & UIKeyModifierAlternate) modifiers |= 0x0004;
+    if (flags & UIKeyModifierCommand) modifiers |= 0x0008;
+    if (flags & UIKeyModifierAlphaShift) modifiers |= 0x0010;
     return modifiers;
 }
 
 static void push_characters(NSString *characters) {
     for (NSUInteger index = 0; index < characters.length; index++) {
         unichar character = [characters characterAtIndex:index];
-        if (character < 0x20 || character == 0x7F)
-            continue;
-        if (character >= 0xF700 && character <= 0xF8FF)
-            continue;  // UIKeyInput* arrows/F-keys
+        if (character < 0x20 || character == 0x7F) continue;
+        if (character >= 0xF700 && character <= 0xF8FF) continue;  // UIKeyInput* arrows/F-keys
         int codepoint = character;
         if (CFStringIsSurrogateHighCharacter(character) && index + 1 < characters.length) {
             unichar low = [characters characterAtIndex:index + 1];
@@ -225,15 +220,13 @@ static void push_characters(NSString *characters) {
     }
 }
 
-/// `emitCharacters` is NO for pressesChanged (an already-held key's force or modifiers changed, not a repeat): emitting would type twice.
+/// `emitCharacters` is NO for pressesChanged (an already-held key's force or modifiers changed, not a repeat): emitting
+/// would type twice.
 static BOOL push_key_event(UIKey *key, int action, BOOL emitCharacters) {
-    if (!key)
-        return NO;
+    if (!key) return NO;
     int glfwKey = glfw_key_code(key.keyCode);
-    if (glfwKey >= 0)
-        sk_input_push_key(glfwKey, action, glfw_modifiers(key.modifierFlags));
-    if (emitCharacters && action != 0 && key.characters.length > 0)
-        push_characters(key.characters);
+    if (glfwKey >= 0) sk_input_push_key(glfwKey, action, glfw_modifiers(key.modifierFlags));
+    if (emitCharacters && action != 0 && key.characters.length > 0) push_characters(key.characters);
     return glfwKey >= 0 || key.characters.length > 0;
 }
 
@@ -265,10 +258,13 @@ static BOOL push_key_event(UIKey *key, int action, BOOL emitCharacters) {
 typedef NS_ENUM(NSInteger, SKLoginMode);
 
 static UIColor *skBrand(uint32_t rgb) {
-    return [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0 green:((rgb >> 8) & 0xFF) / 255.0 blue:(rgb & 0xFF) / 255.0 alpha:1];
+    return [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0
+                           green:((rgb >> 8) & 0xFF) / 255.0
+                            blue:(rgb & 0xFF) / 255.0
+                           alpha:1];
 }
-static UIColor *skBrandSurface(void) { return skBrand(0x141414); }
-static UIColor *skBrandSurfaceElevated(void) { return skBrand(0x1E1E1E); }
+static UIColor *skBrandSurface(void) { return skBrand(0x262626); }
+static UIColor *skBrandSurfaceElevated(void) { return skBrand(0x303030); }
 static UIColor *skBrandTextSecondary(void) { return skBrand(0xA6A6A6); }
 static UIColor *skBrandPink(void) { return skBrand(0xAB4A81); }
 static UIColor *skBrandPinkText(void) { return skBrand(0xE08BBB); }
@@ -287,7 +283,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, assign) BOOL gfxOffscreen;          // the offscreen pass is on (see SKGfxSettings.h)
 @property (nonatomic, strong) UIView *fpsPill;
 @property (nonatomic, strong) UILabel *fpsLabel;
-/// The art the game selected as its window cursor (glfw_ios.m), hotspot on the last pointer point; a mouse's own pointer is hidden meanwhile.
+/// The art the game selected as its window cursor (glfw_ios.m), hotspot on the last pointer point; a mouse's own
+/// pointer is hidden meanwhile.
 @property (nonatomic, strong) UIImageView *cursorView;
 @property (nonatomic, strong) UIImage *gameCursorImage;
 @property (nonatomic, assign) CGPoint gameCursorHotspot;
@@ -296,7 +293,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, assign) CGPoint cursorPoint;
 @property (nonatomic, assign) BOOL cursorSeen;
 @property (nonatomic, strong) NSTimer *fpsTimer;
-@property (nonatomic, assign) BOOL chromeDragActive;       // a chrome button's drag has passed the tap slop
+@property (nonatomic, assign) BOOL chromeDragActive;  // a chrome button's drag has passed the tap slop
 @property (nonatomic, assign) uint64_t fpsLastFrames;
 @property (nonatomic, assign) NSTimeInterval fpsLastTime;
 @property (nonatomic, strong) UILabel *bootStatus;
@@ -314,10 +311,11 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, strong) UITextField *signInPassword;
 @property (nonatomic, strong) UITextField *signInCode;
 @property (nonatomic, strong) UIButton *signInFormPrimary;
-@property (nonatomic, copy) NSString *signInFormKind;  // "credentials", "guard-device", "guard-email", or nil for the QR code
+@property (nonatomic, copy)
+    NSString *signInFormKind;  // "credentials", "guard-device", "guard-email", or nil for the QR code
 @property (nonatomic, copy) NSString *signInURL;
 @property (nonatomic, assign) UIBackgroundTaskIdentifier signInTask;
-@property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, strong) SKBrandLogoView *spinner;
 @property (nonatomic, strong) UITouch *primaryTouch;
 @property (nonatomic, assign) BOOL jvmKicked;
 @property (nonatomic, strong) UIAlertController *jitWaitAlert;
@@ -346,9 +344,10 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
     gEAGLLayer = (CAEAGLLayer *)self.surfaceView.layer;
     gEAGLLayer.opaque = YES;
-    // Render scale is a framebuffer divisor, in place before the first renderbufferStorage or SK reads the full size during init
-        // and lays its HUD out for a framebuffer that no longer exists. Set via the view's contentScaleFactor, never the layer: UIKit
-        // re-applies it to layer.contentsScale on window join and layout, silently resetting a direct write to full resolution.
+    // Render scale is a framebuffer divisor, in place before the first renderbufferStorage or SK reads the full size
+    // during init and lays its HUD out for a framebuffer that no longer exists. Set via the view's contentScaleFactor,
+    // never the layer: UIKit re-applies it to layer.contentsScale on window join and layout, silently resetting a
+    // direct write to full resolution.
     self.layoutRenderScale = [SKTouchLayout loadLayout].renderScale;
     [self applyGfxConfig];
     self.surfaceView.contentScaleFactor = self.renderScaleFactor;
@@ -357,7 +356,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gEAGLLayer.drawableProperties =
         @{kEAGLDrawablePropertyRetainedBacking: @(NO), kEAGLDrawablePropertyColorFormat: kEAGLColorFormatRGBA8};
 
-    // The flag latches once per process: a second launch would skip the render-ready callback and leave the boot overlay up.
+    // The flag latches once per process: a second launch would skip the render-ready callback and leave the boot
+    // overlay up.
     sk_gl_reset_render_ready();
     gEAGLContext = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3];
     if (!gEAGLContext) {
@@ -368,7 +368,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     glGenRenderbuffers(1, &gRenderbuffer);
     glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
 
-    // Sized to the surface, not the view: with "avoid screen edges" they differ and controls would sit outside the game.
+    // Sized to the surface, not the view: with "avoid screen edges" they differ and controls would sit outside the
+    // game.
     self.touchControls = [[SKTouchControlOverlay alloc] initWithFrame:self.surfaceView.frame];
     self.touchControls.delegate = self;
     [self.view addSubview:self.touchControls];
@@ -379,10 +380,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     self.keyboardBridge = [[SKKeyboardBridge alloc] initWithFrame:CGRectZero];
     [self.view addSubview:self.keyboardBridge];
 
-    self.editLayoutButton = [self chromeButtonWithSymbol:@"gearshape"
-                                                  action:@selector(onToggleEditLayout)];
-    self.keyboardButton = [self chromeButtonWithSymbol:@"keyboard"
-                                                action:@selector(onToggleKeyboard)];
+    self.editLayoutButton = [self chromeButtonWithSymbol:@"gearshape" action:@selector(onToggleEditLayout)];
+    self.keyboardButton = [self chromeButtonWithSymbol:@"keyboard" action:@selector(onToggleKeyboard)];
     // Shortcut for the editor's "Show Controls" switch.
     self.controlsToggle = [self chromeButtonWithSymbol:@"eye" action:@selector(onToggleControls)];
     [self refreshControlsToggleIcon];
@@ -404,9 +403,10 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                                name:SKGameCursorDidChangeNotification
                                              object:nil];
 
-    // Scroll wheel / two-finger trackpad: a pan restricted to discrete scroll fires only for real scroll input, so it cannot swallow touches.
-    UIPanGestureRecognizer *scroll =
-      [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleScroll:)];
+    // Scroll wheel / two-finger trackpad: a pan restricted to discrete scroll fires only for real scroll input, so it
+    // cannot swallow touches.
+    UIPanGestureRecognizer *scroll = [[UIPanGestureRecognizer alloc] initWithTarget:self
+                                                                             action:@selector(handleScroll:)];
     scroll.allowedScrollTypesMask = UIScrollTypeMaskDiscrete;
     scroll.allowedTouchTypes = @[];  // scroll devices only, never fingers
     [self.surfaceView addGestureRecognizer:scroll];
@@ -436,6 +436,16 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     self.bootOverlay = [[UIView alloc] initWithFrame:self.view.bounds];
     self.bootOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.bootOverlay.backgroundColor = UIColor.blackColor;
+    UIImageView *bootBackground = [[UIImageView alloc] initWithImage:[UIImage imageNamed:[SKEventTheme bootBackgroundName]]];
+    bootBackground.contentMode = UIViewContentModeScaleAspectFill;
+    bootBackground.clipsToBounds = YES;
+    bootBackground.frame = self.bootOverlay.bounds;
+    bootBackground.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.bootOverlay addSubview:bootBackground];
+    UIView *bootScrim = [[UIView alloc] initWithFrame:self.bootOverlay.bounds];
+    bootScrim.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    bootScrim.backgroundColor = [UIColor colorWithWhite:0 alpha:0.4];
+    [self.bootOverlay addSubview:bootScrim];
     [self.view addSubview:self.bootOverlay];
 
     self.bootStatus = [[UILabel alloc] init];
@@ -447,13 +457,15 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     self.bootStatus.translatesAutoresizingMaskIntoConstraints = NO;
     [self.bootOverlay addSubview:self.bootStatus];
 
-    self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
-    self.spinner.color = UIColor.whiteColor;
+    // The brand glyph is the loader: it assembles, then loops until the game's first frame.
+    self.spinner = [[SKBrandLogoView alloc] init];
     self.spinner.translatesAutoresizingMaskIntoConstraints = NO;
     [self.spinner startAnimating];
     [self.bootOverlay addSubview:self.spinner];
 
     [NSLayoutConstraint activateConstraints:@[
+        [self.spinner.widthAnchor constraintEqualToConstant:72],
+        [self.spinner.heightAnchor constraintEqualToAnchor:self.spinner.widthAnchor multiplier:SKBrandLogoBox.height / SKBrandLogoBox.width],
         [self.spinner.centerXAnchor constraintEqualToAnchor:self.bootOverlay.centerXAnchor],
         [self.spinner.centerYAnchor constraintEqualToAnchor:self.bootOverlay.centerYAnchor constant:-20],
         [self.bootStatus.centerXAnchor constraintEqualToAnchor:self.bootOverlay.centerXAnchor],
@@ -475,22 +487,21 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
       [UIApplication sharedApplication].idleTimerDisabled = YES;
       [weakSelf.bootWatchdog invalidate];
       weakSelf.bootWatchdog = nil;
+      // A sign-in that ended without hideSignIn (failed, timed out, fell through to web logon) would keep the screen
+      // portrait.
+      [weakSelf endPortraitSignInPhase];
       [UIView animateWithDuration:0.3
-          animations:^{
-            weakSelf.bootOverlay.alpha = 0;
-          }
+          animations:^{ weakSelf.bootOverlay.alpha = 0; }
           completion:^(BOOL finished) {
+            [weakSelf.spinner stopAnimating];
             [weakSelf.bootOverlay removeFromSuperview];
           }];
     }];
 
-    [SKNativeBridge setShowSignInHandler:^(NSString *url, NSString *modules) {
-      [weakSelf showSignInURL:url modules:modules];
-    }];
+    [SKNativeBridge
+        setShowSignInHandler:^(NSString *url, NSString *modules) { [weakSelf showSignInURL:url modules:modules]; }];
 
-    [SKNativeBridge setHideSignInHandler:^{
-      [weakSelf hideSignIn];
-    }];
+    [SKNativeBridge setHideSignInHandler:^{ [weakSelf hideSignIn]; }];
 
     [SKNativeBridge setShowSignInFormHandler:^(NSString *kind, NSString *detail, BOOL retry) {
       [weakSelf showSignInFormKind:kind detail:detail retry:retry];
@@ -536,8 +547,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 - (void)registerController:(GCController *)controller {
     GCExtendedGamepad *gamepad = controller.extendedGamepad;
-    if (!gamepad)
-        return;
+    if (!gamepad) return;
 
     gamepad.leftShoulder.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
       sk_gamepad_set_button(SKGamepadButtonLeftBumper, pressed);
@@ -584,7 +594,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gamepad.dpad.left.pressedChangedHandler = ^(GCControllerButtonInput *button, float value, BOOL pressed) {
       sk_gamepad_set_button(SKGamepadButtonDpadLeft, pressed);
     };
-    // GCControllerDirectionPad reports +1 up; GLFW, Android and our touch sticks are up-negative, so flip Y or a controller drives the wrong way.
+    // GCControllerDirectionPad reports +1 up; GLFW, Android and our touch sticks are up-negative, so flip Y or a
+    // controller drives the wrong way.
     gamepad.leftThumbstick.valueChangedHandler = ^(GCControllerDirectionPad *stick, float xValue, float yValue) {
       sk_gamepad_set_axis(SKGamepadAxisLeftX, fabsf(xValue) < SKAxisDeadzone ? 0.0f : xValue);
       sk_gamepad_set_axis(SKGamepadAxisLeftY, fabsf(yValue) < SKAxisDeadzone ? 0.0f : -yValue);
@@ -625,9 +636,9 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     gamepad.rightThumbstickButton.pressedChangedHandler = nil;
 }
 
-/// Uses the size recorded at the last drawable build, never GL: this runs on the main thread per touch move while SK's render
-/// thread has gEAGLContext current, and two threads on one EAGLContext corrupt the driver heap (the libmalloc "corruption of free
-/// block" aborts in AppleMetalGLRenderer).
+/// Uses the size recorded at the last drawable build, never GL: this runs on the main thread per touch move while SK's
+/// render thread has gEAGLContext current, and two threads on one EAGLContext corrupt the driver heap (the libmalloc
+/// "corruption of free block" aborts in AppleMetalGLRenderer).
 - (void)setDrawableSize:(CGSize)size {
     self.lastDrawableSize = size;
     sk_gl_set_drawable_size((int)size.width, (int)size.height);
@@ -635,8 +646,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 - (CGFloat)pointToPixelScale {
     CGFloat width = self.surfaceView.bounds.size.width;
-    if (width <= 0 || self.lastDrawableSize.width <= 0)
-        return self.surfaceView.contentScaleFactor;
+    if (width <= 0 || self.lastDrawableSize.width <= 0) return self.surfaceView.contentScaleFactor;
     CGFloat gameWidth = self.lastDrawableSize.width;
     if (self.gfxOffscreen) {
         // The drawable is native-sized; the game believes it is the scene's size (the full size with Sharp HUD).
@@ -666,14 +676,13 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 - (void)handleScroll:(UIPanGestureRecognizer *)recognizer API_AVAILABLE(ios(13.4)) {
     CGPoint delta = [recognizer translationInView:self.surfaceView];
-    // ~16pt per notch. Only consumed whole notches are subtracted: zeroing the translation drops the remainder, and a device
-        // reporting under a notch per event would never scroll.
+    // ~16pt per notch. Only consumed whole notches are subtracted: zeroing the translation drops the remainder, and a
+    // device reporting under a notch per event would never scroll.
     static const CGFloat kPointsPerNotch = 16.0;
     int ticks = (int)(delta.y / kPointsPerNotch);
     if (ticks == 0) return;
 
-    [recognizer setTranslation:CGPointMake(delta.x, delta.y - ticks * kPointsPerNotch)
-                        inView:self.surfaceView];
+    [recognizer setTranslation:CGPointMake(delta.x, delta.y - ticks * kPointsPerNotch) inView:self.surfaceView];
     sk_input_push_scroll(ticks);
 }
 
@@ -719,8 +728,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 }
 
 - (void)endPrimaryTouch:(NSSet<UITouch *> *)touches {
-    if (!self.primaryTouch || ![touches containsObject:self.primaryTouch])
-        return;
+    if (!self.primaryTouch || ![touches containsObject:self.primaryTouch]) return;
     [self sendCursorForTouch:self.primaryTouch];
     if (self.primaryTouchIsPointer) {
         [self syncPointerButtons:0];
@@ -744,26 +752,20 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 - (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
     BOOL handled = NO;
-    for (UIPress *press in presses)
-        handled |= push_key_event(press.key, 1, YES);
-    if (!handled)
-        [super pressesBegan:presses withEvent:event];
+    for (UIPress *press in presses) handled |= push_key_event(press.key, 1, YES);
+    if (!handled) [super pressesBegan:presses withEvent:event];
 }
 
 - (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
     BOOL handled = NO;
-    for (UIPress *press in presses)
-        handled |= push_key_event(press.key, 2, NO);
-    if (!handled)
-        [super pressesChanged:presses withEvent:event];
+    for (UIPress *press in presses) handled |= push_key_event(press.key, 2, NO);
+    if (!handled) [super pressesChanged:presses withEvent:event];
 }
 
 - (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
     BOOL handled = NO;
-    for (UIPress *press in presses)
-        handled |= push_key_event(press.key, 0, NO);
-    if (!handled)
-        [super pressesEnded:presses withEvent:event];
+    for (UIPress *press in presses) handled |= push_key_event(press.key, 0, NO);
+    if (!handled) [super pressesEnded:presses withEvent:event];
 }
 
 - (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
@@ -772,7 +774,8 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 
 #pragma mark - Steam sign-in
 
-/// Rows of '1' (dark) and '0', a white 4-module quiet zone, an integer pixel size per module so scaling never blurs an edge.
+/// Rows of '1' (dark) and '0', a white 4-module quiet zone, an integer pixel size per module so scaling never blurs an
+/// edge.
 static UIImage *skQRImage(NSString *modules) {
     NSMutableArray<NSString *> *rows = [NSMutableArray array];
     NSUInteger cols = 0;
@@ -788,7 +791,8 @@ static UIImage *skQRImage(NSString *modules) {
     NSUInteger px = MAX(1, 480 / MAX(totalW, totalH));
 
     CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
-    CGContextRef ctx = CGBitmapContextCreate(NULL, totalW * px, totalH * px, 8, 0, gray, (CGBitmapInfo)kCGImageAlphaNone);
+    CGContextRef ctx =
+        CGBitmapContextCreate(NULL, totalW * px, totalH * px, 8, 0, gray, (CGBitmapInfo)kCGImageAlphaNone);
     CGColorSpaceRelease(gray);
     if (!ctx) return nil;
 
@@ -840,8 +844,10 @@ static UIImage *skQRImage(NSString *modules) {
     title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
 
     UILabel *body = [[UILabel alloc] init];
-    body.text = NSLocalizedString(@"Scan this code with the Steam mobile app on another device and approve the sign-in, or "
-                @"open the Steam app on this one.", nil);
+    body.text =
+        NSLocalizedString(@"Scan this code with the Steam mobile app on another device and approve the sign-in, or "
+                          @"open the Steam app on this one.",
+                          nil);
     body.textColor = skBrandTextSecondary();
     body.font = [UIFont systemFontOfSize:14];
     body.numberOfLines = 0;
@@ -860,7 +866,7 @@ static UIImage *skQRImage(NSString *modules) {
     UIButton *cancel = [UIButton buttonWithConfiguration:cancelConfig primaryAction:nil];
     [cancel addTarget:self action:@selector(onSignInCancel) forControlEvents:UIControlEventTouchUpInside];
 
-    UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[ open, cancel ]];
+    UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[open, cancel]];
     buttons.spacing = 8;
     buttons.alignment = UIStackViewAlignmentCenter;
 
@@ -870,7 +876,7 @@ static UIImage *skQRImage(NSString *modules) {
     UIButton *usePassword = [UIButton buttonWithConfiguration:passwordConfig primaryAction:nil];
     [usePassword addTarget:self action:@selector(onSignInUsePassword) forControlEvents:UIControlEventTouchUpInside];
 
-    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[ title, body, buttons, usePassword ]];
+    UIStackView *text = [[UIStackView alloc] initWithArrangedSubviews:@[title, body, buttons, usePassword]];
     text.axis = UILayoutConstraintAxisVertical;
     text.alignment = UIStackViewAlignmentLeading;
     text.spacing = 12;
@@ -878,13 +884,13 @@ static UIImage *skQRImage(NSString *modules) {
     textWidth.priority = UILayoutPriorityDefaultHigh;
     textWidth.active = YES;
 
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[ qr, text ]];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[qr, text]];
     row.spacing = 24;
     row.alignment = UIStackViewAlignmentCenter;
     UIStackView *form = [self buildSignInForm];
 
     // One shows at a time; a stack skips the hidden one, so the card is sized by what is on screen.
-    UIStackView *container = [[UIStackView alloc] initWithArrangedSubviews:@[ row, form ]];
+    UIStackView *container = [[UIStackView alloc] initWithArrangedSubviews:@[row, form]];
     container.axis = UILayoutConstraintAxisVertical;
     container.translatesAutoresizingMaskIntoConstraints = NO;
     [card addSubview:container];
@@ -945,10 +951,9 @@ static UIImage *skQRImage(NSString *modules) {
 - (void)beginSignInBackgroundTask {
     if (self.signInTask != UIBackgroundTaskInvalid) return;
     __weak typeof(self) weakSelf = self;
-    self.signInTask = [UIApplication.sharedApplication beginBackgroundTaskWithName:@"SKapsule steam sign-in"
-                                                                 expirationHandler:^{
-                                                                   [weakSelf endSignInBackgroundTask];
-                                                                 }];
+    self.signInTask =
+        [UIApplication.sharedApplication beginBackgroundTaskWithName:@"SKapsule steam sign-in"
+                                                   expirationHandler:^{ [weakSelf endSignInBackgroundTask]; }];
 }
 
 #pragma mark - Username and password sign-in
@@ -958,9 +963,9 @@ static UIImage *skQRImage(NSString *modules) {
     field.backgroundColor = skBrandSurface();
     field.textColor = UIColor.whiteColor;
     field.layer.cornerRadius = 10;
-    field.attributedPlaceholder = [[NSAttributedString alloc]
-      initWithString:placeholder
-          attributes:@{NSForegroundColorAttributeName : skBrandTextSecondary()}];
+    field.attributedPlaceholder =
+        [[NSAttributedString alloc] initWithString:placeholder
+                                        attributes:@{NSForegroundColorAttributeName: skBrandTextSecondary()}];
     field.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 12, 1)];
     field.leftViewMode = UITextFieldViewModeAlways;
     field.autocapitalizationType = UITextAutocapitalizationTypeNone;
@@ -1019,7 +1024,7 @@ static UIImage *skQRImage(NSString *modules) {
     [cancel addTarget:self action:@selector(onSignInCancel) forControlEvents:UIControlEventTouchUpInside];
 
     UIStackView *form = [[UIStackView alloc]
-      initWithArrangedSubviews:@[ title, message, username, password, code, primary, back, cancel ]];
+        initWithArrangedSubviews:@[title, message, username, password, code, primary, back, cancel]];
     form.axis = UILayoutConstraintAxisVertical;
     form.spacing = 10;
     form.hidden = YES;
@@ -1072,7 +1077,7 @@ static NSString *skSignInFailureText(NSString *detail) {
     self.signInUsername.hidden = guard;
     self.signInPassword.hidden = guard;
     self.signInCode.hidden = !guard;
-    for (UIControl *control in @[ self.signInUsername, self.signInPassword, self.signInCode, self.signInFormPrimary ]) {
+    for (UIControl *control in @[self.signInUsername, self.signInPassword, self.signInCode, self.signInFormPrimary]) {
         control.enabled = YES;
     }
     self.signInPassword.text = nil;
@@ -1083,22 +1088,29 @@ static NSString *skSignInFailureText(NSString *detail) {
     UIButtonConfiguration *primary = self.signInFormPrimary.configuration;
     if (guard) {
         BOOL email = [kind isEqualToString:@"guard-email"];
-        NSString *ask = !email ? NSLocalizedString(@"Enter the Steam Guard code from the Steam app.", nil)
-                      : detail.length ? [NSString stringWithFormat:NSLocalizedString(@"Enter the code Steam emailed to %@.", nil), detail]
-                                      : NSLocalizedString(@"Enter the code Steam emailed to you.", nil);
-        text = retry ? [NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"That code was not accepted.", nil), ask] : ask;
+        NSString *ask =
+            !email ? NSLocalizedString(@"Enter the Steam Guard code from the Steam app.", nil)
+            : detail.length
+                ? [NSString stringWithFormat:NSLocalizedString(@"Enter the code Steam emailed to %@.", nil), detail]
+                : NSLocalizedString(@"Enter the code Steam emailed to you.", nil);
+        text = retry ? [NSString stringWithFormat:@"%@ %@", NSLocalizedString(@"That code was not accepted.", nil), ask]
+                     : ask;
         if (retry) color = skBrandError();
         primary.title = NSLocalizedString(@"Continue", nil);
     } else {
         NSString *failure = skSignInFailureText(detail);
-        text = failure ?: NSLocalizedString(@"Sign in with your Steam account name and password. The password is only used to sign in and is never saved.", nil);
+        text = failure
+                   ?: NSLocalizedString(@"Sign in with your Steam account name and password. The password is only used "
+                                        @"to sign in and is never saved.",
+                                        nil);
         if (failure) color = skBrandError();
         primary.title = NSLocalizedString(@"Sign in", nil);
     }
     self.signInFormMessage.text = text;
     self.signInFormMessage.textColor = color;
     self.signInFormPrimary.configuration = primary;
-    [(guard ? self.signInCode : (self.signInUsername.text.length ? self.signInPassword : self.signInUsername)) becomeFirstResponder];
+    [(guard ? self.signInCode
+            : (self.signInUsername.text.length ? self.signInPassword : self.signInUsername)) becomeFirstResponder];
 }
 
 - (void)onSignInUsePassword {
@@ -1118,12 +1130,14 @@ static NSString *skSignInFailureText(NSString *detail) {
     BOOL guard = [self.signInFormKind hasPrefix:@"guard"];
     NSString *waiting;
     if (guard) {
-        NSString *code = [self.signInCode.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        NSString *code =
+            [self.signInCode.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (code.length == 0) return;
         [SKNativeBridge submitSignInGuardCode:code];
         waiting = NSLocalizedString(@"Checking the code…", nil);
     } else {
-        NSString *username = [self.signInUsername.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        NSString *username =
+            [self.signInUsername.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         NSString *password = self.signInPassword.text ?: @"";
         if (username.length == 0 || password.length == 0) {
             self.signInFormMessage.text = NSLocalizedString(@"Enter your Steam account name and password.", nil);
@@ -1135,7 +1149,7 @@ static NSString *skSignInFailureText(NSString *detail) {
     }
     self.signInFormMessage.text = waiting;
     self.signInFormMessage.textColor = skBrandTextSecondary();
-    for (UIControl *control in @[ self.signInUsername, self.signInPassword, self.signInCode, self.signInFormPrimary ]) {
+    for (UIControl *control in @[self.signInUsername, self.signInPassword, self.signInCode, self.signInFormPrimary]) {
         control.enabled = NO;
     }
     [self.signInOverlay endEditing:YES];
@@ -1171,8 +1185,7 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
     if (scene) {
-        UIWindowSceneGeometryPreferencesIOS *landscape =
-          [[UIWindowSceneGeometryPreferencesIOS alloc]
+        UIWindowSceneGeometryPreferencesIOS *landscape = [[UIWindowSceneGeometryPreferencesIOS alloc]
             initWithInterfaceOrientations:UIInterfaceOrientationMaskLandscape];
         [scene requestGeometryUpdateWithPreferences:landscape errorHandler:nil];
     }
@@ -1188,11 +1201,13 @@ static NSString *skSignInFailureText(NSString *detail) {
     NSURL *url = self.signInURL ? [NSURL URLWithString:self.signInURL] : nil;
     if (!url) return;
     [UIApplication.sharedApplication openURL:url
-                                     options:@{UIApplicationOpenURLOptionUniversalLinksOnly : @YES}
+                                     options:@{UIApplicationOpenURLOptionUniversalLinksOnly: @YES}
                            completionHandler:^(BOOL opened) {
                              if (opened) return;
-                             self.signInBody.text = NSLocalizedString(@"The Steam app did not open. Scan the code from another device "
-                                                    @"that has the Steam app, or install Steam on this one.", nil);
+                             self.signInBody.text =
+                                 NSLocalizedString(@"The Steam app did not open. Scan the code from another device "
+                                                   @"that has the Steam app, or install Steam on this one.",
+                                                   nil);
                            }];
 }
 
@@ -1201,10 +1216,10 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self hideSignIn];
 }
 
-/// UIKit's landscape safe area insets both sides for symmetry and reserves the whole home-indicator strip (118 of 2556 px
-/// horizontally, 63 px vertically on an iPhone 15 Pro). Inset the sensor-housing edge only and give the others a small corner
-/// allowance: ~0.29 x cornerRadius just touches the corner arc (Android uses radius/3 and stays clear); going under trades a few
-/// clipped corner pixels for many rendered ones.
+/// UIKit's landscape safe area insets both sides for symmetry and reserves the whole home-indicator strip (118 of 2556
+/// px horizontally, 63 px vertically on an iPhone 15 Pro). Inset the sensor-housing edge only and give the others a
+/// small corner allowance: ~0.29 x cornerRadius just touches the corner arc (Android uses radius/3 and stays clear);
+/// going under trades a few clipped corner pixels for many rendered ones.
 - (UIEdgeInsets)gameSafeAreaInsets {
     // Shared with the standalone editor: both must inset the overlay identically or a control lands elsewhere in play.
     return SKGameSafeAreaInsets(self.view);
@@ -1230,16 +1245,16 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self layoutChromeButtons];
     [self layoutFpsPill];
 
-    // Rebuilding the drawable is GL on the main thread, safe only before SK's render thread takes gEAGLContext (two threads on one
-        // context corrupt the driver heap). The scale is applied once at layer creation (viewDidLoad), so there is nothing to do here
-        // after boot. Re-assert on every layout: UIKit resets it from the screen scale; cheap, not GL.
-    if (self.renderScaleFactor > 0)
-        self.surfaceView.contentScaleFactor = self.renderScaleFactor;
+    // Rebuilding the drawable is GL on the main thread, safe only before SK's render thread takes gEAGLContext (two
+    // threads on one context corrupt the driver heap). The scale is applied once at layer creation (viewDidLoad), so
+    // there is nothing to do here after boot. Re-assert on every layout: UIKit resets it from the screen scale; cheap,
+    // not GL.
+    if (self.renderScaleFactor > 0) self.surfaceView.contentScaleFactor = self.renderScaleFactor;
 
     [self updateSignInLayout];
 
-    // Portrait sign-in is over: the drawable still has the portrait size. Rebuilt here until the render thread takes the context,
-        // then by it, as for the resolution slider.
+    // Portrait sign-in is over: the drawable still has the portrait size. Rebuilt here until the render thread takes
+    // the context, then by it, as for the resolution slider.
     BOOL leavingPortrait = self.resyncDrawableAfterPortrait && bounds.size.width > bounds.size.height;
     if (leavingPortrait && sk_gl_context_taken()) {
         self.resyncDrawableAfterPortrait = NO;
@@ -1296,8 +1311,8 @@ static NSString *skSignInFailureText(NSString *detail) {
 }
 
 static BOOL skJITReady(void) {
-    // TXM-aware: on iOS 26 it reports ready only with a debugger running the JIT script (StikJIT) attached; plain Xcode lldb would
-        // crash at BreakGetJITMapping.
+    // TXM-aware: on iOS 26 it reports ready only with a debugger running the JIT script (StikJIT) attached; plain Xcode
+    // lldb would crash at BreakGetJITMapping.
     return isJITEnabled(NO);
 }
 
@@ -1315,19 +1330,24 @@ static BOOL skJITReady(void) {
 
     UIAlertController *alert = [UIAlertController
         alertControllerWithTitle:NSLocalizedString(@"Waiting for JIT", nil)
-                         message:SKBuiltinJIT.selected
-                                     ? NSLocalizedString(@"Spiral Knights needs JIT. SKapsule is enabling it now (LocalDevVPN must be "
-                                       @"connected); the game continues automatically.", nil)
-                                     : NSLocalizedString(@"Spiral Knights needs JIT. Approve the request in StikDebug and the game "
-                                       @"continues automatically.", nil)
+                         message:
+                             SKBuiltinJIT.selected
+                                 ? NSLocalizedString(
+                                       @"Spiral Knights needs JIT. SKapsule is enabling it now (LocalDevVPN must be "
+                                       @"connected); the game continues automatically.",
+                                       nil)
+                                 : NSLocalizedString(
+                                       @"Spiral Knights needs JIT. Approve the request in StikDebug and the game "
+                                       @"continues automatically.",
+                                       nil)
                   preferredStyle:UIAlertControllerStyleAlert];
     __weak typeof(self) weakSelf = self;
     [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
                                               style:UIAlertActionStyleCancel
                                             handler:^(UIAlertAction *action) {
                                               __strong typeof(weakSelf) self = weakSelf;
-                                              if (!self)
-                                                  return;
+                                              if (!self) return;
+                                              if (self.jvmKicked) return;  // too late to leave: the JVM is up
                                               self.jitWaitCancelled = YES;
                                               self.jitWaitAlert = nil;
                                               [self dismissViewControllerAnimated:YES completion:nil];
@@ -1345,19 +1365,31 @@ static BOOL skJITReady(void) {
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
       while (!skJITReady()) {
           __strong typeof(weakSelf) self = weakSelf;
-          if (!self || self.jitWaitCancelled)
-              return;
+          if (!self || self.jitWaitCancelled) return;
           usleep(200 * 1000);
       }
       dispatch_async(dispatch_get_main_queue(), ^{
         __strong typeof(weakSelf) self = weakSelf;
-        if (!self || self.jitWaitCancelled)
-            return;
-        [self.jitWaitAlert dismissViewControllerAnimated:YES completion:nil];
-        self.jitWaitAlert = nil;
-        [self launchJVMNow];
+        if (!self || self.jitWaitCancelled) return;
+        [self finishJITWaitAndLaunch];
       });
     });
+}
+
+- (void)finishJITWaitAndLaunch {
+    // UIKit drops a dismissal that arrives while the alert is still animating in, which would leave it over the running
+    // game.
+    if (self.jitWaitAlert.beingPresented) {
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+          __strong typeof(weakSelf) self = weakSelf;
+          if (self && !self.jitWaitCancelled) [self finishJITWaitAndLaunch];
+        });
+        return;
+    }
+    [self.jitWaitAlert dismissViewControllerAnimated:YES completion:nil];
+    self.jitWaitAlert = nil;
+    [self launchJVMNow];
 }
 
 - (void)launchJVMNow {
@@ -1365,7 +1397,8 @@ static BOOL skJITReady(void) {
     [self.spinner startAnimating];
 
     BOOL isSteam = (self.loginMode == 1);  // SKLoginModeSteam
-    // Deliberately unscaled: this sizes Cacio's virtual AWT screen (dialogs, cursor), which must not shrink with the divisor.
+    // Deliberately unscaled: this sizes Cacio's virtual AWT screen (dialogs, cursor), which must not shrink with the
+    // divisor.
     CGSize surfaceSize = self.surfaceView.frame.size;
     CGFloat scale = UIScreen.mainScreen.scale;
     int w = (int)(surfaceSize.width * scale);
@@ -1397,21 +1430,23 @@ static BOOL skJITReady(void) {
       webPass = nil;
       NSLog(@"[GameVC] JVM exited with code %d", ret);
       if (ret != 0) {
-          SKReportFailure(@"jvm_exit",
-                          [NSString stringWithFormat:@"JVM exited with code %d", ret],
-                          @{@"exit_code" : @(ret).stringValue});
+          SKReportFailure(
+              @"jvm_exit", [NSString stringWithFormat:@"JVM exited with code %d", ret],
+              @{@"exit_code": @(ret).stringValue});
       }
       dispatch_async(dispatch_get_main_queue(), ^{
         // The JIT message is the cause; the exit code is only its aftermath.
-        if (!skJITTrapWasSkipped()) self.bootStatus.text = [NSString stringWithFormat:NSLocalizedString(@"JVM exited (code %d)", nil), ret];
+        if (!skJITTrapWasSkipped())
+            self.bootStatus.text = [NSString stringWithFormat:NSLocalizedString(@"JVM exited (code %d)", nil), ret];
         [self.spinner stopAnimating];
         [self endPortraitSignInPhase];
       });
     });
 }
 
-// Three crashes had one cause with different victims (G1's nmethod table, the GL driver's object table, libmalloc's freelist:
-// "memory corruption of free block"). Walking the zone on a timer brackets the corruption to a window to correlate with the log.
+// Three crashes had one cause with different victims (G1's nmethod table, the GL driver's object table, libmalloc's
+// freelist: "memory corruption of free block"). Walking the zone on a timer brackets the corruption to a window to
+// correlate with the log.
 #pragma mark - Chrome buttons
 
 static NSString *const kChromePrefsKey = @"game_chrome_prefs";
@@ -1472,8 +1507,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 - (void)layoutChromeButtons {
     CGRect bounds = self.surfaceView.frame;
-    if (CGRectIsEmpty(bounds))
-        return;
+    if (CGRectIsEmpty(bounds)) return;
 
     // The same opacity the touch buttons are drawn at, including the editor's boost while arranging.
     CGFloat alpha = MAX(self.touchControls.effectiveOpacity, 0.2);
@@ -1495,7 +1529,6 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     self.keyboardButton.center = CGPointMake(CGRectGetMinX(bounds) + bounds.size.width * fraction.x,
                                              CGRectGetMinY(bounds) + bounds.size.height * fraction.y);
     self.keyboardButton.alpha = alpha;
-
 }
 
 - (void)touchOverlayDidChangeAppearance:(SKTouchControlOverlay *)overlay {
@@ -1514,21 +1547,20 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 }
 
 - (void)refreshControlsToggleIcon {
-    [self setChromeSymbol:self.touchControls.controlsEnabled ? @"eye" : @"eye.slash"
-                 onButton:self.controlsToggle];
+    [self setChromeSymbol:self.touchControls.controlsEnabled ? @"eye" : @"eye.slash" onButton:self.controlsToggle];
 }
 
 - (void)handleChromeDrag:(UIPanGestureRecognizer *)pan {
     // Only movable while laying out controls, so a mis-swipe during play still presses.
-    if (!self.touchControls.isEditing)
-        return;
+    if (!self.touchControls.isEditing) return;
 
     UIView *button = pan.view;
     CGPoint translation = [pan translationInView:self.view];
     if (pan.state == UIGestureRecognizerStateBegan) self.chromeDragActive = NO;
 
     if (pan.state == UIGestureRecognizerStateChanged) {
-        // The slop only separates tap from drag; after it the button follows the finger exactly (applying it to every move stepped in jumps).
+        // The slop only separates tap from drag; after it the button follows the finger exactly (applying it to every
+        // move stepped in jumps).
         if (!self.chromeDragActive && hypot(translation.x, translation.y) < kChromeDragSlop) return;
         self.chromeDragActive = YES;
         button.center = CGPointMake(button.center.x + translation.x, button.center.y + translation.y);
@@ -1541,8 +1573,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 - (void)persistChromePosition:(UIView *)button {
     CGRect bounds = self.surfaceView.frame;
-    if (CGRectIsEmpty(bounds))
-        return;
+    if (CGRectIsEmpty(bounds)) return;
     NSString *key = @"kb";
     if (button == self.editLayoutButton) {
         key = @"gear";
@@ -1559,8 +1590,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 - (void)onToggleEditLayout {
     [self.touchControls toggleEditMode];
-    [self setChromeSymbol:self.touchControls.isEditing ? @"checkmark" : @"gearshape"
-                 onButton:self.editLayoutButton];
+    [self setChromeSymbol:self.touchControls.isEditing ? @"checkmark" : @"gearshape" onButton:self.editLayoutButton];
     [self refreshControlsToggleIcon];
     [self layoutChromeButtons];
 }
@@ -1569,7 +1599,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self.keyboardBridge toggle];
 }
 
-/// With the offscreen pass the layer stays native-sized and the pass scales; otherwise Core Animation upscales a smaller layer.
+/// With the offscreen pass the layer stays native-sized and the pass scales; otherwise Core Animation upscales a
+/// smaller layer.
 - (void)applyGfxConfig {
     float scale = (float)self.layoutRenderScale;
     int sharpen = SKGfxSharpenPercent();
@@ -1601,15 +1632,16 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self.view setNeedsLayout];
     [self.view layoutIfNeeded];  // viewDidLayoutSubviews reads the setting and resizes the surface and the overlay
     CGSize bounds = self.surfaceView.bounds.size;
-    [self setDrawableSize:CGSizeMake(round(bounds.width * self.renderScaleFactor), round(bounds.height * self.renderScaleFactor))];
+    [self setDrawableSize:CGSizeMake(round(bounds.width * self.renderScaleFactor),
+                                     round(bounds.height * self.renderScaleFactor))];
     if (self.jvmKicked) sk_gl_request_resize();
     [self placeCursorView];
 }
 
 #pragma mark Mouse cursor
 
-/// Game pixels scaled to points, hotspot on the game's cursor point; hidden until the setting is on and the game has art and a
-/// position; never takes touches.
+/// Game pixels scaled to points, hotspot on the game's cursor point; hidden until the setting is on and the game has
+/// art and a position; never takes touches.
 - (void)placeCursorView {
     BOOL show = SKShowMouseCursor() && self.cursorSeen && self.gameCursorImage != nil;
     if (!self.cursorView) {
@@ -1622,15 +1654,18 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     self.cursorView.hidden = !show;
     if (show != self.cursorShownState) {
         self.cursorShownState = show;
-        [self.pointerInteraction invalidate];  // pointerInteraction:styleForRegion: hides a mouse's own pointer while shown
+        [self.pointerInteraction
+                invalidate];  // pointerInteraction:styleForRegion: hides a mouse's own pointer while shown
     }
     if (!show) return;
     CGFloat pixelsPerPoint = MAX([self pointToPixelScale], 0.01);
-    CGSize size = CGSizeMake(self.gameCursorImage.size.width / pixelsPerPoint, self.gameCursorImage.size.height / pixelsPerPoint);
+    CGSize size =
+        CGSizeMake(self.gameCursorImage.size.width / pixelsPerPoint, self.gameCursorImage.size.height / pixelsPerPoint);
     CGPoint tip = [self.surfaceView convertPoint:self.cursorPoint toView:self.view];
     self.cursorView.frame = CGRectMake(tip.x - self.gameCursorHotspot.x / pixelsPerPoint,
                                        tip.y - self.gameCursorHotspot.y / pixelsPerPoint, size.width, size.height);
-    [self.view bringSubviewToFront:self.cursorView];
+    // Just above the game, not the front: boot, sign-in and the editor panels must stay over it.
+    [self.view insertSubview:self.cursorView aboveSubview:self.surfaceView];
 }
 
 - (void)gameCursorDidChange:(NSNotification *)note {
@@ -1640,7 +1675,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 }
 
 - (UIPointerStyle *)pointerInteraction:(UIPointerInteraction *)interaction styleForRegion:(UIPointerRegion *)region {
-    BOOL gameCursorShown = SKShowMouseCursor() && self.gameCursorImage != nil;
+    BOOL gameCursorShown =
+        SKShowMouseCursor() && self.cursorSeen && self.gameCursorImage != nil;  // as placeCursorView shows it
     return gameCursorShown ? [UIPointerStyle hiddenPointerStyle] : nil;
 }
 
@@ -1669,9 +1705,9 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     if (!visible) return;
     self.fpsLastTime = 0;
     __weak typeof(self) weakSelf = self;
-    self.fpsTimer = [NSTimer scheduledTimerWithTimeInterval:0.5 repeats:YES block:^(NSTimer *timer) {
-        [weakSelf updateFps];
-    }];
+    self.fpsTimer = [NSTimer scheduledTimerWithTimeInterval:0.5
+                                                    repeats:YES
+                                                      block:^(NSTimer *timer) { [weakSelf updateFps]; }];
 }
 
 - (void)updateFps {
@@ -1709,7 +1745,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self setDrawableSize:CGSizeMake(round(bounds.width * self.renderScaleFactor),
                                      round(bounds.height * self.renderScaleFactor))];
 
-    // The rebuild must run on the context's owner; before the JVM there is no render thread, so do it inline via layout.
+    // The rebuild must run on the context's owner; before the JVM there is no render thread, so do it inline via
+    // layout.
     if (self.jvmKicked)
         sk_gl_request_resize();
     else
@@ -1717,8 +1754,8 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 }
 
 /**
- * The overlay is dismissed only by the first frame, so a client dying earlier (broken resource jar, exception inside SK) would
-  * leave the last getdown status forever ("Validating 75%" was just that, not a stall).
+ * The overlay is dismissed only by the first frame, so a client dying earlier (broken resource jar, exception inside
+ * SK) would leave the last getdown status forever.
  */
 - (void)startBootWatchdog {
     static const NSTimeInterval kBootTimeout = 90.0;
@@ -1726,9 +1763,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     __weak typeof(self) weakSelf = self;
     self.bootWatchdog = [NSTimer scheduledTimerWithTimeInterval:kBootTimeout
                                                         repeats:NO
-                                                          block:^(NSTimer *timer) {
-                                                            [weakSelf onBootTimedOut];
-                                                          }];
+                                                          block:^(NSTimer *timer) { [weakSelf onBootTimedOut]; }];
 }
 
 /// Unanswered JIT request (skInstallJITTrapGuard): the JVM cannot map its code cache and will fail.
@@ -1745,10 +1780,11 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                         if (!skJITTrapWasSkipped()) return;
                                         [timer invalidate];
                                         [self.bootWatchdog invalidate];
-                                        self.bootStatus.text =
-                                            NSLocalizedString(@"JIT was not enabled: the game asked for its JIT memory and "
+                                        self.bootStatus.text = NSLocalizedString(
+                                            @"JIT was not enabled: the game asked for its JIT memory and "
                                             @"nothing answered.\nIn StikDebug, import skapsule-jit.js and "
-                                            @"assign it to SKapsule, then enable JIT again.", nil);
+                                            @"assign it to SKapsule, then enable JIT again.",
+                                            nil);
                                         [self.spinner stopAnimating];
                                       }];
 }
@@ -1756,17 +1792,18 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 - (void)onBootTimedOut {
     if (!self.bootOverlay.superview) return;  // first frame arrived; nothing to report
     self.bootStatus.text = NSLocalizedString(@"Spiral Knights did not finish starting.\n"
-                           @"Share Logs from the launcher sidebar to report it.", nil);
+                                             @"Share Logs from the launcher sidebar to report it.",
+                                             nil);
     [self.spinner stopAnimating];
     SKReportFailure(@"boot_timeout", @"no first frame or progress within 90s of JVM launch", nil);
 }
 
 - (void)startHeapWatchdog {
-    if (self.heapWatchdog)
-        return;
+    if (self.heapWatchdog) return;
     __weak typeof(self) weakSelf = self;
     __block int tick = 0;
-    // 1s while the scene loads: every corruption crash so far landed in the first ~10s of GL activity, which 5s barely sampled.
+    // 1s while the scene loads: every corruption crash so far landed in the first ~10s of GL activity, which 5s barely
+    // sampled.
     self.heapWatchdog =
         [NSTimer scheduledTimerWithTimeInterval:1.0
                                         repeats:YES
@@ -1777,8 +1814,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                             }
                                             ++tick;
                                             BOOL settled = tick > 60;
-                                            if (settled && (tick % 5))
-                                                return;
+                                            if (settled && (tick % 5)) return;
 
                                             task_vm_info_data_t info;
                                             mach_msg_type_number_t count = TASK_VM_INFO_COUNT;

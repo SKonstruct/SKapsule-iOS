@@ -1,6 +1,6 @@
 // Host-side tests of the graphics settings' decisions. Built and run by `make test`.
-#import "SKGfxSettings.h"
 #import <stdio.h>
+#import "SKGfxSettings.h"
 
 static int failures = 0;
 #define CHECK(cond, msg)                                   \
@@ -31,7 +31,8 @@ int main(void) {
         CHECK(w == 2556 && h == 1179, "full resolution is full size");
         // The shader effects take no part: the HUD still follows the Resolution slider with them on.
 
-        CHECK(SKGfxMinRenderScale(NO) == 0.6f && SKGfxMinRenderScale(YES) == 0.3f, "the slider floor is 60%, or 30% unlocked");
+        CHECK(SKGfxMinRenderScale(NO) == 0.6f && SKGfxMinRenderScale(YES) == 0.3f,
+              "the slider floor is 60%, or 30% unlocked");
         CHECK(SKGfxScaled(1, 0.25f) == 1, "never zero");
         CHECK(SKGfxScaled(5, 0.5f) == 3, "half rounds up");
         CHECK(SKGfxScaled(963, 0.6f) == 578, "matches the Android rounding");

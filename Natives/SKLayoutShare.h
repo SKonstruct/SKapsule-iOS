@@ -1,15 +1,17 @@
 #import <Foundation/Foundation.h>
 
-/// Export/import format and preset store; Foundation only, so it builds in a plain macOS test. Port of Android's TouchLayoutShare.kt
-/// and TouchLayoutPresets.kt: a file must be accepted or refused identically on both, so change both and keep Natives/Tests/fixtures in step.
+/// Export/import format and preset store; Foundation only, so it builds in a plain macOS test. Port of Android's
+/// TouchLayoutShare.kt and TouchLayoutPresets.kt: a file must be accepted or refused identically on both, so change
+/// both and keep Natives/Tests/fixtures in step.
 ///
 ///   { "format": "skapsule-controls", "version": 1, "name": "My layout",
 ///     "globalOpacity": 0.4, "actionBarVisible": false,
 ///     "nodes": [ { "id": "btn_esc", "xPercent": 0.06, "yPercent": 0.1, "scale": 1.0, "visible": true } ] }
 ///
 /// Shared: position, size and visibility of known nodes, global opacity and "Show Combat Buttons"; never `renderScale`,
-/// `controlsEnabled` or what a control sends (always from the app's own nodes). A file is untrusted: format and version checked,
-/// size and node count capped, numbers finite and clamped, duplicate ids refused, unknown ids ignored; any structural problem refuses it.
+/// `controlsEnabled` or what a control sends (always from the app's own nodes). A file is untrusted: format and version
+/// checked, size and node count capped, numbers finite and clamped, duplicate ids refused, unknown ids ignored; any
+/// structural problem refuses it.
 
 extern NSString *const SKLayoutShareErrorDomain;
 

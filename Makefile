@@ -209,7 +209,7 @@ payload: jre
 	$(call METHOD_DIRCHECK,$(WORKINGDIR)/SKapsule.app/Frameworks)
 	$(call METHOD_DIRCHECK,$(WORKINGDIR)/SKapsule.app/libs)
 	# Compile Assets
-	xcrun actool $(SOURCEDIR)/Natives/Assets.xcassets \
+	xcrun actool $(SOURCEDIR)/Natives/Assets.xcassets $(SOURCEDIR)/Natives/AppIcon.icon \
 		--compile $(WORKINGDIR)/SKapsule.app \
 		--platform iphoneos \
 		--minimum-deployment-target 17.4 \
@@ -339,6 +339,11 @@ test:
 	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
 		$(SOURCEDIR)/Natives/Tests/SKModPackTests.m $(SOURCEDIR)/Natives/SKModPack.m -o $(WORKINGDIR)/sk-mod-pack-tests
 	$(WORKINGDIR)/sk-mod-pack-tests
+	xcrun clang -fobjc-arc -Wall -framework Foundation -lz -I$(SOURCEDIR)/Natives \
+		$(SOURCEDIR)/Natives/Tests/SKModsTests.m $(SOURCEDIR)/Natives/SKModsState.m $(SOURCEDIR)/Natives/SKModsScan.m \
+		$(SOURCEDIR)/Natives/SKModsImport.m $(SOURCEDIR)/Natives/SKModsList.m $(SOURCEDIR)/Natives/SKModOrder.m \
+		$(SOURCEDIR)/Natives/SKZipUtils.m -o $(WORKINGDIR)/sk-mods-tests
+	$(WORKINGDIR)/sk-mods-tests
 	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
 		$(SOURCEDIR)/Natives/Tests/SKGlfwKeysTests.m -o $(WORKINGDIR)/sk-glfw-keys-tests
 	$(WORKINGDIR)/sk-glfw-keys-tests

@@ -57,8 +57,16 @@
 				</array>
 			</dict>
 		</dict>
-		<key>UILaunchStoryboardName</key>
-		<string>LaunchScreen</string>
+		<!-- The static launch screen: the glyph centred on the ground. The in-app splash starts from the same picture. -->
+		<key>UILaunchScreen</key>
+		<dict>
+			<key>UIColorName</key>
+			<string>LaunchBackground</string>
+			<key>UIImageName</key>
+			<string>LaunchLogo</string>
+			<key>UIImageRespectsSafeAreaInsets</key>
+			<false/>
+		</dict>
 		<!-- Lets the Automatic JIT method see whether the StikDebug app is installed, and JIT setup whether LocalDevVPN is. -->
 		<key>LSApplicationQueriesSchemes</key>
 		<array>

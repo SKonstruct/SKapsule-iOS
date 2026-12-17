@@ -42,7 +42,8 @@
                                               [weakSelf confirmApplyName:SKLayoutBuiltInName preset:nil intro:nil];
                                             }]];
     for (SKSharedLayout *preset in [self.presets all]) {
-        [sheet addAction:[UIAlertAction actionWithTitle:[self mark:preset.name active:[active isEqualToString:preset.name]]
+        [sheet addAction:[UIAlertAction actionWithTitle:[self mark:preset.name
+                                                            active:[active isEqualToString:preset.name]]
                                                   style:UIAlertActionStyleDefault
                                                 handler:^(UIAlertAction *a) {
                                                   [weakSelf confirmApplyName:preset.name preset:preset intro:nil];
@@ -57,7 +58,9 @@
     [sheet addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Import layout from file…", nil)
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction *a) { [weakSelf startImport]; }]];
-    [sheet addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [sheet addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
 
     UIPopoverPresentationController *popover = sheet.popoverPresentationController;
     popover.sourceView = presenter.view;
@@ -74,73 +77,88 @@
 
 /// `preset` nil means the built-in default. `intro` leads the message after an import.
 - (void)confirmApplyName:(NSString *)name preset:(SKSharedLayout *)preset intro:(NSString *)intro {
-    NSString *message = NSLocalizedString(@"This replaces your current arrangement. Save it as a preset first to keep it.", nil);
+    NSString *message =
+        NSLocalizedString(@"This replaces your current arrangement. Save it as a preset first to keep it.", nil);
     if (intro) message = [NSString stringWithFormat:@"%@\n\n%@", intro, message];
-    UIAlertController *alert =
-        [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Apply \"%@\"?", nil), name]
-                                            message:message
-                                     preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Apply \"%@\"?", nil), name]
+                         message:message
+                  preferredStyle:UIAlertControllerStyleAlert];
     __weak typeof(self) weakSelf = self;
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Apply", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *a) {
-                                              [weakSelf.overlay applySharedLayout:preset];
-                                              weakSelf.presets.active = name;
-                                              [weakSelf toast:[NSString stringWithFormat:NSLocalizedString(@"Applied \"%@\"", nil), name]];
-                                            }]];
+    [alert addAction:[UIAlertAction
+                         actionWithTitle:NSLocalizedString(@"Apply", nil)
+                                   style:UIAlertActionStyleDefault
+                                 handler:^(UIAlertAction *a) {
+                                   [weakSelf.overlay applySharedLayout:preset];
+                                   weakSelf.presets.active = name;
+                                   [weakSelf toast:[NSString stringWithFormat:NSLocalizedString(@"Applied \"%@\"", nil),
+                                                                              name]];
+                                 }]];
     // The built-in default can't be deleted.
     if (preset) {
         [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Delete", nil)
                                                   style:UIAlertActionStyleDestructive
                                                 handler:^(UIAlertAction *a) { [weakSelf confirmDelete:name]; }]];
     }
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
     [self.presenter presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)confirmDelete:(NSString *)name {
-    UIAlertController *alert =
-        [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Delete \"%@\"?", nil), name]
-                                            message:NSLocalizedString(@"The preset is removed. The layout on screen is not changed.", nil)
-                                     preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:[NSString stringWithFormat:NSLocalizedString(@"Delete \"%@\"?", nil), name]
+                         message:NSLocalizedString(@"The preset is removed. The layout on screen is not changed.", nil)
+                  preferredStyle:UIAlertControllerStyleAlert];
     __weak typeof(self) weakSelf = self;
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Delete", nil)
-                                              style:UIAlertActionStyleDestructive
-                                            handler:^(UIAlertAction *a) {
-                                              [weakSelf.presets deleteNamed:name];
-                                              [weakSelf toast:[NSString stringWithFormat:NSLocalizedString(@"Deleted \"%@\"", nil), name]];
-                                            }]];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction
+                         actionWithTitle:NSLocalizedString(@"Delete", nil)
+                                   style:UIAlertActionStyleDestructive
+                                 handler:^(UIAlertAction *a) {
+                                   [weakSelf.presets deleteNamed:name];
+                                   [weakSelf toast:[NSString stringWithFormat:NSLocalizedString(@"Deleted \"%@\"", nil),
+                                                                              name]];
+                                 }]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
     [self.presenter presentViewController:alert animated:YES completion:nil];
 }
 
 #pragma mark - Save
 
 - (void)promptSave {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Save current layout", nil)
-                                                                   message:nil
-                                                            preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Save current layout", nil)
+                                            message:nil
+                                     preferredStyle:UIAlertControllerStyleAlert];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
-        field.placeholder = NSLocalizedString(@"Preset name", nil);
+      field.placeholder = NSLocalizedString(@"Preset name", nil);
     }];
     __weak typeof(self) weakSelf = self;
     __weak UIAlertController *weakAlert = alert;
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Save", nil)
-                                              style:UIAlertActionStyleDefault
-                                            handler:^(UIAlertAction *a) {
-                                              typeof(self) strongSelf = weakSelf;
-                                              if (!strongSelf) return;
-                                              NSString *typed = weakAlert.textFields.firstObject.text;
-                                              SKSharedLayout *shared = [strongSelf.overlay.layout sharedLayoutNamed:typed];
-                                              NSString *name = [strongSelf.presets addLayout:shared];
-                                              if (!name) {
-                                                  [strongSelf toastPresetListFull];
-                                                  return;
-                                              }
-                                              strongSelf.presets.active = name;
-                                              [strongSelf toast:[NSString stringWithFormat:NSLocalizedString(@"Saved as \"%@\"", nil), name]];
-                                            }]];
-    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil) style:UIAlertActionStyleCancel handler:nil]];
+    [alert
+        addAction:[UIAlertAction
+                      actionWithTitle:NSLocalizedString(@"Save", nil)
+                                style:UIAlertActionStyleDefault
+                              handler:^(UIAlertAction *a) {
+                                typeof(self) strongSelf = weakSelf;
+                                if (!strongSelf) return;
+                                NSString *typed = weakAlert.textFields.firstObject.text;
+                                SKSharedLayout *shared = [strongSelf.overlay.layout sharedLayoutNamed:typed];
+                                NSString *name = [strongSelf.presets addLayout:shared];
+                                if (!name) {
+                                    [strongSelf toastPresetListFull];
+                                    return;
+                                }
+                                strongSelf.presets.active = name;
+                                [strongSelf
+                                    toast:[NSString stringWithFormat:NSLocalizedString(@"Saved as \"%@\"", nil), name]];
+                              }]];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
     [self.presenter presentViewController:alert animated:YES completion:nil];
 }
 
@@ -153,15 +171,17 @@
 
 - (NSString *)exportName {
     NSString *active = self.presets.active;
-    return (active.length && ![active isEqualToString:SKLayoutBuiltInName]) ? active : NSLocalizedString(@"My layout", nil);
+    return (active.length && ![active isEqualToString:SKLayoutBuiltInName]) ? active
+                                                                            : NSLocalizedString(@"My layout", nil);
 }
 
 - (void)startExport {
     SKSharedLayout *shared = [self.overlay.layout sharedLayoutNamed:[self exportName]];
-    NSString *slug = [[shared.name lowercaseString] stringByReplacingOccurrencesOfString:@"[^a-z0-9]+"
-                                                                              withString:@"-"
-                                                                                 options:NSRegularExpressionSearch
-                                                                                   range:NSMakeRange(0, shared.name.length)];
+    NSString *slug =
+        [[shared.name lowercaseString] stringByReplacingOccurrencesOfString:@"[^a-z0-9]+"
+                                                                 withString:@"-"
+                                                                    options:NSRegularExpressionSearch
+                                                                      range:NSMakeRange(0, shared.name.length)];
     slug = [slug stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"-"]];
     if (slug.length == 0) slug = @"layout";
     NSURL *url = [[NSURL fileURLWithPath:NSTemporaryDirectory()]
@@ -172,7 +192,8 @@
     }
     self.exportURL = url;
     self.pickingImport = NO;
-    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[ url ] asCopy:YES];
+    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForExportingURLs:@[url]
+                                                                                                   asCopy:YES];
     picker.delegate = self;
     [self.presenter presentViewController:picker animated:YES completion:nil];
 }
@@ -180,7 +201,7 @@
 - (void)startImport {
     self.pickingImport = YES;
     UIDocumentPickerViewController *picker =
-        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeJSON, UTTypeData ] asCopy:YES];
+        [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[UTTypeJSON, UTTypeData] asCopy:YES];
     picker.allowsMultipleSelection = NO;
     picker.delegate = self;
     [self.presenter presentViewController:picker animated:YES completion:nil];
@@ -262,9 +283,11 @@
         [label.bottomAnchor constraintEqualToAnchor:host.safeAreaLayoutGuide.bottomAnchor constant:-24],
         [label.heightAnchor constraintEqualToConstant:32],
     ]];
-    [UIView animateWithDuration:0.3 delay:2.0 options:0 animations:^{ label.alpha = 0; } completion:^(BOOL done) {
-        [label removeFromSuperview];
-    }];
+    [UIView animateWithDuration:0.3
+        delay:2.0
+        options:0
+        animations:^{ label.alpha = 0; }
+        completion:^(BOOL done) { [label removeFromSuperview]; }];
 }
 
 @end

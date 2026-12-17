@@ -3,12 +3,12 @@
 #import <dirent.h>
 #import <dlfcn.h>
 #import <mach-o/dyld.h>
-#import <sys/mman.h>
 #import <os/proc.h>
 #import <signal.h>
 #import <stdatomic.h>
-#import <sys/ucontext.h>
+#import <sys/mman.h>
 #import <sys/sysctl.h>
+#import <sys/ucontext.h>
 #import <unistd.h>
 
 #include "utils.h"
@@ -22,14 +22,13 @@ int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
 // SecTask is in Security.framework but not the public headers; as Amethyst-iOS.
 typedef struct __SecTask *SecTaskRef;
 extern SecTaskRef SecTaskCreateFromSelf(CFAllocatorRef allocator);
-extern CFTypeRef SecTaskCopyValueForEntitlement(SecTaskRef task, CFStringRef entitlement,
-                                                CFErrorRef *error);
+extern CFTypeRef SecTaskCopyValueForEntitlement(SecTaskRef task, CFStringRef entitlement, CFErrorRef *error);
 
 static NSMutableDictionary *_entitlements = nil;
 
-// iOS 26 TXM JIT detection, ported from AngelAuraMC / Amethyst-iOS: the process cannot create executable pages itself (W^X in
-// hardware on A17+/M-series), so JIT needs a debugger (StikJIT) running a script that services the VM's brk codegen syscalls
-// (assets/skapsule-jit.js).
+// iOS 26 TXM JIT detection, ported from AngelAuraMC / Amethyst-iOS: the process cannot create executable pages itself
+// (W^X in hardware on A17+/M-series), so JIT needs a debugger (StikJIT) running a script that services the VM's brk
+// codegen syscalls (assets/skapsule-jit.js).
 
 // Can this process turn writable memory into executable memory on its own?
 static BOOL DeviceCanCreateRXMap(void) {
@@ -112,15 +111,11 @@ JITFlags DeviceGetJITFlags(void) {
     return cachedFlags;
 }
 
-BOOL DeviceHasJITFlags(JITFlags flags) {
-    return (DeviceGetJITFlags() & flags) == flags;
-}
+BOOL DeviceHasJITFlags(JITFlags flags) { return (DeviceGetJITFlags() & flags) == flags; }
 
 // Exported (default visibility) so the AngelAuraMC libjvm can dlsym this to
 // decide whether to use its TXM/mirror-mapped codegen path.
-__attribute__((visibility("default"))) BOOL DeviceHasTXM(void) {
-    return DeviceHasJITFlags(JIT_FLAG_HAS_TXM);
-}
+__attribute__((visibility("default"))) BOOL DeviceHasTXM(void) { return DeviceHasJITFlags(JIT_FLAG_HAS_TXM); }
 
 BOOL JIT26IsLikelyDebuggerKeepAttached(void) {
     // getppid() is launchd (1) unless a debugger (StikDebug) is actively attached.
@@ -129,19 +124,21 @@ BOOL JIT26IsLikelyDebuggerKeepAttached(void) {
 
 NSURL *skJITEnableURL(void) {
     NSURLComponents *url = [NSURLComponents componentsWithString:@"stikjit://enable-jit"];
-    NSMutableArray<NSURLQueryItem *> *query = [NSMutableArray arrayWithObjects:
-        [NSURLQueryItem queryItemWithName:@"bundle-id" value:NSBundle.mainBundle.bundleIdentifier ?: @""],
-        [NSURLQueryItem queryItemWithName:@"pid" value:@(getpid()).stringValue], nil];
-    // StikDebug runs an inline script, so none needs importing or assigning; builds before script-data ignore it and use the script
-        // assigned to the bundle id. Without a TXM an attached debugger suffices and StikJIT's guide says to send no script.
+    NSMutableArray<NSURLQueryItem *> *query =
+        [NSMutableArray arrayWithObjects:[NSURLQueryItem queryItemWithName:@"bundle-id"
+                                                                     value:NSBundle.mainBundle.bundleIdentifier ?: @""],
+                                         [NSURLQueryItem queryItemWithName:@"pid" value:@(getpid()).stringValue], nil];
+    // StikDebug runs an inline script, so none needs importing or assigning; builds before script-data ignore it and
+    // use the script assigned to the bundle id. Without a TXM an attached debugger suffices and StikJIT's guide says to
+    // send no script.
     NSString *scriptPath = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"skapsule-jit.js"];
     NSData *script = DeviceHasTXM() ? [NSData dataWithContentsOfFile:scriptPath] : nil;
     if (script) {
         // base64url, which StikDebug converts back; plain base64's '+' would arrive as a space.
-        NSString *encoded = [[[[script base64EncodedStringWithOptions:0]
-            stringByReplacingOccurrencesOfString:@"+" withString:@"-"]
-            stringByReplacingOccurrencesOfString:@"/" withString:@"_"]
-            stringByReplacingOccurrencesOfString:@"=" withString:@""];
+        NSString *encoded = [[[[script base64EncodedStringWithOptions:0] stringByReplacingOccurrencesOfString:@"+"
+                                                                                                   withString:@"-"]
+            stringByReplacingOccurrencesOfString:@"/"
+                                      withString:@"_"] stringByReplacingOccurrencesOfString:@"=" withString:@""];
         [query addObject:[NSURLQueryItem queryItemWithName:@"script-data" value:encoded]];
     }
     url.queryItems = query;
@@ -195,9 +192,7 @@ void skInstallJITTrapGuard(void) {
     sigaction(SIGTRAP, &sa, NULL);
 }
 
-BOOL skJITTrapWasSkipped(void) {
-    return atomic_load(&skJITTrapSkipped) != 0;
-}
+BOOL skJITTrapWasSkipped(void) { return atomic_load(&skJITTrapSkipped) != 0; }
 
 BOOL skDebuggerAttached(void) {
     uint32_t flags = 0;
@@ -225,14 +220,12 @@ BOOL isJITEnabled(BOOL checkCSFlags) {
 }
 
 id getEntitlementValue(NSString *key) {
-    // Once a lookup into a never-populated dictionary: it always returned nil, silently disabling the TrollStore PT_TRACE_ME JIT path
-        // (main.m) and pinning -XX:-UseCompressedClassPointers on (JavaLauncher.m).
+    // Once a lookup into a never-populated dictionary: it always returned nil, silently disabling the TrollStore
+    // PT_TRACE_ME JIT path (main.m) and pinning -XX:-UseCompressedClassPointers on (JavaLauncher.m).
     if (!key) return nil;
 
     static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-      _entitlements = [NSMutableDictionary dictionary];
-    });
+    dispatch_once(&onceToken, ^{ _entitlements = [NSMutableDictionary dictionary]; });
 
     @synchronized(_entitlements) {
         id cached = _entitlements[key];
@@ -278,9 +271,7 @@ int sk_ram_available_mb(void) {
     return (int)(NSProcessInfo.processInfo.physicalMemory >> 20);
 }
 
-int sk_ram_total_mb(void) {
-    return (int)(NSProcessInfo.processInfo.physicalMemory >> 20);
-}
+int sk_ram_total_mb(void) { return (int)(NSProcessInfo.processInfo.physicalMemory >> 20); }
 
 int sk_ram_get_mb(void) {
     id val = [NSUserDefaults.standardUserDefaults objectForKey:kMaxRamKey];
@@ -288,6 +279,14 @@ int sk_ram_get_mb(void) {
     int max = sk_ram_max_mb();
     if (mb < SK_RAM_MIN_MB) mb = SK_RAM_MIN_MB;
     if (mb > max) mb = max;
+    // The heap is only part of the footprint: leave room for the code cache, GL, audio and UIKit inside the jetsam
+    // allowance.
+    size_t available = os_proc_available_memory();
+    if (available > 0) {
+        int room = (int)(available >> 20) - SK_RAM_NATIVE_RESERVE_MB;
+        room = room / SK_RAM_STEP_MB * SK_RAM_STEP_MB;
+        if (mb > room) mb = room < SK_RAM_MIN_MB ? SK_RAM_MIN_MB : room;
+    }
     return mb;
 }
 
@@ -299,11 +298,13 @@ void sk_ram_set_mb(int mb) {
 }
 
 UIEdgeInsets SKGameSafeAreaInsets(UIView *view) {
-    // The display curve clips only the corners, so the long edges inset far less: 8pt sides, 2pt top and bottom keep corners off the HUD.
+    // The display curve clips only the corners, so the long edges inset far less: 8pt sides, 2pt top and bottom keep
+    // corners off the HUD.
     static const CGFloat kSideAllowance = 8.0f;
     static const CGFloat kEndAllowance = 2.0f;
 
-    // UIKit's sensor-housing inset adds ~11pt of margin (Island: ends ~48pt, safe area 59pt) that shows as a gap; give it back, clamped.
+    // UIKit's sensor-housing inset adds ~11pt of margin (Island: ends ~48pt, safe area 59pt) that shows as a gap; give
+    // it back, clamped.
     static const CGFloat kHousingMargin = 11.0f;
 
     UIEdgeInsets insets = UIEdgeInsetsZero;
@@ -312,8 +313,9 @@ UIEdgeInsets SKGameSafeAreaInsets(UIView *view) {
     UIInterfaceOrientation orientation = UIInterfaceOrientationUnknown;
     orientation = view.window.windowScene.interfaceOrientation;
 
-    // UIInterfaceOrientation inverts its name: LandscapeRight == UIDeviceOrientationLandscapeLeft == home-button edge right, so the
-        // sensor housing is on the LEFT (confirmed on device). Backwards paints the game under the Dynamic Island.
+    // UIInterfaceOrientation inverts its name: LandscapeRight == UIDeviceOrientationLandscapeLeft == home-button edge
+    // right, so the sensor housing is on the LEFT (confirmed on device). Backwards paints the game under the Dynamic
+    // Island.
     CGFloat housing = MAX(MAX(insets.left, insets.right) - kHousingMargin, 0.0f);
     CGFloat left = kSideAllowance, right = kSideAllowance;
     if (orientation == UIInterfaceOrientationLandscapeRight) {

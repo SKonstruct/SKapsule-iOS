@@ -1,13 +1,13 @@
 #define GLES_SILENCE_DEPRECATION 1
 #import <OpenGLES/EAGL.h>
 #import <OpenGLES/ES2/gl.h>
-#import <OpenGLES/ES2/glext.h>   // GL_DEPTH24_STENCIL8_OES
+#import <OpenGLES/ES2/glext.h>  // GL_DEPTH24_STENCIL8_OES
 #import <UIKit/UIKit.h>
-#import "NativeBridge.h"
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <string.h>
+#import "NativeBridge.h"
 #include "jni.h"
 
 extern EAGLContext *gEAGLContext;
@@ -32,7 +32,7 @@ static struct {
     int32_t records[INPUT_Q_CAP][4];
     int head;
     int tail;
-} inputQueue = { .lock = PTHREAD_MUTEX_INITIALIZER };
+} inputQueue = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
 static void input_push(int32_t type, int32_t a, int32_t b, int32_t c) {
     pthread_mutex_lock(&inputQueue.lock);
@@ -58,11 +58,9 @@ static struct {
     atomic_bool virtualActive;
     int8_t buttons[GP_BUTTONS];
     float axes[GP_AXES];
-} gamepad = { .lock = PTHREAD_MUTEX_INITIALIZER };
+} gamepad = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
-static BOOL gamepad_active(void) {
-    return atomic_load(&gamepad.physicalActive) || atomic_load(&gamepad.virtualActive);
-}
+static BOOL gamepad_active(void) { return atomic_load(&gamepad.physicalActive) || atomic_load(&gamepad.virtualActive); }
 
 static void gamepad_reset(void) {
     pthread_mutex_lock(&gamepad.lock);
@@ -73,30 +71,20 @@ static void gamepad_reset(void) {
     pthread_mutex_unlock(&gamepad.lock);
 }
 
-void sk_input_push_cursor(int x, int y) {
-    input_push(EV_CURSOR_POS, x, y, 0);
-}
+void sk_input_push_cursor(int x, int y) { input_push(EV_CURSOR_POS, x, y, 0); }
 
 /// One notch of the wheel; positive is up. SK reads discrete ticks, not pixels.
 void sk_input_push_scroll(int ticks) {
     if (ticks != 0) input_push(EV_SCROLL, ticks, 0, 0);
 }
 
-void sk_input_push_mouse_button(int button, BOOL pressed) {
-    input_push(EV_MOUSE_BUTTON, button, pressed ? 1 : 0, 0);
-}
+void sk_input_push_mouse_button(int button, BOOL pressed) { input_push(EV_MOUSE_BUTTON, button, pressed ? 1 : 0, 0); }
 
-void sk_input_push_key(int key, int action, int modifiers) {
-    input_push(EV_KEY, key, action, modifiers);
-}
+void sk_input_push_key(int key, int action, int modifiers) { input_push(EV_KEY, key, action, modifiers); }
 
-void sk_input_push_char(int codepoint) {
-    input_push(EV_CHAR, codepoint, 0, 0);
-}
+void sk_input_push_char(int codepoint) { input_push(EV_CHAR, codepoint, 0, 0); }
 
-void sk_input_push_framebuffer_size(int width, int height) {
-    input_push(EV_FRAMEBUFFER_SIZE, width, height, 0);
-}
+void sk_input_push_framebuffer_size(int width, int height) { input_push(EV_FRAMEBUFFER_SIZE, width, height, 0); }
 
 void sk_gamepad_set_virtual_active(BOOL active) {
     BOOL wasActive = gamepad_active();
@@ -156,9 +144,10 @@ static jint nativeDrainInput(JNIEnv *env, jclass clazz, jintArray out) {
     return count;
 }
 
-// Published by GameViewController on every drawable build. Never ask GL: glfwCreateWindow runs before glfwMakeContextCurrent, so there
-// is no context and glGet is a silent no-op (the game started full-size in a render-scaled framebuffer, showing the bottom-left
-// corner). Android reads cached ints (sklauncher.c gfx.width/height); this matches.
+// Published by GameViewController on every drawable build. Never ask GL: glfwCreateWindow runs before
+// glfwMakeContextCurrent, so there is no context and glGet is a silent no-op (the game started full-size in a
+// render-scaled framebuffer, showing the bottom-left corner). Android reads cached ints (sklauncher.c
+// gfx.width/height); this matches.
 static atomic_int gDrawableWidth;
 static atomic_int gDrawableHeight;
 
@@ -168,7 +157,8 @@ void sk_gl_set_drawable_size(int width, int height) {
     atomic_store(&gDrawableHeight, height);
 }
 
-// skgfx.c: the size the game was last told (w<<32|h, 0 until it asks), and the native drawable size as the view controller last said it.
+// skgfx.c: the size the game was last told (w<<32|h, 0 until it asks), and the native drawable size as the view
+// controller last said it.
 static _Atomic uint64_t gToldSize;
 static atomic_int gNativeWidth;
 static atomic_int gNativeHeight;
@@ -197,9 +187,7 @@ static void push_size_if_changed(void) {
 }
 
 // The shader effects of the graphics pass: on or off. Set before sk_gl_set_gfx_config, which pushes the game's size.
-void sk_gl_set_gfx_fx(int on) {
-    skgfx_set_fx(on);
-}
+void sk_gl_set_gfx_fx(int on) { skgfx_set_fx(on); }
 
 void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight) {
     atomic_store(&gNativeWidth, nativeWidth);
@@ -208,9 +196,7 @@ void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int 
     push_size_if_changed();
 }
 
-uint64_t sk_gfx_frame_count(void) {
-    return skgfx_frames();
-}
+uint64_t sk_gfx_frame_count(void) { return skgfx_frames(); }
 
 static jintArray nativeGetSurfaceSize(JNIEnv *env, jclass clazz) {
     jintArray result = (*env)->NewIntArray(env, 2);
@@ -242,26 +228,27 @@ static jintArray nativeGetSurfaceSize(JNIEnv *env, jclass clazz) {
 static void gl4es_bring_up_once(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        NSString *gl4esPath = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/libgl4es.dylib"];
-        void *gl4es = dlopen(gl4esPath.UTF8String, RTLD_NOW | RTLD_GLOBAL);
-        if (!gl4es) {
-            NSLog(@"[glfw] dlopen libgl4es.dylib failed: %s", dlerror());
-            return;
-        }
+      NSString *gl4esPath =
+          [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/libgl4es.dylib"];
+      void *gl4es = dlopen(gl4esPath.UTF8String, RTLD_NOW | RTLD_GLOBAL);
+      if (!gl4es) {
+          NSLog(@"[glfw] dlopen libgl4es.dylib failed: %s", dlerror());
+          return;
+      }
 
-        void (*init_gl4es)(void) = dlsym(gl4es, "initialize_gl4es");
-        if (init_gl4es) {
-            init_gl4es();
-            NSLog(@"[glfw] gl4es initialized!");
-            // The graphics pass hooks into gl4es now, and starts drawing offscreen before the first
-            // frame if the settings ask for it.
-            skgfx_init(gl4es);
-            int drawableW = atomic_load(&gDrawableWidth);
-            int drawableH = atomic_load(&gDrawableHeight);
-            if (drawableW > 0 && drawableH > 0) skgfx_after_swap(gFramebuffer, drawableW, drawableH);
-        } else {
-            NSLog(@"[glfw] dlsym initialize_gl4es failed: %s", dlerror());
-        }
+      void (*init_gl4es)(void) = dlsym(gl4es, "initialize_gl4es");
+      if (init_gl4es) {
+          init_gl4es();
+          NSLog(@"[glfw] gl4es initialized!");
+          // The graphics pass hooks into gl4es now, and starts drawing offscreen before the first
+          // frame if the settings ask for it.
+          skgfx_init(gl4es);
+          int drawableW = atomic_load(&gDrawableWidth);
+          int drawableH = atomic_load(&gDrawableHeight);
+          if (drawableW > 0 && drawableH > 0) skgfx_after_swap(gFramebuffer, drawableW, drawableH);
+      } else {
+          NSLog(@"[glfw] dlsym initialize_gl4es failed: %s", dlerror());
+      }
     });
 }
 
@@ -269,9 +256,7 @@ static void gl4es_bring_up_once(void) {
 // rebuild the renderbuffer (the portrait sign-in phase ends with a rotation before that).
 static atomic_int gContextTaken;
 
-int sk_gl_context_taken(void) {
-    return atomic_load(&gContextTaken);
-}
+int sk_gl_context_taken(void) { return atomic_load(&gContextTaken); }
 
 static void nativeMakeContextCurrent(JNIEnv *env, jclass clazz, jlong window) {
     atomic_store(&gContextTaken, 1);
@@ -305,13 +290,11 @@ void sk_gl_reset_render_ready(void) {
     atomic_store(&gContextTaken, 0);
 }
 
-// Rebuilding the drawable is GL on SK's render thread's context; the main thread would corrupt the driver heap. The slider only raises
-// this flag and the resize happens at the end of a frame on the owning thread.
+// Rebuilding the drawable is GL on SK's render thread's context; the main thread would corrupt the driver heap. The
+// slider only raises this flag and the resize happens at the end of a frame on the owning thread.
 static atomic_int gResizePending;
 
-void sk_gl_request_resize(void) {
-    atomic_store_explicit(&gResizePending, 1, memory_order_release);
-}
+void sk_gl_request_resize(void) { atomic_store_explicit(&gResizePending, 1, memory_order_release); }
 
 static void apply_pending_resize(void) {
     glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
@@ -330,21 +313,22 @@ static void apply_pending_resize(void) {
         glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
     }
 
-    // SK re-lays out its HUD and render targets; the callback runs on this thread when GLFW.java drains the queue, so rebuilding GL
-        // objects is safe. Only for a deliberate resolution change.
+    // SK re-lays out its HUD and render targets; the callback runs on this thread when GLFW.java drains the queue, so
+    // rebuilding GL objects is safe. Only for a deliberate resolution change.
     if (width > 0 && height > 0) {
         sk_gl_set_drawable_size((int)width, (int)height);
         push_size_if_changed();
     }
 }
 
-// iOS kills an app that submits GL work in the background and the render thread reaches the GPU only via nativeSwapBuffers' present;
-// SceneDelegate raises this when the scene stops being active and clears it when active again.
+// iOS kills an app that submits GL work in the background and the render thread reaches the GPU only via
+// nativeSwapBuffers' present; SceneDelegate raises this when the scene stops being active and clears it when active
+// again.
 static struct {
     pthread_mutex_t lock;
     pthread_cond_t resumed;
     BOOL paused;
-} glPause = { .lock = PTHREAD_MUTEX_INITIALIZER, .resumed = PTHREAD_COND_INITIALIZER };
+} glPause = {.lock = PTHREAD_MUTEX_INITIALIZER, .resumed = PTHREAD_COND_INITIALIZER};
 
 void sk_gl_set_paused(BOOL paused) {
     pthread_mutex_lock(&glPause.lock);
@@ -382,8 +366,7 @@ static void nativeSwapBuffers(JNIEnv *env, jclass clazz, jlong window) {
     [gEAGLContext presentRenderbuffer:GL_RENDERBUFFER];
 
     // After the present, so the frame just shown was rendered at the old size.
-    if (atomic_exchange_explicit(&gResizePending, 0, memory_order_acquire))
-        apply_pending_resize();
+    if (atomic_exchange_explicit(&gResizePending, 0, memory_order_acquire)) apply_pending_resize();
     drawableW = atomic_load(&gDrawableWidth);
     drawableH = atomic_load(&gDrawableHeight);
     if (drawableW > 0 && drawableH > 0) skgfx_after_swap(gFramebuffer, drawableW, drawableH);
@@ -395,13 +378,10 @@ static void nativeSwapBuffers(JNIEnv *env, jclass clazz, jlong window) {
     }
 }
 
-static jboolean nativeGamepadPresent(JNIEnv *env, jclass clazz) {
-    return gamepad_active() ? JNI_TRUE : JNI_FALSE;
-}
+static jboolean nativeGamepadPresent(JNIEnv *env, jclass clazz) { return gamepad_active() ? JNI_TRUE : JNI_FALSE; }
 
 static jboolean nativeGetGamepadState(JNIEnv *env, jclass clazz, jbyteArray outButtons, jfloatArray outAxes) {
-    if (!gamepad_active() || !outButtons || !outAxes ||
-        (*env)->GetArrayLength(env, outButtons) < GP_BUTTONS ||
+    if (!gamepad_active() || !outButtons || !outAxes || (*env)->GetArrayLength(env, outButtons) < GP_BUTTONS ||
         (*env)->GetArrayLength(env, outAxes) < GP_AXES) {
         return JNI_FALSE;
     }
@@ -418,13 +398,11 @@ static jboolean nativeGetGamepadState(JNIEnv *env, jclass clazz, jbyteArray outB
     return JNI_TRUE;
 }
 
-// Cursor art from the shim's glfwSetCursor: RGBA with a hotspot in game pixels; width 0 means none. Posted on the main queue with
-// userInfo `image` (UIImage, 1 pixel per point) and `hotspot` (NSValue CGPoint) when there is art.
+// Cursor art from the shim's glfwSetCursor: RGBA with a hotspot in game pixels; width 0 means none. Posted on the main
+// queue with userInfo `image` (UIImage, 1 pixel per point) and `hotspot` (NSValue CGPoint) when there is art.
 NSString *const SKGameCursorDidChangeNotification = @"SKGameCursorDidChange";
 
-static void SKFreeCursorPixels(void *info, const void *data, size_t size) {
-    free((void *)data);
-}
+static void SKFreeCursorPixels(void *info, const void *data, size_t size) { free((void *)data); }
 
 static void nativeSetCursor(JNIEnv *env, jclass clazz, jint w, jint h, jbyteArray rgba, jint hx, jint hy) {
     UIImage *image = nil;
@@ -443,21 +421,25 @@ static void nativeSetCursor(JNIEnv *env, jclass clazz, jint w, jint h, jbyteArra
             CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, px, n, SKFreeCursorPixels);
             CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
             CGImageRef cg = provider ? CGImageCreate(w, h, 8, 32, (size_t)w * 4, space,
-                                                     kCGBitmapByteOrderDefault | kCGImageAlphaPremultipliedLast, provider,
-                                                     NULL, false, kCGRenderingIntentDefault)
+                                                     kCGBitmapByteOrderDefault | kCGImageAlphaPremultipliedLast,
+                                                     provider, NULL, false, kCGRenderingIntentDefault)
                                      : NULL;
             if (cg) {
                 image = [UIImage imageWithCGImage:cg scale:1.0 orientation:UIImageOrientationUp];
                 CGImageRelease(cg);
             }
-            if (provider) CGDataProviderRelease(provider);  // frees the pixels once the image is gone
-            else free(px);
+            if (provider)
+                CGDataProviderRelease(provider);  // frees the pixels once the image is gone
+            else
+                free(px);
             CGColorSpaceRelease(space);
         }
     }
-    NSDictionary *info = image ? @{@"image" : image, @"hotspot" : [NSValue valueWithCGPoint:CGPointMake(hx, hy)]} : @{};
+    NSDictionary *info = image ? @{@"image": image, @"hotspot": [NSValue valueWithCGPoint:CGPointMake(hx, hy)]} : @{};
     dispatch_async(dispatch_get_main_queue(), ^{
-      [NSNotificationCenter.defaultCenter postNotificationName:SKGameCursorDidChangeNotification object:nil userInfo:info];
+      [NSNotificationCenter.defaultCenter postNotificationName:SKGameCursorDidChangeNotification
+                                                        object:nil
+                                                      userInfo:info];
     });
 }
 

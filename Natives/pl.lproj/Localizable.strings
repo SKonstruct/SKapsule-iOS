@@ -59,11 +59,8 @@
 
 "Done" = "Gotowe";
 
-"Download Failed" = "Błąd pobierania";
 
-"Get SirDank's Modpack" = "Pobierz modpack";
 
-"Downloading Mods" = "Pobieranie modów";
 
 "Edit Controls" = "Edytuj sterowanie";
 "Graphics Settings" = "Ustawienia grafiki";
@@ -266,9 +263,7 @@
 "My layout" = "Mój układ";
 
 /* Modpack button */
-"Update Modpack" = "Zaktualizuj modpack";
 
-"Modpack up to date" = "Modpack aktualny";
 
 /* Graphics in the sidebar */
 "Show FPS counter" = "Pokaż licznik FPS";
@@ -335,3 +330,119 @@
 "Enter the code Steam emailed to you." = "Wpisz kod wysłany przez Steam na Twój e-mail.";
 
 "That code was not accepted." = "Ten kod nie został zaakceptowany.";
+
+"Haptic feedback" = "Wibracje dotykowe";
+
+"Web Tools" = "Narzędzia sieciowe";
+
+"Auction House prices: search by item, UVs and price, and set alerts." = "Ceny w Domu Aukcyjnym: szukaj według przedmiotu, UV i ceny oraz ustawiaj powiadomienia.";
+
+"Find items, discover merchants with stock, and build your next costume." = "Znajdź przedmioty, odkryj kupców z towarem i zbuduj swój następny kostium.";
+
+"Look through the Spiral Knights gate maps. A fork of a community viewer, run by SirDank." = "Przeglądaj mapy bram Spiral Knights. Fork społecznościowej przeglądarki map, prowadzony przez SirDanka.";
+
+
+"Reload" = "Odśwież";
+
+"Open in browser" = "Otwórz w przeglądarce";
+
+"Back" = "Wstecz";
+
+"Keep open and return to the launcher" = "Zostaw otwarte i wróć do launchera";
+
+/* Mods page */
+"%1$@ (%2$ld)" = "%1$@ (%2$ld)";
+"%1$@ could not be read and is skipped" = "%1$@ jest nieczytelny i został pominięty";
+"%1$@ was added as %2$@ because that name was taken." = "%1$@ dodano jako %2$@, bo ta nazwa była zajęta.";
+"%1$@: %2$@" = "%1$@: %2$@";
+"%1$ld mods inside" = "Modów w środku: %1$ld";
+"%1$ld of %2$ld shown · %3$ld on" = "Pokazano %1$ld z %2$ld · włączone: %3$ld";
+"%1$ld protected game files are left out" = "Pominięto chronionych plików gry: %1$ld";
+"%1$ld selected" = "Zaznaczono: %1$ld";
+"A preset keeps which mods are on. Choose it later to switch to exactly those mods." = "Preset zapamiętuje, które mody są włączone. Wybierz go później, aby wrócić dokładnie do tych modów.";
+"A preset with this name exists. Saving replaces it." = "Preset o tej nazwie już istnieje. Zapis go zastąpi.";
+"Add a mod file, or install SirDank's Modpack above." = "Dodaj plik moda lub zainstaluj SirDank's Modpack powyżej.";
+"Add mods" = "Dodaj mody";
+"Added %1$@" = "Dodano %1$@";
+"Added %1$ld mods" = "Dodano modów: %1$ld";
+"All" = "Wszystkie";
+"All types" = "Wszystkie typy";
+"Audio" = "Dźwięk";
+"Automatic order" = "Kolejność automatyczna";
+"Built for game version %1$@" = "Zrobiony dla wersji gry %1$@";
+"Change the search or the filters." = "Zmień wyszukiwanie lub filtry.";
+"Checking…" = "Sprawdzanie…";
+"Clear filters" = "Wyczyść filtry";
+"Clear selection" = "Wyczyść zaznaczenie";
+"Code" = "Kod";
+"Could not check for updates" = "Nie udało się sprawdzić aktualizacji";
+"Could not remove %1$@" = "Nie udało się usunąć %1$@";
+"Could not update %1$ld: %2$@" = "Nie udało się zaktualizować %1$ld: %2$@";
+"Custom" = "Własny";
+"Delete preset" = "Usuń preset";
+"Delete preset “%1$@”?" = "Usunąć preset „%1$@”?";
+"Disable" = "Wyłącz";
+"Disabled" = "Wyłączone";
+"Downloaded %1$ld, already current %2$ld, removed %3$ld." = "Pobrano %1$ld, już aktualnych %2$ld, usunięto %3$ld.";
+"Enable" = "Włącz";
+"Enabled" = "Włączone";
+"Every file is inside rsrc/, which the game is not known to read" = "Wszystkie pliki są w rsrc/, którego gra prawdopodobnie nie czyta";
+"Every mod will be switched on again and your presets and order are forgotten. The mod files are kept." = "Wszystkie mody zostaną znów włączone, a presety i kolejność zapomniane. Pliki modów zostają.";
+"File %1$ld of %2$ld" = "Plik %1$ld z %2$ld";
+"Game files" = "Pliki gry";
+"GitHub is limiting requests from this connection. Try again in an hour." = "GitHub ogranicza żądania z tego połączenia. Spróbuj ponownie za godzinę.";
+"Install" = "Zainstaluj";
+"Its mod.json cannot be read" = "Nie można odczytać jego mod.json";
+"Modpack" = "Modpack";
+"Mods" = "Mody";
+"Mods lower in the list win when two change the same file. Clear the filters to move them." = "Mody niżej na liście wygrywają, gdy dwa zmieniają ten sam plik. Wyczyść filtry, aby je przesuwać.";
+"Move down" = "W dół";
+"Move up" = "W górę";
+"No mods match" = "Brak pasujących modów";
+"No mods yet" = "Brak modów";
+"Not installed" = "Nie zainstalowano";
+"Overridden by %1$@" = "Zastąpiony przez %1$@";
+"Overrides %1$@" = "Zastępuje %1$@";
+"Preset options" = "Opcje presetu";
+"Preset: %1$@" = "Preset: %1$@";
+"Reading the modpack list…" = "Czytanie listy modpacka…";
+"Remove" = "Usuń";
+"Remove %1$ld mods?" = "Usunąć mody (%1$ld)?";
+"Rename" = "Zmień nazwę";
+"Rename preset" = "Zmień nazwę presetu";
+"Rename preset…" = "Zmień nazwę presetu…";
+"Reset mod settings" = "Zresetuj ustawienia modów";
+"Reset mod settings?" = "Zresetować ustawienia modów?";
+"Retry" = "Ponów";
+"Save as preset" = "Zapisz jako preset";
+"Save as preset…" = "Zapisz jako preset…";
+"Search mods" = "Szukaj modów";
+"SirDank's Modpack" = "SirDank's Modpack";
+"Some files were not added" = "Niektórych plików nie dodano";
+"Stopped. Nothing was removed." = "Zatrzymano. Nic nie usunięto.";
+"Switch %1$@ on or off" = "Włącz lub wyłącz %1$@";
+"Text" = "Tekst";
+"Textures" = "Tekstury";
+"The connection dropped. Check your connection and try again." = "Połączenie zostało przerwane. Sprawdź połączenie i spróbuj ponownie.";
+"The files are deleted from the mods folder. Mods from SirDank's Modpack come back at the next update." = "Pliki zostaną usunięte z folderu modów. Mody z SirDank's Modpack wrócą przy następnej aktualizacji.";
+"The mods settings file is damaged, so switches, presets and order cannot be read. Nothing was changed." = "Plik ustawień modów jest uszkodzony, więc przełączników, presetów i kolejności nie można odczytać. Nic nie zmieniono.";
+"The mods stay as they are." = "Mody zostają bez zmian.";
+"This file cannot be used" = "Tego pliku nie można użyć";
+"This name is not available." = "Ta nazwa jest niedostępna.";
+"Up to date" = "Aktualne";
+"Update" = "Aktualizuj";
+"Update available: %1$ld files to fetch or remove" = "Dostępna aktualizacja: plików do pobrania lub usunięcia: %1$ld";
+"Warnings" = "Ostrzeżenia";
+"a modpack with no readable mods inside" = "modpack bez czytelnych modów";
+"a name that starts with a dot is hidden and would be ignored" = "nazwa zaczynająca się od kropki jest ukryta i zostałaby zignorowana";
+"by %1$@" = "autor: %1$@";
+"cannot be read" = "nie można odczytać";
+"could not be copied" = "nie udało się skopiować";
+"holds no files a mod could change" = "brak plików, które mod mógłby zmienić";
+"its name cannot be used as a mod file name" = "tej nazwy nie można użyć jako nazwy pliku moda";
+"not a .zip, .jar or .modpack file" = "to nie plik .zip, .jar ani .modpack";
+"not a usable mod" = "nieużyteczny mod";
+"too large (over 1 GiB)" = "za duży (ponad 1 GiB)";
+"too many mods with this name" = "zbyt wiele modów o tej nazwie";
+"v%1$@" = "v%1$@";
+"Event effects" = "Event effects";
