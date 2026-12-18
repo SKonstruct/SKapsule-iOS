@@ -32,6 +32,7 @@ static const NSTimeInterval kAimHold = 0.2;
 /// aiming, which must be able to turn the player), or after a tap has had a moment to turn the player, so the stick
 /// cannot turn them away from what the tap aimed at. One owner for the button, so none releases what another holds.
 static const int kStrafeButton = 10;
+static const int kStrafeKey = 67; // GLFW_KEY_C
 static const NSTimeInterval kTapSettle = 0.12;
 static const NSTimeInterval kTapLinger = 0.25;
 static BOOL sStrafeLatched = NO;
@@ -48,11 +49,17 @@ static BOOL SKStrafeHolding(void) {
                               ((sStrafeAutoRotateOff && !sStrafeTapDown) || sStrafeTapSettled));
 }
 
+/// R3 and the keyboard binding (C) both mean Strafe in the game; sending both reaches it under any control scheme.
+static void SKStrafeSend(BOOL down) {
+    sk_gamepad_set_button(kStrafeButton, down);
+    sk_input_push_key(kStrafeKey, down ? 1 : 0, 0);
+}
+
 static void SKStrafePush(void) {
     BOOL now = SKStrafeHolding();
     if (now == sStrafePushed) return;
     sStrafePushed = now;
-    sk_gamepad_set_button(kStrafeButton, now);
+    SKStrafeSend(now);
 }
 
 /// Strafe stays off briefly so the tap can turn the player, and is held after it while the left stick moves them.
@@ -82,7 +89,7 @@ void SKStrafeSetTapping(BOOL on) {
 /// moment and hold again.
 void SKStrafeReassert(void) {
     if (!SKStrafeHolding()) return;
-    sk_gamepad_set_button(kStrafeButton, NO);
+    SKStrafeSend(NO);
     sStrafePushed = NO;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.06 * NSEC_PER_SEC)), dispatch_get_main_queue(),
                    ^{ SKStrafePush(); });
@@ -576,7 +583,6 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     UIStackView *_panelStack;
     UISwitch *_fpsSwitch;
     UISwitch *_cursorSwitch;
-    UISwitch *_hapticsSwitch;
     UISwitch *_avoidEdgesSwitch;
     UISlider *_sharpenSlider;
     UILabel *_sharpenLabel;
@@ -957,11 +963,6 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
                           action:@selector(onAvoidEdgesChanged)
                 forControlEvents:UIControlEventValueChanged];
 
-    _hapticsSwitch = [UISwitch new];
-    _hapticsSwitch.onTintColor = SKThemeColor();
-    _hapticsSwitch.on = SKHapticsEnabled();
-    [_hapticsSwitch addTarget:self action:@selector(onHapticsChanged) forControlEvents:UIControlEventValueChanged];
-
     _cursorSwitch = [UISwitch new];
     _cursorSwitch.onTintColor = SKThemeColor();
     _cursorSwitch.on = SKShowMouseCursor();
@@ -1058,7 +1059,6 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
 
     UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[
         [self rowWithLabel:@"Show Controls" control:_enableSwitch],
-        [self rowWithLabel:NSLocalizedString(@"Haptic feedback", nil) control:_hapticsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Show mouse cursor", nil) control:_cursorSwitch],
         [self rowWithLabel:@"Show FPS counter" control:_fpsSwitch],
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
@@ -1235,10 +1235,6 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     [NSUserDefaults.standardUserDefaults setBool:_avoidEdgesSwitch.on forKey:@"avoid_screen_edges"];
     if ([self.delegate respondsToSelector:@selector(touchOverlay:didChangeAvoidEdges:)])
         [self.delegate touchOverlay:self didChangeAvoidEdges:_avoidEdgesSwitch.on];
-}
-
-- (void)onHapticsChanged {
-    SKSetHapticsEnabled(_hapticsSwitch.on);
 }
 
 - (void)onCursorChanged {

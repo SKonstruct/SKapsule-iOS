@@ -230,6 +230,14 @@ static void init_seedGamePrefs(void) {
         [NSString stringWithFormat:@"%s/.userPrefs/.java/.userPrefs/projectx", getenv("SKAPSULE_USER_HOME")];
     NSString *prefsFile = [prefsDir stringByAppendingPathComponent:@"prefs.xml"];
     if ([fm fileExistsAtPath:prefsFile]) {
+        // An existing file without the key leaves Auto Target at the game's default (on).
+        NSString *existing = [NSString stringWithContentsOfFile:prefsFile encoding:NSUTF8StringEncoding error:nil];
+        NSRange end = [existing rangeOfString:@"</map>"];
+        if (existing && end.location != NSNotFound && [existing rangeOfString:@"key=\"auto_target\""].location == NSNotFound) {
+            NSString *patched = [existing stringByReplacingCharactersInRange:NSMakeRange(end.location, 0)
+                                                                  withString:@"  <entry key=\"auto_target\" value=\"false\"/>\n"];
+            [patched writeToFile:prefsFile atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
         return;
     }
 

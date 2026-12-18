@@ -14,6 +14,8 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Changed
 
+- The news card on the home screen now swipes both ways, wrapping from the first item to the last and back.
+- **Haptic feedback** moved from the controls editor's Settings page to the side menu.
 - **The game's start screen uses one of the game's own loading pictures** behind the glyph instead of black: the ready room by default, and while Winterfest runs the Grinchlin assault one.
 - **Home credits**: "SirDank" and "SKradle" are in the brand pink, and SKradle links to https://skonstruct.github.io/skradle/.
 - **A dark, not black, look.** The launcher, Mods page and sign-in dialogs sit on the app icon's near-black gradient (`#1F1F1F` to `#0E0E0E`, surfaces `#262626` and `#303030`, the new brand tokens) instead of flat black; the game view stays black.
@@ -24,7 +26,7 @@ version: the Release workflow publishes that section as the release notes.
 - **New app icon**: a larger pink glyph with a darker-pink outline. On iOS 18 and later it follows the Home Screen style (light, dark, tinted and, on iOS 26, clear) and gets the system glass look on iOS 26.
 - **Mods you switch off are not applied, and `.jar` mods are read like `.zip` ones.** Applying mods follows the Mods page (enabled mods, in the order shown).
 - **Spiral Knights websites inside the app.** "Web Tools" in the side menu opens the Auction House, Kozmas and the gate map viewer. Your sign-in is kept between runs, like a browser would. An open site stays open when you leave the page (the down arrow) and comes back when you reopen Web Tools, until you press Back to close it.
-- **Haptic feedback on the touch controls.** Buttons, toggles and the sticks give a short tap when pressed. "Haptic feedback" in the controls panel turns it off.
+- **Haptic feedback on the touch controls.** Buttons, toggles and the sticks give a short tap when pressed. "Haptic feedback" in the side menu turns it off.
 - **Your Steam login and the game's settings moved out of the Files app.** They now live in a private folder
   (`Library/SKapsule/home`) instead of `Documents/home`, so Files, Finder and file sharing no longer expose the login
   and the key that seals it. An existing `Documents/home` is moved over on the first launch.
@@ -34,6 +36,9 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Fixed
 
+- **Graphics with Compatibility mode off:** other players, pets and NPCs showed as stretched colour streaks, then as floating hats and weapons with no body. Their skinning data now reaches the game's shaders, and the lighting highlight uploads correctly.
+- **Strafe button** now also sends the keyboard Strafe key, so it works under every control scheme.
+- **Auto Target** is off for existing installs that had no saved choice, as it already was for new ones.
 - **Steam sign-in no longer fails with "problem authenticating with Steam" on accounts that never added Spiral Knights.** The app now requests the free game licence and retries once.
 - **News banners are fetched again after 30 days**, so a picture changed behind the same address shows up (the old one stays if the refresh fails).
 - **Game sound now plays with the silent switch on and comes back after a call or Siri interrupts it.**

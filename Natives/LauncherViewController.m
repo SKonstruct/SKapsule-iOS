@@ -78,6 +78,7 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) UIView *logoutDivider;
 @property (nonatomic, strong) UISwitch *shaderEffectsSwitch;
 @property (nonatomic, strong) UISwitch *eventEffectsSwitch;
+@property (nonatomic, strong) UISwitch *hapticsSwitch;
 @property (nonatomic, strong) UIView *serverSelectorBox;
 @property (nonatomic, strong) UISwitch *crashReportSwitch;
 @property (nonatomic, strong) UIButton *ramMinusButton;
@@ -492,6 +493,14 @@ static const float kPlayerEstimateMult = 1.4f;
                       forControlEvents:UIControlEventValueChanged];
     [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Event effects", nil)
                                                        switchView:self.eventEffectsSwitch
+                                                        tintColor:themeColor]];
+
+    self.hapticsSwitch = [[UISwitch alloc] init];
+    [self.hapticsSwitch addTarget:self
+                           action:@selector(onHapticsChanged:)
+                 forControlEvents:UIControlEventValueChanged];
+    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Haptic feedback", nil)
+                                                       switchView:self.hapticsSwitch
                                                         tintColor:themeColor]];
 
     [self refreshGraphicsSettings];
@@ -933,6 +942,11 @@ static const float kPlayerEstimateMult = 1.4f;
 - (void)refreshGraphicsSettings {
     self.shaderEffectsSwitch.on = SKGfxShaderEffects();
     self.eventEffectsSwitch.on = [SKEventTheme enabled];
+    self.hapticsSwitch.on = SKHapticsEnabled();
+}
+
+- (void)onHapticsChanged:(UISwitch *)sender {
+    SKSetHapticsEnabled(sender.on);
 }
 
 - (void)onEventEffectsChanged:(UISwitch *)sender {
@@ -1144,6 +1158,17 @@ static BOOL sSplashPlayed;
     }
 }
 
+/// With several items the strip is [last, 0 ... n-1, first], so a swipe wraps in both directions and settleNewsPage jumps
+/// from either copy to its twin.
+- (NSUInteger)newsLead {
+    return self.newsItems.count > 1 ? 1 : 0;
+}
+
+- (NSUInteger)newsItemForPage:(NSUInteger)page {
+    NSUInteger count = self.newsItems.count;
+    return (page + count - self.newsLead) % count;
+}
+
 - (void)buildNewsPages {
     for (UIView *page in self.newsPages.arrangedSubviews) {
         [self.newsPages removeArrangedSubview:page];
@@ -1151,9 +1176,9 @@ static BOOL sSplashPlayed;
     }
     NSUInteger count = self.newsItems.count;
     NSMutableArray<UIImageView *> *images = [NSMutableArray array];
-    for (NSUInteger i = 0; i < (count > 1 ? count + 1 : count); i++) {
+    for (NSUInteger i = 0; i < (count > 1 ? count + 2 : count); i++) {
         UIImageView *image = nil;
-        UIView *page = [self newsPageForItem:self.newsItems[i % count] image:&image];
+        UIView *page = [self newsPageForItem:self.newsItems[[self newsItemForPage:i]] image:&image];
         [self.newsPages addArrangedSubview:page];
         [page.widthAnchor constraintEqualToAnchor:self.newsScroll.frameLayoutGuide.widthAnchor].active = YES;
         [images addObject:image];
@@ -1258,7 +1283,7 @@ static BOOL sSplashPlayed;
 - (void)advanceNews {
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || self.newsItems.count < 2) return;
-    [self.newsScroll setContentOffset:CGPointMake((self.newsIndex + 1) * width, 0) animated:YES];
+    [self.newsScroll setContentOffset:CGPointMake((self.newsIndex + 1 + self.newsLead) * width, 0) animated:YES];
 }
 
 /// After a width change (rotation, first layout), so it never rests between two pages.
@@ -1266,7 +1291,7 @@ static BOOL sSplashPlayed;
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || width == self.newsLaidOutWidth) return;
     self.newsLaidOutWidth = width;
-    self.newsScroll.contentOffset = CGPointMake(self.newsIndex * width, 0);
+    self.newsScroll.contentOffset = CGPointMake((self.newsIndex + self.newsLead) * width, 0);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -1278,15 +1303,20 @@ static BOOL sSplashPlayed;
     CGFloat width = scrollView.bounds.size.width;
     NSUInteger count = self.newsItems.count;
     if (scrollView != self.newsScroll || width <= 0 || width != self.newsLaidOutWidth || count == 0) return;
-    NSInteger page = lround(scrollView.contentOffset.x / width);
-    self.newsIndex = (NSUInteger)MAX(page, 0) % count;
+    NSInteger page = MAX(lround(scrollView.contentOffset.x / width), 0);
+    self.newsIndex = [self newsItemForPage:(NSUInteger)page];
     self.newsDots.currentPage = self.newsIndex;
 }
 
 - (void)settleNewsPage {
     CGFloat width = self.newsScroll.bounds.size.width;
-    if (width > 0 && self.newsScroll.contentOffset.x >= self.newsItems.count * width - 0.5) {
-        self.newsScroll.contentOffset = CGPointZero;
+    NSUInteger count = self.newsItems.count;
+    if (width <= 0 || count < 2) return;
+    CGFloat x = self.newsScroll.contentOffset.x;
+    if (x >= (count + 1) * width - 0.5) {
+        self.newsScroll.contentOffset = CGPointMake(width, 0);
+    } else if (x <= 0.5) {
+        self.newsScroll.contentOffset = CGPointMake(count * width, 0);
     }
 }
 
@@ -1339,9 +1369,8 @@ static BOOL sSplashPlayed;
       typeof(self) self = weakSelf;
       if (!self || !image) return;
       self.newsImages[item.imageURL] = image;
-      NSUInteger count = self.newsItems.count;
       [self.newsPageImages enumerateObjectsUsingBlock:^(UIImageView *view, NSUInteger i, BOOL *stop) {
-        if ([self.newsItems[i % count].imageURL isEqualToString:item.imageURL]) view.image = image;
+        if ([self.newsItems[[self newsItemForPage:i]].imageURL isEqualToString:item.imageURL]) view.image = image;
       }];
     });
 }
