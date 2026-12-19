@@ -446,3 +446,12 @@
 "too many mods with this name" = "zu viele Mods mit diesem Namen";
 "v%1$@" = "v%1$@";
 "Event effects" = "Event effects";
+"Silverweave" = "Silverweave [BETA]";
+"Launch the game once first: Silverweave uses its files." = "Launch the game once first: Silverweave uses its files.";
+"Checking Silverweave…" = "Checking Silverweave…";
+"Downloading Silverweave… %d%%" = "Downloading Silverweave… %d%%";
+"Silverweave could not start: %@" = "Silverweave could not start: %@";
+"Different game version" = "Different game version";
+"This Silverweave was built for another version of the game, so parts of it may not work. Open it anyway?" = "This Silverweave was built for another version of the game, so parts of it may not work. Open it anyway?";
+"Open anyway" = "Open anyway";
+"OK" = "OK";

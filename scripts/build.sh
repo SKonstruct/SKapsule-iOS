@@ -84,7 +84,7 @@ fi
 NATIVES=(
     "gl4es|out/gl4es/libgl4es.dylib|build-gl4es-ios.sh"
     "openal-soft|out/openal/libopenal.dylib|build-openal-ios.sh"
-    "lwjgl3|out/lwjgl3/lwjgl-3.4.1-ios-natives-arm64.zip|build-lwjgl3-ios.sh"
+    "lwjgl3|out/lwjgl3/lwjgl-3.4.3-ios-natives-arm64.zip|build-lwjgl3-ios.sh"
     "caciocavallo17|out/cacio/cacio-shared.jar|build-cacio-ios.sh"
 )
 

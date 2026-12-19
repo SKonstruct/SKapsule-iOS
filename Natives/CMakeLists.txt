@@ -41,6 +41,7 @@ add_executable(SKapsule
   SKEventTheme.m
   SKZipUtils.m
   SKModManager.m
+  SKEditorsPack.m
   SKModOrder.m
   SKModPack.m
   SKModsImport.m

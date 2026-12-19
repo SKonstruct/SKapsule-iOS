@@ -16,4 +16,7 @@ typedef NS_ENUM(NSInteger, SKLoginMode) {
 @property (nonatomic, copy) NSString *webUser;
 @property (nonatomic, copy) NSString *webPass;
 @property (nonatomic, copy) NSString *loginHost;
+/// Set to open one of the editors (Silverweave) instead of the game: the class the bootstrap runs, over the game's own
+/// libraries. The game's sign-in and touch controls are not used.
+@property (nonatomic, copy) NSString *editorClass;
 @end

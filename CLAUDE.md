@@ -64,6 +64,7 @@ Natives/               iOS app (Objective-C) + CMake build
   SKModManager.*       modpack download, apply and remove
   SKGlfwKeys.h         the GLFW key behind a typed character (header-only, tested by `make test`; same rule as Android's GlfwKeys.kt)
   SKModSync.h          when mods apply by themselves (header-only, tested by `make test`; same rule as Android's ModsSync.kt)
+  SKEditorsPack.*      SKradle's editors pack (Silverweave): manifest, download, checksum (Foundation only, host-tested; same rules as Android's EditorsPack.kt)
   SKModOrder.*         automatic apply order for mods (Foundation only; same rule as Android's ModsOrder.kt)
   SKModsState.*  SKModsScan.*  SKModsImport.*  SKModsList.*   the Mods page's logic: state file and presets, archive scan, import, filters (Foundation only, tested by `make test`; same rules as Android's Mods*.kt)
   SKModsViewController.*   the Mods page, opened from the launcher sidebar

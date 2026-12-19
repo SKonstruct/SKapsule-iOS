@@ -266,6 +266,14 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
 
     NSString *libsPath = [NSString stringWithFormat:@"%@/libs", bundlePath];
     NSString *classpath = [NSString stringWithFormat:@"%@/*", libsPath];
+    // The editors (Silverweave) open "rsrc" relative to the working directory, as the desktop launcher runs them from the
+    // game folder, and find the game's jar by name through the system class loader (their item catalog).
+    const char *editor = getenv("SK_EDITOR_CLASS");
+    if (editor && *editor) {
+        NSString *gameDir = [NSString stringWithFormat:@"%s/sk", home];
+        if (chdir(gameDir.UTF8String) != 0) NSLog(@"[JavaLauncher] chdir %@ failed: %d", gameDir, errno);
+        classpath = [classpath stringByAppendingFormat:@":%@/code/projectx-pcode.jar", gameDir];
+    }
     margv[++margc] = "-cp";
     margv[++margc] = strdup(classpath.UTF8String);
 

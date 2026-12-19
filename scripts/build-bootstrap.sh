@@ -34,7 +34,7 @@ rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR" "$OUT_DIR"
 
 # Extract lwjgl modules to temp dir to get jars
-LWJGL_ZIP="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.1-ios-modules.zip"
+LWJGL_ZIP="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.3-ios-modules.zip"
 FRENCHPRESS_JAR="$REPO_ROOT/out/frenchpress/frenchpress.jar"
 mkdir -p "$OUT_DIR/lwjgl_tmp"
 [[ -f "$LWJGL_ZIP" ]] && unzip -qo "$LWJGL_ZIP" -d "$OUT_DIR/lwjgl_tmp"
@@ -47,6 +47,14 @@ if [[ -d "$OUT_DIR/lwjgl_tmp" ]]; then
         CP="$CP:$jar"
     done < <(find "$OUT_DIR/lwjgl_tmp" -name "*.jar")
 fi
+
+# Compile-time copies of two lwjgl3-awt types (the game's own jar provides them at run time); never in sk-bootstrap.jar.
+STUBS_DIR="$OUT_DIR/awt-stubs"
+rm -rf "$STUBS_DIR"
+mkdir -p "$STUBS_DIR"
+find "$REPO_ROOT/external/bootstrap/src/awtStubs/java" -name "*.java" | xargs "$JAVA_BIN" \
+    -d "$STUBS_DIR" -cp "$CP" -source 25 -target 25
+CP="$CP:$STUBS_DIR"
 
 find "$BOOTSTRAP_SRC" "$SHADOW_SRC" -name "*.java" | xargs "$JAVA_BIN" \
     -d "$BUILD_DIR" \

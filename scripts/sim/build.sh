@@ -47,7 +47,7 @@ retag_sim() {
 [[ -f "$SIM_OUT/gl4es/libgl4es.dylib" && -f "$SIM_OUT/openal/libopenal.dylib" && -f "$SIM_OUT/rppairing/libskrppairing.a" ]] ||
     "$ROOT/scripts/sim/build-libs.sh"
 for j in cacio/cacio-shared.jar cacio/cacio-tta.jar frenchpress/frenchpress.jar bootstrap/sk-bootstrap.jar \
-    lwjgl3/lwjgl-3.4.1-ios-natives-arm64.zip lwjgl3/lwjgl-3.4.1-ios-modules.zip; do
+    lwjgl3/lwjgl-3.4.3-ios-natives-arm64.zip lwjgl3/lwjgl-3.4.3-ios-modules.zip; do
     [[ -f "$ROOT/out/$j" ]] || die "missing out/$j: run ./scripts/build.sh --natives first (the device build's jars are reused)"
 done
 

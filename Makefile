@@ -337,6 +337,9 @@ test:
 		$(SOURCEDIR)/Natives/Tests/SKModOrderTests.m $(SOURCEDIR)/Natives/SKModOrder.m -o $(WORKINGDIR)/sk-mod-order-tests
 	$(WORKINGDIR)/sk-mod-order-tests
 	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
+		$(SOURCEDIR)/Natives/Tests/SKEditorsPackTests.m $(SOURCEDIR)/Natives/SKEditorsPack.m -o $(WORKINGDIR)/sk-editors-pack-tests
+	$(WORKINGDIR)/sk-editors-pack-tests
+	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
 		$(SOURCEDIR)/Natives/Tests/SKModPackTests.m $(SOURCEDIR)/Natives/SKModPack.m -o $(WORKINGDIR)/sk-mod-pack-tests
 	$(WORKINGDIR)/sk-mod-pack-tests
 	xcrun clang -fobjc-arc -Wall -framework Foundation -lz -I$(SOURCEDIR)/Natives \

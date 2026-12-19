@@ -49,8 +49,8 @@ NATIVES_SRC="$LWJGL_SRC/bin/out"
 RELEASE_SRC="$LWJGL_SRC/bin/RELEASE"
 mkdir -p "$OUT_DIR"
 
-NATIVES_ZIP="$OUT_DIR/lwjgl-3.4.1-ios-natives-arm64.zip"
-MODULES_ZIP="$OUT_DIR/lwjgl-3.4.1-ios-modules.zip"
+NATIVES_ZIP="$OUT_DIR/lwjgl-3.4.3-ios-natives-arm64.zip"
+MODULES_ZIP="$OUT_DIR/lwjgl-3.4.3-ios-modules.zip"
 
 echo
 echo "=== packaging natives -> $NATIVES_ZIP ==="

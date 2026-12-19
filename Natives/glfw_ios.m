@@ -443,6 +443,51 @@ static void nativeSetCursor(JNIEnv *env, jclass clazz, jint w, jint h, jbyteArra
     });
 }
 
+// The editors' Swing windows (cacio's screen buffer, ARGB): posted on the main queue with userInfo `image` (UIImage, 1 pixel
+// per point of the game's own size, which the overlay view stretches over the surface).
+NSString *const SKAwtFrameDidChangeNotification = @"SKAwtFrameDidChange";
+
+static void nativeAwtFrame(JNIEnv *env, jclass clazz, jint w, jint h, jintArray argb) {
+    if (w <= 0 || h <= 0 || argb == NULL || (jlong)w * h > 8192 * 4096 || (*env)->GetArrayLength(env, argb) != w * h) return;
+    size_t n = (size_t)w * h;
+    uint32_t *px = malloc(n * 4);
+    if (!px) return;
+    (*env)->GetIntArrayRegion(env, argb, 0, (jsize)n, (jint *)px);
+    // 0xAARRGGBB, straight alpha; CoreGraphics wants it premultiplied.
+    for (size_t i = 0; i < n; i++) {
+        uint32_t p = px[i], a = p >> 24;
+        if (a == 255) continue;
+        uint32_t r = (((p >> 16) & 255) * a + 127) / 255, g = (((p >> 8) & 255) * a + 127) / 255, b = ((p & 255) * a + 127) / 255;
+        px[i] = (a << 24) | (r << 16) | (g << 8) | b;
+    }
+    CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, px, n * 4, SKFreeCursorPixels);
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGImageRef cg = provider ? CGImageCreate(w, h, 8, 32, (size_t)w * 4, space,
+                                             kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst, provider, NULL,
+                                             false, kCGRenderingIntentDefault)
+                             : NULL;
+    UIImage *image = cg ? [UIImage imageWithCGImage:cg scale:1.0 orientation:UIImageOrientationUp] : nil;
+    if (cg) CGImageRelease(cg);
+    if (provider)
+        CGDataProviderRelease(provider);
+    else
+        free(px);
+    CGColorSpaceRelease(space);
+    if (!image) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      [NSNotificationCenter.defaultCenter postNotificationName:SKAwtFrameDidChangeNotification
+                                                        object:nil
+                                                      userInfo:@{@"image": image}];
+    });
+}
+
+// Where the editors' 3D canvas sits in the surface (see gl4es_skgfx_set_canvas_rect).
+static void nativeCanvasRect(JNIEnv *env, jclass clazz, jint x, jint y, jint w, jint h, jint cw, jint ch) {
+    static void (*setRect)(int, int, int, int, int, int);
+    if (!setRect) setRect = dlsym(RTLD_DEFAULT, "gl4es_skgfx_set_canvas_rect");
+    if (setRect) setRect(x, y, w, h, cw, ch);
+}
+
 void register_glfw_natives(JNIEnv *env, jclass glfwClass) {
     JNINativeMethod methods[] = {{"nativeDrainInput", "([I)I", (void *)&nativeDrainInput},
                                  {"nativeGetSurfaceSize", "()[I", (void *)&nativeGetSurfaceSize},
@@ -450,7 +495,9 @@ void register_glfw_natives(JNIEnv *env, jclass glfwClass) {
                                  {"nativeSwapBuffers", "(J)V", (void *)&nativeSwapBuffers},
                                  {"nativeGamepadPresent", "()Z", (void *)&nativeGamepadPresent},
                                  {"nativeGetGamepadState", "([B[F)Z", (void *)&nativeGetGamepadState},
-                                 {"nativeSetCursor", "(II[BII)V", (void *)&nativeSetCursor}};
+                                 {"nativeSetCursor", "(II[BII)V", (void *)&nativeSetCursor},
+                                 {"nativeAwtFrame", "(II[I)V", (void *)&nativeAwtFrame},
+                                 {"nativeCanvasRect", "(IIIIII)V", (void *)&nativeCanvasRect}};
 
     (*env)->RegisterNatives(env, glfwClass, methods, sizeof(methods) / sizeof(methods[0]));
 }

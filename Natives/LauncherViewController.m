@@ -16,6 +16,7 @@
 #import "SKServers.h"
 #import "SKTouchControls.h"
 #import "SKModsViewController.h"
+#import "SKEditorsPack.h"
 #import "SKEventTheme.h"
 #import "SKSnowView.h"
 #import "SKWebToolsViewController.h"
@@ -356,6 +357,10 @@ static const float kPlayerEstimateMult = 1.4f;
                                                   iconName:@"puzzlepiece.extension"
                                                     action:@selector(onMods)];
 
+    UIButton *btnSilverweave = [self createSidebarButtonWithTitle:NSLocalizedString(@"Silverweave", nil)
+                                                         iconName:@"hammer"
+                                                           action:@selector(onSilverweave)];
+
     // No Apply button: the mods are applied by themselves when the folder changes (syncModsIfNeeded).
     UIButton *btnResetGame = [self createSidebarButtonWithTitle:NSLocalizedString(@"Reset Game Files", nil)
                                                        iconName:@"trash"
@@ -396,6 +401,7 @@ static const float kPlayerEstimateMult = 1.4f;
 
     // Sections: the game, its files and logs, the app, the links; each ends in a thin line.
     [stackView addArrangedSubview:btnMods];
+    [stackView addArrangedSubview:btnSilverweave];
     [stackView addArrangedSubview:btnEditControls];
     [stackView addArrangedSubview:btnGraphicsSettings];
     [stackView addArrangedSubview:btnWebsites];
@@ -654,7 +660,7 @@ static const float kPlayerEstimateMult = 1.4f;
     self.landscapeConstraints = @[
         [leftGroup.topAnchor constraintEqualToAnchor:titleLabel.topAnchor],
         [leftGroup.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
-        [leftGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [leftGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:24],  // a little low, level with the top-left credits
         [rightGroup.topAnchor constraintEqualToAnchor:self.serverStack.topAnchor],
         [rightGroup.bottomAnchor constraintEqualToAnchor:self.jitStatusButton.bottomAnchor],
         [rightGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
@@ -2298,6 +2304,105 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     SKModsViewController *mods = [[SKModsViewController alloc] init];
     mods.modalPresentationStyle = UIModalPresentationFullScreen;
     [self presentViewController:mods animated:YES completion:nil];
+}
+
+static NSString *const kSilverweaveClass = @"com.lucasluqui.silverweave.SilverweaveTool";
+
+/// Silverweave from SKradle's editors pack: the pack is fetched and kept up to date, then opened over the game's libraries.
+- (void)onSilverweave {
+    if (self.sidebarOpen) [self toggleSidebar];
+    if (![NSFileManager.defaultManager fileExistsAtPath:SKEditorsPack.gameJarPath]) {
+        [self showSilverweaveMessage:nil
+                                body:NSLocalizedString(@"Launch the game once first: Silverweave uses its files.", nil)];
+        return;
+    }
+    UIAlertController *progress = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Checking Silverweave…", nil)
+                                                                      message:nil
+                                                               preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    [self presentViewController:progress animated:YES completion:nil];
+    [SKEditorsPack fetchManifest:^(SKEditorsManifest *fetched, NSError *error) {
+      dispatch_async(dispatch_get_main_queue(), ^{
+        SKEditorsManifest *installed = SKEditorsPack.installedManifest;
+        // Offline is fine when a pack is already there.
+        SKEditorsManifest *manifest = fetched ?: installed;
+        if (!manifest) {
+            [progress dismissViewControllerAnimated:YES
+                                         completion:^{
+                                           [weakSelf showSilverweaveMessage:nil body:[NSString stringWithFormat:NSLocalizedString(@"Silverweave could not start: %@", nil), error.localizedDescription]];
+                                         }];
+            return;
+        }
+        if (installed && [installed.jarSha256 isEqualToString:manifest.jarSha256]) {
+            [weakSelf checkSilverweaveGame:manifest progress:progress];
+            return;
+        }
+        progress.title = [NSString stringWithFormat:NSLocalizedString(@"Downloading Silverweave… %d%%", nil), 0];
+        [SKEditorsPack download:manifest
+            progress:^(int percent) {
+              dispatch_async(dispatch_get_main_queue(), ^{
+                progress.title = [NSString stringWithFormat:NSLocalizedString(@"Downloading Silverweave… %d%%", nil), percent];
+              });
+            }
+            completion:^(NSError *downloadError) {
+              dispatch_async(dispatch_get_main_queue(), ^{
+                if (downloadError) {
+                    [progress dismissViewControllerAnimated:YES
+                                                 completion:^{
+                                                   [weakSelf showSilverweaveMessage:nil body:[NSString stringWithFormat:NSLocalizedString(@"Silverweave could not start: %@", nil), downloadError.localizedDescription]];
+                                                 }];
+                    return;
+                }
+                [weakSelf checkSilverweaveGame:manifest progress:progress];
+              });
+            }];
+      });
+    }];
+}
+
+/// The pack is compiled against one game version; a different one may fail in odd ways, so the player decides.
+- (void)checkSilverweaveGame:(SKEditorsManifest *)manifest progress:(UIAlertController *)progress {
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+      NSString *gameSha = SKEditorsPack.gameCodeSha256;
+      dispatch_async(dispatch_get_main_queue(), ^{
+        BOOL same = gameSha && [gameSha isEqualToString:manifest.gameCodeSha256];
+        [progress dismissViewControllerAnimated:YES
+                                     completion:^{
+                                       if (same) {
+                                           [weakSelf openSilverweave];
+                                           return;
+                                       }
+                                       UIAlertController *ask = [UIAlertController
+                                           alertControllerWithTitle:NSLocalizedString(@"Different game version", nil)
+                                                            message:NSLocalizedString(@"This Silverweave was built for another version of the game, so parts of it may not work. Open it anyway?", nil)
+                                                     preferredStyle:UIAlertControllerStyleAlert];
+                                       [ask addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Cancel", nil)
+                                                                               style:UIAlertActionStyleCancel
+                                                                             handler:nil]];
+                                       [ask addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"Open anyway", nil)
+                                                                               style:UIAlertActionStyleDefault
+                                                                             handler:^(UIAlertAction *action) { [weakSelf openSilverweave]; }]];
+                                       [weakSelf presentViewController:ask animated:YES completion:nil];
+                                     }];
+      });
+    });
+}
+
+- (void)openSilverweave {
+    GameViewController *gameVC = [[GameViewController alloc] init];
+    gameVC.loginMode = SKLoginModeWeb;
+    gameVC.editorClass = kSilverweaveClass;
+    gameVC.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:gameVC animated:YES completion:nil];
+}
+
+- (void)showSilverweaveMessage:(NSString *)title body:(NSString *)body {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title ?: NSLocalizedString(@"Silverweave", nil)
+                                                                   message:body
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:NSLocalizedString(@"OK", nil) style:UIAlertActionStyleDefault handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 /// When the mods folder or the game changed (SKModSync.h); quiet when it works, a progress alert while it runs.

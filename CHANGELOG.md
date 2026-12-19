@@ -11,6 +11,7 @@ version: the Release workflow publishes that section as the release notes.
 - **E button** in the touch controls, below Strafe, for The Watch's interact key. It is added to existing layouts too.
 - **A Mods page** (side menu, replaces "Get SirDank's modpack"). See every mod with its picture, author, size, type and warnings; switch mods on or off; search and filter; select several to enable, disable or remove; add `.zip`, `.jar` and `.modpack` files from the Files picker; save the mods you have on as a preset and switch between presets. SirDank's Modpack is installed and updated there, and can be cancelled. Turn off **Automatic order** to move mods up and down yourself.
 - **Event effects.** While a game event runs (Winterfest for now) snow falls behind the home screen, Mods and Web Tools, never over the controls. It follows the phone's tilt, pauses when you leave the app and stops when the event ends. The server picker, JIT badge, Web Tools cards and mod cards turn to see-through frosted glass over it (the Web / Steam switch, search box, preset picker and filters too), and during Winterfest each of them, plus the Launch and Buy Me a Coffee buttons, the news card and the selected filter buttons, gets a white line of settled snow along its top edge. "Event effects" in the settings menu turns it off.
+- **Silverweave** (side menu): the armor and model viewer from SKradle's editors pack, now on your device. The first open downloads the pack (about 16 MB, checked against its published checksum) and keeps it; if the game was updated since the pack was built, you are asked before it opens. The tool's windows show over the 3D view at a readable size, and take touch, the keyboard's Backspace, Enter, Tab and arrow keys, and a two-finger drag as the mouse wheel. Needs the game installed (launch it once).
 
 ### Changed
 
@@ -33,6 +34,7 @@ version: the Release workflow publishes that section as the release notes.
 - **Signing out of Steam also removes the key that sealed the saved login**, not just the login file.
 - **Apply Mods and Remove Mods only keep the game's own resource bundles.** A `.jar` a mod dropped into the game's
   resources used to survive Remove Mods and be unpacked again on every apply; it is now deleted.
+- Updated the game's underlying libraries: LWJGL 3.4.3 (windowing, input, graphics bindings; includes upstream's fix for a hang when quitting) and OpenAL Soft 1.25.2 (sound).
 
 ### Fixed
 
@@ -65,6 +67,10 @@ version: the Release workflow publishes that section as the release notes.
 - **The launcher releases its news banners when memory runs short** while the game is running.
 - **The update check only trusts a link to this app's GitHub releases**, and crash reports no longer carry a saved
   web-login username.
+- Player bodies, armor and weapons that were missing or torn into spikes with "Compatibility mode" off (character select, Silverweave) now draw: the graphics layer's per-bone matrices were being dropped by the driver.
+- Silverweave: the File, Edit and View menus now show their items, the empty title bar no longer takes up the top of the screen, and the 3D view is drawn at full resolution instead of a blurry half-size picture. The on-screen buttons stay on top of the tool.
+- The home sidebar entry is now labelled "Silverweave [BETA]".
+- In landscape, the home screen's left column sits a little below centre, level with the credits at the top left.
 
 ## 2.0.0
 

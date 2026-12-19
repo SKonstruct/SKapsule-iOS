@@ -1,5 +1,6 @@
 #define GLES_SILENCE_DEPRECATION 1
 #import "GameViewController.h"
+#import "SKEditorsPack.h"
 #import "JavaLauncher.h"
 #import "NativeBridge.h"
 #import "SKBrandLogo.h"
@@ -26,6 +27,7 @@ extern void sk_input_push_cursor(int x, int y);
 extern void sk_input_push_framebuffer_size(int width, int height);
 extern void sk_gl_request_resize(void);
 extern NSString *const SKGameCursorDidChangeNotification;  // glfw_ios.m
+extern NSString *const SKAwtFrameDidChangeNotification;    // glfw_ios.m
 extern int sk_gl_context_taken(void);
 extern void sk_gl_set_drawable_size(int width, int height);
 extern void sk_gl_set_gfx_fx(int on);
@@ -286,6 +288,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 /// The art the game selected as its window cursor (glfw_ios.m), hotspot on the last pointer point; a mouse's own
 /// pointer is hidden meanwhile.
 @property (nonatomic, strong) UIImageView *cursorView;
+@property (nonatomic, strong) UIImageView *awtView;  // the editors' Swing windows, over the surface
 @property (nonatomic, strong) UIImage *gameCursorImage;
 @property (nonatomic, assign) CGPoint gameCursorHotspot;
 @property (nonatomic, strong) UIPointerInteraction *pointerInteraction;
@@ -348,7 +351,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     // during init and lays its HUD out for a framebuffer that no longer exists. Set via the view's contentScaleFactor,
     // never the layer: UIKit re-applies it to layer.contentsScale on window join and layout, silently resetting a
     // direct write to full resolution.
-    self.layoutRenderScale = [SKTouchLayout loadLayout].renderScale;
+    self.layoutRenderScale = self.editorClass.length ? [self editorRenderScale] : [SKTouchLayout loadLayout].renderScale;
     [self applyGfxConfig];
     self.surfaceView.contentScaleFactor = self.renderScaleFactor;
     NSLog(@"[gl] render scale %.2f -> contentsScale %.2f%@", self.layoutRenderScale, self.renderScaleFactor,
@@ -392,6 +395,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                              object:nil];
     [self migrateChromeLayoutOnce];
     [self setupFpsPill];
+    if (self.editorClass.length) [self setupEditorMode];
 
     UIHoverGestureRecognizer *hover = [[UIHoverGestureRecognizer alloc] initWithTarget:self
                                                                                 action:@selector(handlePointerHover:)];
@@ -1225,12 +1229,49 @@ static NSString *skSignInFailureText(NSString *detail) {
     return SKGameSafeAreaInsets(self.view);
 }
 
+/// The editors are desktop windows: they run on a screen about 240 dpi wide (the buffer shrinks, the overlay stretches it back).
+- (CGFloat)editorRenderScale {
+    return 1.0 / MIN(MAX(UIScreen.mainScreen.scale / 1.5, 1.0), 2.5);
+}
+
+- (void)setupEditorMode {
+    self.awtView = [[UIImageView alloc] initWithFrame:self.surfaceView.frame];
+    self.awtView.userInteractionEnabled = NO;
+    self.awtView.contentMode = UIViewContentModeScaleToFill;
+    [self.view insertSubview:self.awtView aboveSubview:self.surfaceView];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(awtFrameDidChange:)
+                                               name:SKAwtFrameDidChangeNotification
+                                             object:nil];
+    // Swing has no touch scrolling: two fingers moving up or down turn the mouse wheel. UIKit cancels the first finger's press.
+    UIPanGestureRecognizer *scroll = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleEditorScroll:)];
+    scroll.minimumNumberOfTouches = 2;
+    scroll.maximumNumberOfTouches = 2;
+    scroll.allowedTouchTypes = @[@(UITouchTypeDirect)];
+    [self.surfaceView addGestureRecognizer:scroll];
+}
+
+- (void)awtFrameDidChange:(NSNotification *)note {
+    UIImage *image = note.userInfo[@"image"];
+    if (image) self.awtView.image = image;
+}
+
+- (void)handleEditorScroll:(UIPanGestureRecognizer *)recognizer {
+    CGPoint delta = [recognizer translationInView:self.surfaceView];
+    static const CGFloat kPointsPerNotch = 40.0;
+    int ticks = (int)(delta.y / kPointsPerNotch);
+    if (ticks == 0) return;
+    [recognizer setTranslation:CGPointMake(delta.x, delta.y - ticks * kPointsPerNotch) inView:self.surfaceView];
+    sk_input_push_scroll(ticks);
+}
+
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
 
     BOOL avoidEdges = NO;
     id val = [[NSUserDefaults standardUserDefaults] objectForKey:@"avoid_screen_edges"];
-    if (val) {
+    // The editors' overlay covers the whole screen, so the surface must too.
+    if (val && !self.editorClass.length) {
         avoidEdges = [val boolValue];
     }
 
@@ -1239,6 +1280,7 @@ static NSString *skSignInFailureText(NSString *detail) {
         bounds = UIEdgeInsetsInsetRect(bounds, [self gameSafeAreaInsets]);
     }
     self.surfaceView.frame = bounds;
+    self.awtView.frame = bounds;
     [self applyGfxConfig];
 
     self.touchControls.frame = bounds;
@@ -1401,6 +1443,8 @@ static BOOL skJITReady(void) {
     // divisor.
     CGSize surfaceSize = self.surfaceView.frame.size;
     CGFloat scale = UIScreen.mainScreen.scale;
+    // The editors' screen is the shrunk drawable: their windows are laid out for it.
+    if (self.editorClass.length) scale *= self.layoutRenderScale;
     int w = (int)(surfaceSize.width * scale);
     int h = (int)(surfaceSize.height * scale);
     // Always landscape: a portrait start (the Steam sign-in) must not size the virtual screen with portrait edges.
@@ -1409,6 +1453,8 @@ static BOOL skJITReady(void) {
         w = h;
         h = t;
     }
+    // The editors' frame has a title bar that the overlay crops, so the screen is taller by that much.
+    if (self.editorClass.length) h += 35;
 
     [self startHeapWatchdog];
 
@@ -1416,6 +1462,7 @@ static BOOL skJITReady(void) {
     NSString *webUser = self.webUser ?: @"";
     __block NSString *webPass = self.webPass ?: @"";
     NSString *loginHost = self.loginHost ?: @"";
+    NSString *editorClass = self.editorClass ?: @"";
     self.webPass = nil;
 
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -1426,6 +1473,13 @@ static BOOL skJITReady(void) {
         [self startBootWatchdog];
         [self watchForUnservicedJITTrap];
       });
+      if (editorClass.length) {
+          setenv("SK_EDITOR_CLASS", editorClass.UTF8String, 1);
+          setenv("SK_EDITOR_JAR", SKEditorsPack.jarPath.UTF8String, 1);
+      } else {
+          unsetenv("SK_EDITOR_CLASS");
+          unsetenv("SK_EDITOR_JAR");
+      }
       int ret = launchJVM(webUser, webPass, loginHost, isSteam, w, h);
       webPass = nil;
       NSLog(@"[GameVC] JVM exited with code %d", ret);
@@ -1602,13 +1656,14 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 /// With the offscreen pass the layer stays native-sized and the pass scales; otherwise Core Animation upscales a
 /// smaller layer.
 - (void)applyGfxConfig {
-    float scale = (float)self.layoutRenderScale;
+    float scale = self.editorClass.length ? 1.0f : (float)self.layoutRenderScale;
     int sharpen = SKGfxSharpenPercent();
     BOOL hud = SKGfxSharpHud();
-    BOOL fx = SKGfxShaderEffects();
-    self.gfxOffscreen = SKGfxUsesOffscreen(scale, sharpen, hud, fx);
+    BOOL fx = !self.editorClass.length && SKGfxShaderEffects();  // the effect chain would redirect the canvas's viewport
+    self.gfxOffscreen = !self.editorClass.length && SKGfxUsesOffscreen(scale, sharpen, hud, fx);
     CGFloat screenScale = UIScreen.mainScreen.scale;
-    self.renderScaleFactor = screenScale * (self.gfxOffscreen ? 1.0 : self.layoutRenderScale);
+    // The editors' 3D view stays at full resolution; only their Swing screen is shrunk.
+    self.renderScaleFactor = screenScale * (self.gfxOffscreen || self.editorClass.length ? 1.0 : scale);
     CGSize bounds = self.surfaceView.bounds.size;
     sk_gl_set_gfx_fx(fx);
     sk_gl_set_gfx_config(self.gfxOffscreen, scale, sharpen / 100.0f, hud, (int)lround(bounds.width * screenScale),

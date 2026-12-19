@@ -94,7 +94,7 @@ stage "$REPO_ROOT/out/rppairing/LICENSES-rppairing-crates.txt" \
 
 echo
 echo "=== LWJGL Modules ==="
-LWJGL_MODS="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.1-ios-modules.zip"
+LWJGL_MODS="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.3-ios-modules.zip"
 if [[ -f "$LWJGL_MODS" ]]; then
     mkdir -p "$APP_DIR/libs_lwjgl"
     # Unzip all jars flattening the structure, and overwrite if exists
@@ -105,7 +105,7 @@ fi
 
 echo
 echo "=== LWJGL Natives ==="
-LWJGL_NATIVES="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.1-ios-natives-arm64.zip"
+LWJGL_NATIVES="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.3-ios-natives-arm64.zip"
 if [[ -f "$LWJGL_NATIVES" ]]; then
     mkdir -p "$APP_DIR/Frameworks"
     # Unzip all dylibs flattening the structure, and overwrite if exists
