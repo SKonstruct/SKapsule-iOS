@@ -67,10 +67,7 @@ version: the Release workflow publishes that section as the release notes.
 - **The launcher releases its news banners when memory runs short** while the game is running.
 - **The update check only trusts a link to this app's GitHub releases**, and crash reports no longer carry a saved
   web-login username.
-- Player bodies, armor and weapons that were missing or torn into spikes with "Compatibility mode" off (character select, Silverweave) now draw: the graphics layer's per-bone matrices were being dropped by the driver.
-- Silverweave: the File, Edit and View menus now show their items, the empty title bar no longer takes up the top of the screen, and the 3D view is drawn at full resolution instead of a blurry half-size picture. The on-screen buttons stay on top of the tool.
-- The home sidebar entry is now labelled "Silverweave [BETA]".
-- In landscape, the home screen's left column sits a little below centre, level with the credits at the top left.
+- Player bodies, armor and weapons that were missing or torn into spikes with "Compatibility mode" off (character select) now draw: the graphics layer's per-bone matrices were being dropped by the driver.
 
 ## 2.0.0
 
