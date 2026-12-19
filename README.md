@@ -1,4 +1,8 @@
-# SKapsule-iOS
+<p align="center">
+  <img src=".github/icon-256.png" alt="SKapsule-iOS" width="112" height="112">
+</p>
+
+<h1 align="center">SKapsule-iOS</h1>
 
 Play **Spiral Knights** on iPhone and iPad. SKapsule runs the real desktop game client on
 your device: a bundled Java 25 runtime, the game's OpenGL renderer translated to OpenGL ES,
