@@ -10,6 +10,7 @@
 // KnightLauncher's, the id is made once per install; it is random, not derived from the device or the player.
 static NSString *const kUserAgent = @"Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.11 (KHTML, like Gecko) Chrome/23.0.1271.95 Safari/537.11";
 static NSString *const kFeedURLBase = @"http://flamingo.knightlauncher.com:6060/server-list/?machineId=";
+static NSString *const kStatusURL = @"http://flamingo.knightlauncher.com:6060/status/";
 static NSString *const kMachineIDKey = @"machine_id";
 
 static NSString *sk_machine_id(NSUserDefaults *defaults) {
@@ -157,6 +158,7 @@ static NSArray<SKNewsItem *> *sk_parse(NSData *data) {
 
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error {
     BOOL ok = !error && !self.overflow && self.status == 200 && self.body.length > 0;
+    if (!ok) NSLog(@"[SKNewsFeed] request failed: HTTP %ld, %lu bytes, %@", (long)self.status, (unsigned long)self.body.length, error.localizedDescription ?: @"no error");
     self.done(ok ? self.body : nil);
 }
 @end
@@ -192,17 +194,29 @@ void SKNewsFetch(void (^completion)(NSArray<SKNewsItem *> *)) {
     [request setValue:kUserAgent forHTTPHeaderField:@"User-Agent"];
     request.timeoutInterval = 10;
 
-    sk_fetch_capped(request, kMaxFeedBytes, ^(NSData *data) {
-      // Parse first: a captive portal's 200 must not replace a good cache.
-      NSArray<SKNewsItem *> *items = data ? sk_parse(data) : @[];
-      if (items.count > 0) {
-          [defaults setObject:data forKey:kCacheKey];
-          [defaults setObject:NSDate.date forKey:kCacheTimeKey];
-      } else if (cached) {
-          // A stale cache still beats an empty home screen.
-          items = sk_parse(cached);
-      }
-      dispatch_async(dispatch_get_main_queue(), ^{ completion(items); });
+    // The service answers the feed with `500` until the caller's address has asked for its status, as KnightLauncher
+    // does at start.
+    NSMutableURLRequest *greeting = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kStatusURL]];
+    [greeting setValue:kUserAgent forHTTPHeaderField:@"User-Agent"];
+    greeting.timeoutInterval = 10;
+    sk_fetch_capped(greeting, 4096, ^(NSData *ignored) {
+        sk_fetch_capped(request, kMaxFeedBytes, ^(NSData *data) {
+          // Parse first: a captive portal's 200 must not replace a good cache.
+          NSArray<SKNewsItem *> *items = data ? sk_parse(data) : @[];
+          if (data && items.count == 0) {
+              // The service answers 200 with `500` when it refuses a request.
+              NSString *start = [[NSString alloc] initWithData:[data subdataWithRange:NSMakeRange(0, MIN(data.length, 40))] encoding:NSUTF8StringEncoding];
+              NSLog(@"[SKNewsFeed] no events in answer: %lu bytes, starts \"%@\"", (unsigned long)data.length, [[start componentsSeparatedByCharactersInSet:NSCharacterSet.controlCharacterSet] componentsJoinedByString:@""]);
+          }
+          if (items.count > 0) {
+              [defaults setObject:data forKey:kCacheKey];
+              [defaults setObject:NSDate.date forKey:kCacheTimeKey];
+          } else if (cached) {
+              // A stale cache still beats an empty home screen.
+              items = sk_parse(cached);
+          }
+          dispatch_async(dispatch_get_main_queue(), ^{ completion(items); });
+        });
     });
 }
 

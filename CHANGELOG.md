@@ -4,6 +4,13 @@ Notable changes per release. Versions are the git tags the IPAs are built from
 (`vX.Y.Z` → `SKapsule.ipa` on that release). Before releasing, rename **Unreleased** to the new
 version: the Release workflow publishes that section as the release notes.
 
+
+## 2.1.2
+
+### Fixed
+
+- **Live events no longer vanish for some players**: the events service only answers a phone or computer that has asked for its status first (as Knight Launcher does at start), so the app now does that before loading the events.
+
 ## 2.1.1
 
 ### Fixed
