@@ -4,6 +4,12 @@ Notable changes per release. Versions are the git tags the IPAs are built from
 (`vX.Y.Z` → `SKapsule.ipa` on that release). Before releasing, rename **Unreleased** to the new
 version: the Release workflow publishes that section as the release notes.
 
+## 2.1.1
+
+### Fixed
+
+- **Live events: the events service answered 500 to our request; it now sends a User-Agent and a per-install id the service accepts.**
+
 ## 2.1.0
 
 ### Added

@@ -152,7 +152,7 @@ and the natives (`libjava`, `libjimage`, `libzip`, …) live in `jre25/lib`, `co
   launched). They are shown as alerts.
 - **The news service is plain HTTP**, so its payload is untrusted: image and link URLs are
   dropped unless HTTPS, the body and the decoded image are size-capped, a response is cached
-  only if it parses, and `machineId` is a constant, not a device identifier. ATS allows
+  only if it parses, and `machineId` is a constant, not a device identifier. `/server-list/` answers `500` (HTTP 200) unless the User-Agent is KnightLauncher's and the id is a v3 UUID; the id (`machine_id` in NSUserDefaults) is random, made once per install, not derived from the device; only that request sends the UA. ATS allows
   cleartext for `flamingo.knightlauncher.com` only.
 
 ### Built-in JIT — `Natives/SKBuiltinJIT.m`, `Natives/JITHelper/`

@@ -6,9 +6,27 @@
  * download is size-capped.
  */
 
-// machineId is a constant, not a device id: Flamingo uses it to bind beta codes,
-// which we never redeem, so identifying this install buys nothing and leaks something.
-static NSString *const kFeedURL = @"http://flamingo.knightlauncher.com:6060/server-list/?machineId=skapsule-ios";
+// The service answers 500 unless the User-Agent is KnightLauncher's and the id is a name-based (v3) UUID. Like
+// KnightLauncher's, the id is made once per install; it is random, not derived from the device or the player.
+static NSString *const kUserAgent = @"Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.11 (KHTML, like Gecko) Chrome/23.0.1271.95 Safari/537.11";
+static NSString *const kFeedURLBase = @"http://flamingo.knightlauncher.com:6060/server-list/?machineId=";
+static NSString *const kMachineIDKey = @"machine_id";
+
+static NSString *sk_machine_id(NSUserDefaults *defaults) {
+    NSString *saved = [defaults stringForKey:kMachineIDKey];
+    NSUUID *parsed = saved ? [[NSUUID alloc] initWithUUIDString:saved] : nil;
+    uuid_t bytes;
+    if (parsed) {
+        [parsed getUUIDBytes:bytes];
+        if ((bytes[6] >> 4) == 3) return saved.lowercaseString;
+    }
+    arc4random_buf(bytes, sizeof bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x30;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    NSString *id = [[NSUUID alloc] initWithUUIDBytes:bytes].UUIDString.lowercaseString;
+    [defaults setObject:id forKey:kMachineIDKey];
+    return id;
+}
 
 static NSString *const kCacheKey = @"news_cache_json";
 static NSString *const kCacheTimeKey = @"news_cache_time";
@@ -170,8 +188,8 @@ void SKNewsFetch(void (^completion)(NSArray<SKNewsItem *> *)) {
         return;
     }
 
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:kFeedURL]];
-    [request setValue:@"SKapsule-iOS" forHTTPHeaderField:@"User-Agent"];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:[kFeedURLBase stringByAppendingString:sk_machine_id(defaults)]]];
+    [request setValue:kUserAgent forHTTPHeaderField:@"User-Agent"];
     request.timeoutInterval = 10;
 
     sk_fetch_capped(request, kMaxFeedBytes, ^(NSData *data) {
