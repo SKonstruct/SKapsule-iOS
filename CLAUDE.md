@@ -70,6 +70,13 @@ Natives/               iOS app (Objective-C) + CMake build
   SKModsViewController.*   the Mods page, opened from the launcher sidebar
   SKServers.*          custom servers: saved list, validation, config.jar connection edit (Foundation only, host-tested)
   SKNewsFeed.*         home-screen news card feed (KnightLauncher's Flamingo service)
+  SKEventTheme.*  SKSnowView.*   event effects: seasonal looks that follow the game's events, and the falling snow behind the screens
+  SKBrandLogo.*  SKGround.h   the animated brand glyph (opening and loader) and the dark ground behind the screens
+  SKWebToolsViewController.*   Web Tools: Spiral Knights sites inside the launcher
+  SKLayoutLibrary.*    layout library UI: default, named presets, export/import (uses SKLayoutShare)
+  SKModPack.*          whether the mods folder's modpack matches the published one
+  SKEntryName.h        normalised archive entry name shared by SKModOrder and SKZipUtils (header-only)
+  SKCredentials.*      optional saved login for a custom server (Keychain)
   SKReporter.*         Sentry failure/crash reports, log scrubbing
   glfw_ios.m           GLFW natives for the JVM: input queue, buffer swap, gamepad
   NativeBridge.*       JVM ↔ UI bridge (boot status, Steam sign-in: QR and username/password forms)
