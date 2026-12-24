@@ -16,6 +16,7 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Changed
 
+- **Shared libraries under a new licence**: the bootstrap, Steam sign-in and graphics libraries are now under MPL-2.0. The app itself stays GPL-3.0.
 - **The right stick is now fixed by default, and larger**: it shows as a plain circle that stays put. A size you set yourself is kept.
 - **Titles use the SKonstruct typeface**, as on the website.
 - **Charged attacks can be felt**: holding the right stick in a level pulses once it has been held a moment, and clicks when you let go.
