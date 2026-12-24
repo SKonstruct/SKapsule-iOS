@@ -273,6 +273,7 @@ static NSString *SKRestorePristineCodeJars(NSString *skPath) {
         NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"%@/%@", base, path]];
 
         __block NSData *data = nil;
+        __block NSInteger status = 0;
         NSObject *dataLock = [NSObject new];
         dispatch_semaphore_t done = dispatch_semaphore_create(0);
         NSURLRequest *request = [NSURLRequest requestWithURL:url
@@ -285,6 +286,8 @@ static NSString *SKRestorePristineCodeJars(NSString *skPath) {
                                                       ((NSHTTPURLResponse *)response).statusCode == 200;
                                             @synchronized(dataLock) {
                                                 data = ok ? body : nil;
+                                                if ([response isKindOfClass:NSHTTPURLResponse.class])
+                                                    status = ((NSHTTPURLResponse *)response).statusCode;
                                             }
                                             dispatch_semaphore_signal(done);
                                           }];
@@ -293,9 +296,13 @@ static NSString *SKRestorePristineCodeJars(NSString *skPath) {
         BOOL timedOut = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 120 * NSEC_PER_SEC)) != 0;
         if (timedOut) [task cancel];
         NSData *fetched = nil;
+        NSInteger code = 0;
         @synchronized(dataLock) {
             fetched = timedOut ? nil : data;
+            code = status;
         }
+        // The server drops old versions' files, so only an outdated install gets these.
+        if (code == 403 || code == 404) return @"Your game is out of date. Launch it once to update, then try again.";
         if (!fetched)
             return [NSString stringWithFormat:@"Couldn't download the original %@. Check your connection.", path];
 

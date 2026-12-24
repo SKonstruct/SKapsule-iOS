@@ -40,11 +40,8 @@ static void init_loadSKEnv(void) {
     }
 }
 
-static void skUnsetSteamEnv(void) {
-    unsetenv("SK_WEB_USER");
-    unsetenv("SK_WEB_PASS");
-    unsetenv("SK_LOGIN_HOST");
-}
+/// "user\npassword", held until SkBootstrap takes it (long after the natives are registered).
+static NSString *skWebLogin;
 
 int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL isSteam, int width, int height) {
     NSLog(@"[JavaLauncher] Beginning JVM launch");
@@ -135,6 +132,8 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
                    .UTF8String);
     margv[++margc] = "-Dorg.lwjgl.util.NoChecks=true";
 
+    // getdown only retries a connect that times out; without this a dead address hangs it.
+    margv[++margc] = "-Dconnect_timeout=20";
     margv[++margc] = "-Dcom.threerings.froth.disable_steam_api=true";
     margv[++margc] = "-Dno_log_redir=true";
     // Re-drives getdown's unpack from unpacked.dat instead of the install-time side effect: a wiped sk/rsrc stays empty
@@ -156,9 +155,10 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
     }
 
     // Quick login for Web mode: SkBootstrap hands it to the game as username then password.
+    skWebLogin = nil;
+    unsetenv("SK_LOGIN_HOST");
     if (!isSteam && webUser.length > 0 && webPass.length > 0) {
-        setenv("SK_WEB_USER", webUser.UTF8String, 1);
-        setenv("SK_WEB_PASS", webPass.UTF8String, 1);
+        skWebLogin = [NSString stringWithFormat:@"%@\n%@", webUser, webPass];
         if (loginHost.length > 0) setenv("SK_LOGIN_HOST", loginHost.UTF8String, 1);
     }
 
@@ -300,7 +300,7 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
                           1,   // cpwildcard
                           0,   // javaw
                           1);  // ergo
-    skUnsetSteamEnv();
+    skWebLogin = nil;
     return ret;
 }
 
@@ -382,6 +382,12 @@ JNIEXPORT jstring JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeTa
 JNIEXPORT jstring JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeTakeSignInGuardCode(JNIEnv *env,
                                                                                                   jclass clazz) {
     return skNewJString(env, [SKNativeBridge takeSignInGuardCode]);
+}
+
+JNIEXPORT jstring JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeTakeWebLogin(JNIEnv *env, jclass clazz) {
+    NSString *login = skWebLogin;
+    skWebLogin = nil;
+    return skNewJString(env, login);
 }
 
 JNIEXPORT void JNICALL Java_com_skarm_launcher_bootstrap_SkBootstrap_registerGlfwNatives(JNIEnv *env, jclass clazz,
@@ -486,6 +492,14 @@ static void register_sk_natives(void) {
             NSLog(@"[JavaLauncher] nativeCombatState not in sk-bootstrap.jar; the combat buttons stay on");
             (*env)->ExceptionClear(env);
         }
+        JNINativeMethod login[] = {
+            {"nativeTakeWebLogin", "()Ljava/lang/String;",
+             (void *)&Java_com_skarm_launcher_bootstrap_SkBootstrap_nativeTakeWebLogin},
+        };
+        if ((*env)->RegisterNatives(env, cls, login, 1) != 0) {
+            NSLog(@"[JavaLauncher] nativeTakeWebLogin not in sk-bootstrap.jar; no saved login");
+            (*env)->ExceptionClear(env);
+        }
         registered = YES;
         NSLog(@"[JavaLauncher] Successfully registered JNI natives for SkBootstrap!");
 
@@ -512,22 +526,6 @@ static void register_sk_natives(void) {
                 (*env)->DeleteLocalRef(env, prefs);
                 NSLog(@"[JavaLauncher] Pre-loaded awt_headless and prefs into Bootstrap ClassLoader");
             }
-        }
-
-        // Credentials reached frenchpress through the environment: force Java to capture it into ProcessEnvironment (as
-        // on Android), then unset the variables so the password is not readable from the process environment for the
-        // session.
-        if (sysCls) {
-            jmethodID getenvAll = (*env)->GetStaticMethodID(env, sysCls, "getenv", "()Ljava/util/Map;");
-            if (getenvAll) {
-                jobject envMap = (*env)->CallStaticObjectMethod(env, sysCls, getenvAll);
-                if ((*env)->ExceptionCheck(env)) {
-                    (*env)->ExceptionClear(env);
-                } else if (envMap) {
-                    (*env)->DeleteLocalRef(env, envMap);
-                    skUnsetSteamEnv();
-                }
-            }
             (*env)->DeleteLocalRef(env, sysCls);
         }
 
@@ -537,6 +535,4 @@ static void register_sk_natives(void) {
 
 void register_sk_natives_if_needed(void) {
     register_sk_natives();
-    // Every exit above (timeouts, attach failure) must still clear the credentials.
-    skUnsetSteamEnv();
 }

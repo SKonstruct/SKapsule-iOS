@@ -189,6 +189,15 @@ int main(int argc, const char *argv[]) {
         SKSharedLayout *roundTrip = Parse([noRotate jsonData], NULL);
         CHECK([roundTrip nodeForId:@"joy_move"].autoRotate == NO, "off is exported and imported");
 
+        // --- Stick options: absent means the stick's default; set ones survive a round trip ---
+        CHECK([noRotate nodeForId:@"joy_move"].fixedBase == nil && [noRotate nodeForId:@"joy_move"].aimOnly == NO,
+              "a file without the stick options leaves them unset");
+        [noRotate nodeForId:@"joy_move"].fixedBase = @YES;
+        [noRotate nodeForId:@"joy_move"].aimOnly = YES;
+        SKSharedLayout *options = Parse([noRotate jsonData], NULL);
+        CHECK([[options nodeForId:@"joy_move"].fixedBase isEqual:@YES] && [options nodeForId:@"joy_move"].aimOnly,
+              "stick options are exported and imported");
+
         // --- clamping and names ---
         f = ValidFile();
         f[@"globalOpacity"] = @0.0;

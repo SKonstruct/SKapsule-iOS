@@ -8,8 +8,8 @@
 ///     "globalOpacity": 0.4, "actionBarVisible": false,
 ///     "nodes": [ { "id": "btn_esc", "xPercent": 0.06, "yPercent": 0.1, "scale": 1.0, "visible": true } ] }
 ///
-/// Shared: position, size and visibility of known nodes, global opacity and "Show Combat Buttons"; never `renderScale`,
-/// `controlsEnabled` or what a control sends (always from the app's own nodes). A file is untrusted: format and version
+/// Shared: position, size, visibility and stick options of known nodes, global opacity and "Show Combat Buttons"; never `renderScale`,
+/// `controlsEnabled` or what a control sends (always from the app's own nodes; the one exception: `aimOnly` stops the right stick attacking). A file is untrusted: format and version
 /// checked, size and node count capped, numbers finite and clamped, duplicate ids refused, unknown ids ignored; any
 /// structural problem refuses it.
 
@@ -35,6 +35,8 @@ extern NSString *const SKLayoutBuiltInName;
 @property (nonatomic, assign) double scale;
 @property (nonatomic, assign) BOOL visible;
 @property (nonatomic, assign) BOOL autoRotate;
+@property (nonatomic, strong) NSNumber *fixedBase;  // nil when the file doesn't say
+@property (nonatomic, assign) BOOL aimOnly;
 @end
 
 @interface SKSharedLayout : NSObject

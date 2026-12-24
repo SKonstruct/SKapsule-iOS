@@ -75,7 +75,8 @@ fi
     -DCONFIG_COMMIT="$(git -C "$ROOT" log --oneline -1 2> /dev/null | cut -b 1-7 || echo unknown)-sim" \
     -DCONFIG_RELEASE=0 \
     "$ROOT/Natives" > /dev/null)
-cmake --build "$NATIVE" -j"$JOBS" 2>&1 | grep -E "error|warning: .*(link|ld)|Undefined" || true
+cmake --build "$NATIVE" -j"$JOBS" 2>&1 | { grep -E "error|warning: .*(link|ld)|Undefined" || true; } ||
+    die "the app did not build"
 [[ -x "$NATIVE/SKapsule.app/SKapsule" ]] || die "the app did not build"
 
 # The same layout and trimming as METHOD_STAGE_JRE in the Makefile (keep them in step), staged under

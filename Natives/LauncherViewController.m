@@ -36,6 +36,7 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, strong) UIControl *serverPick;
 @property (nonatomic, strong) UIButton *serverActionButton;
 @property (nonatomic, strong) UIButton *btnLaunch;
+@property (nonatomic, assign) BOOL runtimeReady;
 @property (nonatomic, strong) UIButton *donateButton;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UIView *newsCard;
@@ -162,7 +163,7 @@ static const float kPlayerEstimateMult = 1.4f;
     UILabel *titleLabel = [[UILabel alloc] init];
     self.titleLabel = titleLabel;
     titleLabel.textColor = UIColor.whiteColor;
-    titleLabel.font = [UIFont boldSystemFontOfSize:32];
+    titleLabel.font = SKTitleFont(25);
     titleLabel.textAlignment = NSTextAlignmentCenter;
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [self.view addSubview:titleLabel];
@@ -343,7 +344,7 @@ static const float kPlayerEstimateMult = 1.4f;
     UILabel *settingsTitle = [[UILabel alloc] init];
     settingsTitle.text = NSLocalizedString(@"Settings", nil);
     settingsTitle.textColor = UIColor.whiteColor;
-    settingsTitle.font = [UIFont boldSystemFontOfSize:20];
+    settingsTitle.font = SKTitleFont(17);
     [stackView addArrangedSubview:settingsTitle];
 
     UIView *titleSpacer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 16)];
@@ -2079,6 +2080,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 }
 
 - (void)setButtonsEnabled:(BOOL)enabled {
+    // A mod sync can end while the runtime is still unpacking.
+    enabled = enabled && self.runtimeReady;
     self.btnLaunch.enabled = enabled;
     self.btnLaunch.alpha = enabled ? 1.0 : 0.4;
     // The launch reads the selected server again after its async prepare, so the choice stays put meanwhile.
@@ -2094,7 +2097,10 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         // old ones. Launch stays disabled until done: starting the JVM mid-copy would load half a jar.
         dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
           [SKInstaller refreshStagedJars];
-          dispatch_async(dispatch_get_main_queue(), ^{ [self setButtonsEnabled:YES]; });
+          dispatch_async(dispatch_get_main_queue(), ^{
+            self.runtimeReady = YES;
+            [self setButtonsEnabled:!self.modSyncRunning];
+          });
         });
         return;
     }
@@ -2110,7 +2116,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         [self.spinner stopAnimating];
         if (ok) {
             self.setupStatus.text = @"";
-            [self setButtonsEnabled:YES];
+            self.runtimeReady = YES;
+            [self setButtonsEnabled:!self.modSyncRunning];
         } else {
             self.setupStatus.text =
                 NSLocalizedString(@"Setup failed. Check your internet connection and relaunch.", nil);
@@ -2314,6 +2321,10 @@ static NSString *const kSilverweaveClass = @"com.lucasluqui.silverweave.Silverwe
     if (![NSFileManager.defaultManager fileExistsAtPath:SKEditorsPack.gameJarPath]) {
         [self showSilverweaveMessage:nil
                                 body:NSLocalizedString(@"Launch the game once first: Silverweave uses its files.", nil)];
+        return;
+    }
+    if (!self.runtimeReady) {
+        [self showSilverweaveMessage:nil body:NSLocalizedString(@"Setting up runtime…", nil)];
         return;
     }
     UIAlertController *progress = [UIAlertController alertControllerWithTitle:NSLocalizedString(@"Checking Silverweave…", nil)

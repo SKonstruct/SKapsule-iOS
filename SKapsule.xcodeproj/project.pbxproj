@@ -17,6 +17,7 @@
 		08A03C102332787A3F07D072 /* SKWebToolsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = F4E508B580CB67DCCF399445 /* SKWebToolsViewController.m */; };
 		08E8BD44ECFA463F48589ECA /* SKModsImport.m in Sources */ = {isa = PBXBuildFile; fileRef = 2B673C62B0B16E10D0DF66BD /* SKModsImport.m */; };
 		0CC7A2F32921135A7D058C09 /* SKJITSetupViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 414E78A4C4EAA2D90BCFCAED /* SKJITSetupViewController.m */; };
+		0FB9C5D1F2FE08DB1B027402 /* CoreText.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71460F52126B66460685E3E6 /* CoreText.framework */; };
 		12DE5F6025708BE38E4CFB9A /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 68C5F0BF52335C919C72490A /* AppDelegate.m */; };
 		26994F3DD76247AAA109D294 /* SKCredentials.m in Sources */ = {isa = PBXBuildFile; fileRef = E9E59B06351D2D91D964F244 /* SKCredentials.m */; };
 		2F25C8FC0C21C3B14B8BA430 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 89BFD871336B089DF936EECE /* GameController.framework */; };
@@ -28,6 +29,7 @@
 		477E3673FE42DCA38029BA8F /* SKModManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A33F77D0C19BF2CF6A46A71 /* SKModManager.m */; };
 		47BC0B686B1F30FBA5C727F9 /* awt_stubs.c in Sources */ = {isa = PBXBuildFile; fileRef = 73706EE631C12186CF3B22F3 /* awt_stubs.c */; };
 		4DA428A601299625F676CD81 /* SKSnowView.m in Sources */ = {isa = PBXBuildFile; fileRef = 06C1FA74024044D4018FC830 /* SKSnowView.m */; };
+		53CA8F57F3DE34312D4EB4B6 /* SKEditorsPack.m in Sources */ = {isa = PBXBuildFile; fileRef = D7793C2611D60F4399F29FC9 /* SKEditorsPack.m */; };
 		60FB49B067D39C5E838FBB0B /* SKZipUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = E8DC5FE13732EB6D70FD62A1 /* SKZipUtils.m */; };
 		6174CBBA7EF8420B506ABF30 /* SKJITPairing.m in Sources */ = {isa = PBXBuildFile; fileRef = DA35C61A741A772AB18496DF /* SKJITPairing.m */; };
 		699B351C363C80F15D219966 /* SKJITHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FEA2A396290316A9B12D713 /* SKJITHelper.swift */; };
@@ -163,6 +165,7 @@
 		4FEA2A396290316A9B12D713 /* SKJITHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SKJITHelper.swift; sourceTree = "<group>"; };
 		5B924DE92E0903C4059D244F /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		68C5F0BF52335C919C72490A /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
+		68E116430535025A55F61232 /* SKEditorsPack.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKEditorsPack.h; sourceTree = "<group>"; };
 		694B3D7E5A5DDDB5E6C5C317 /* SceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SceneDelegate.h; sourceTree = "<group>"; };
 		6990715AAD68532DF7D925A3 /* SKModsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKModsViewController.m; sourceTree = "<group>"; };
 		6A281A8AD410ECB97E428E98 /* SKJITHelper.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = SKJITHelper.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -171,6 +174,7 @@
 		6E84F1721BED6B371EB2B603 /* SKZipUtils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKZipUtils.h; sourceTree = "<group>"; };
 		6EE39C21C1C3123721D6BBAB /* SKSnowView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKSnowView.h; sourceTree = "<group>"; };
 		6FCD214EDE7F1EE7F972DD73 /* SKRPPairing.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKRPPairing.h; sourceTree = "<group>"; };
+		71460F52126B66460685E3E6 /* CoreText.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = CoreText.framework; sourceTree = "<group>"; };
 		716AFD9944C4426B16ED10E5 /* SKTouchControlOverlay.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKTouchControlOverlay.h; sourceTree = "<group>"; };
 		72ACFF64E221393C399B8B96 /* SKTouchControls.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKTouchControls.m; sourceTree = "<group>"; };
 		73706EE631C12186CF3B22F3 /* awt_stubs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = awt_stubs.c; sourceTree = "<group>"; };
@@ -219,6 +223,7 @@
 		D213F0E8EEF4381DFE622FBF /* GameViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = GameViewController.m; sourceTree = "<group>"; };
 		D40648260D4CD3205DFBFD5E /* SKReporter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKReporter.m; sourceTree = "<group>"; };
 		D6249C70C15C0ACA2D9336E3 /* SKModsState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKModsState.h; sourceTree = "<group>"; };
+		D7793C2611D60F4399F29FC9 /* SKEditorsPack.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKEditorsPack.m; sourceTree = "<group>"; };
 		D7DDC11D11667A24A1A6BAAB /* SKEntryName.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKEntryName.h; sourceTree = "<group>"; };
 		D8D6D79A6C0D2A590D790B27 /* awt_headless.dylib */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "compiled.mach-o.dylib"; path = awt_headless.dylib; sourceTree = BUILT_PRODUCTS_DIR; };
 		DA35C61A741A772AB18496DF /* SKJITPairing.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKJITPairing.m; sourceTree = "<group>"; };
@@ -253,6 +258,7 @@
 				006F7B96787050ED2CED3C38 /* AVFoundation.framework in Frameworks */,
 				6B06673B9379A5669F0B9032 /* WebKit.framework in Frameworks */,
 				FD1EF8E166767A676C613327 /* CoreMotion.framework in Frameworks */,
+				0FB9C5D1F2FE08DB1B027402 /* CoreText.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -300,6 +306,7 @@
 			children = (
 				6E474EF1AAFDB64FAEBF7113 /* AVFoundation.framework */,
 				3F3C290098B522C18924EA13 /* CoreMotion.framework */,
+				71460F52126B66460685E3E6 /* CoreText.framework */,
 				89BFD871336B089DF936EECE /* GameController.framework */,
 				064ADD233D4FD1EE0F277F34 /* StikJIT.framework */,
 				D023A8855005CE0F9C45E6D6 /* WebKit.framework */,
@@ -340,6 +347,8 @@
 				F657F1D938D9D6AD8BAC2160 /* SKCredentials.h */,
 				E9E59B06351D2D91D964F244 /* SKCredentials.m */,
 				C188C2837E64B379A049574C /* SKDockPlacement.h */,
+				68E116430535025A55F61232 /* SKEditorsPack.h */,
+				D7793C2611D60F4399F29FC9 /* SKEditorsPack.m */,
 				D7DDC11D11667A24A1A6BAAB /* SKEntryName.h */,
 				9CA09B78A97531A854DF3DA6 /* SKEventTheme.h */,
 				CB9C8464C4CD7A1262B1B3A6 /* SKEventTheme.m */,
@@ -706,6 +715,7 @@
 				A0A22C08D309AB329C1428FE /* SKBuiltinJIT.m in Sources */,
 				391A698C96F981E8A9F5BF80 /* SKControlsEditorViewController.m in Sources */,
 				26994F3DD76247AAA109D294 /* SKCredentials.m in Sources */,
+				53CA8F57F3DE34312D4EB4B6 /* SKEditorsPack.m in Sources */,
 				BE067305A6B072D30F0B5FCF /* SKEventTheme.m in Sources */,
 				BB2CF1D6605B390FD0ABE875 /* SKInstaller.m in Sources */,
 				6174CBBA7EF8420B506ABF30 /* SKJITPairing.m in Sources */,

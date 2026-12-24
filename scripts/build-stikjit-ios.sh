@@ -18,7 +18,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 STIKJIT_UPSTREAM="${STIKJIT_SRC:-$REPO_ROOT/external/StikJIT}"
 OUT_DIR="${OUT_DIR:-$REPO_ROOT/out/stikjit}"
-BUILD_DIR="${BUILD_DIR:-$OUT_DIR/build}"
+# Never from the environment: Xcode exports BUILD_DIR, and this directory is deleted below.
+BUILD_DIR="$OUT_DIR/build"
 
 [[ -f "$STIKJIT_UPSTREAM/project.yml" ]] || {
     echo "ERROR: StikJIT source not found at $STIKJIT_UPSTREAM (git submodule update --init)" >&2

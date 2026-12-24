@@ -18,6 +18,10 @@ static UIColor *SKThemeColor(void) {
 }
 
 static const CGFloat SKFloatZoneFactor = 1.5f;
+static const CGFloat SKFixedReachFactor = 1.25f;
+/// Holding the attack this long starts the charge pulses, then one every tick.
+static const NSTimeInterval kChargeDelay = 0.4;
+static const NSTimeInterval kChargeTick = 0.22;
 static const CGFloat SKButtonSizeFactor = 0.8f;
 static const CGFloat kEditMinOpacity = 0.85f;
 static const CGFloat kEditHiddenOpacity = 0.3f;
@@ -140,6 +144,9 @@ static SKGlyph *SKGlyphForNode(NSString *nodeId) {
         return glyph;
       };
       glyphs = @{
+          @"btn_map": make(@"M3 5.5 L8.6 3 L8.6 18.5 L3 21 Z M9.4 3 L14.6 5.5 L14.6 21 L9.4 18.5 Z "
+                           @"M15.4 5.5 L21 3 L21 18.5 L15.4 21 Z",
+                           0xFFFFFF, NO),
           @"btn_strafe": make(@"M2 6 L15 6 L15 3.5 L22 7.5 L15 11.5 L15 9 L2 9 Z "
                               @"M22 15 L9 15 L9 12.5 L2 16.5 L9 20.5 L9 18 L22 18 Z",
                               0xFFFFFF, NO),
@@ -249,6 +256,8 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     [generator impactOccurred];
     [generator prepare];
 }
+
+static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
 #pragma mark - Button
 
@@ -376,6 +385,10 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     NSInteger _aimGeneration;
     int _axisX;
     int _axisY;
+    /// Right stick: this press holds the trigger, so its release must let go of it.
+    BOOL _charging;
+    BOOL _charged;
+    NSInteger _chargeGeneration;
 }
 
 - (void)setStickRadius:(CGFloat)stickRadius {
@@ -414,6 +427,13 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     return self.node.type == SKControlTypeJoystickRight;
 }
 
+/// A fixed stick takes a touch a little outside its circle, not in the corners of its box.
+- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
+    if (!self.node.isFixed) return [super pointInside:point withEvent:event];
+    CGPoint middle = [self middle];
+    return hypot(point.x - middle.x, point.y - middle.y) <= self.bounds.size.width * 0.5f;
+}
+
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (!_dragging) {
@@ -425,24 +445,26 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
 
 - (void)drawRect:(CGRect)rect {
     CGFloat radius = [self radius];
+    BOOL fixed = self.node.isFixed;
 
-    // The zone the stick may start in, always shown so the player knows where to put a thumb; the stick appears only
-    // under a held thumb.
-    CGRect zone = CGRectInset(self.bounds, 0.5f, 0.5f);
-    UIBezierPath *square = [UIBezierPath bezierPathWithRoundedRect:zone
-                                                      cornerRadius:MIN(zone.size.width, zone.size.height) * 0.12f];
-    [[UIColor colorWithWhite:0.12 alpha:0.40] setFill];
-    [square fill];
-    [[UIColor colorWithWhite:1 alpha:0.28] setStroke];
-    square.lineWidth = 1;
-    [square stroke];
+    // The zone a floating stick may start in, always shown so the player knows where to put a thumb.
+    if (!fixed) {
+        CGRect zone = CGRectInset(self.bounds, 0.5f, 0.5f);
+        UIBezierPath *square = [UIBezierPath bezierPathWithRoundedRect:zone
+                                                          cornerRadius:MIN(zone.size.width, zone.size.height) * 0.12f];
+        [[UIColor colorWithWhite:0.12 alpha:0.40] setFill];
+        [square fill];
+        [[UIColor colorWithWhite:1 alpha:0.28] setStroke];
+        square.lineWidth = 1;
+        [square stroke];
+    }
 
     UIBezierPath *base = [UIBezierPath bezierPathWithArcCenter:_base
                                                         radius:radius - 2
                                                     startAngle:0
                                                       endAngle:M_PI * 2
                                                      clockwise:YES];
-    BOOL ghost = !_dragging;
+    BOOL ghost = !fixed && !_dragging;
     [[UIColor colorWithWhite:0.12 alpha:ghost ? 0.19 : 0.40] setFill];
     [base fill];
 
@@ -462,7 +484,7 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     CGPoint point = [touch locationInView:self];
 
     // Past its travel the base is dragged along so the thumb never runs out of room; kept inside the zone.
-    if (maxDistance > 0) {
+    if (maxDistance > 0 && !self.node.isFixed) {
         CGFloat ex = point.x - _base.x, ey = point.y - _base.y;
         CGFloat d = hypot(ex, ey);
         if (d > maxDistance) {
@@ -501,10 +523,41 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
         sStrafeLeftActive = YES;
     }
     SKStrafePush();
-    [self placeBase:[touches.anyObject locationInView:self]];
-    // Right stick doubles as attack: holding it charges, a tap fires.
-    if (self.isRightStick) sk_gamepad_set_axis(5, 1.0f);
+    if (self.node.isFixed) {
+        _base = [self middle];
+    } else {
+        [self placeBase:[touches.anyObject locationInView:self]];
+    }
     [self updateForTouch:touches.anyObject];
+    // Right stick doubles as attack: holding it charges, a tap fires. Aim first, so the first attack goes where the
+    // thumb landed.
+    if (self.isRightStick && !self.node.aimOnly) {
+        _charging = YES;
+        _charged = NO;
+        sk_gamepad_set_axis(5, 1.0f);
+        if (SKInCombat()) [self schedulePulse:++_chargeGeneration after:kChargeDelay];
+    }
+}
+
+- (void)schedulePulse:(NSInteger)generation after:(NSTimeInterval)delay {
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      typeof(self) strongSelf = weakSelf;
+      if (!strongSelf || strongSelf->_chargeGeneration != generation || !strongSelf.window || !SKInCombat() ||
+          UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
+          return;
+      SKHaptic(strongSelf->_charged ? UIImpactFeedbackStyleLight : UIImpactFeedbackStyleHeavy);
+      strongSelf->_charged = YES;
+      [strongSelf schedulePulse:generation after:kChargeTick];
+    });
+}
+
+/// Lets go of the trigger if this stick holds it: an aim-only press must not cancel the Attack button's charge.
+- (void)endCharge {
+    if (!_charging) return;
+    _charging = _charged = NO;
+    _chargeGeneration++;
+    sk_gamepad_set_axis(5, -1.0f);
 }
 
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
@@ -513,13 +566,18 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!_dragging) return;
+    if (_charged) SKHaptic(UIImpactFeedbackStyleRigid);
+    [self finishTouch];
+}
+
+- (void)finishTouch {
     _dragging = NO;
     _base = [self middle];
     _knob = _base;
     [self setNeedsDisplay];
 
     if (self.isRightStick) {
-        sk_gamepad_set_axis(5, -1.0f);
+        [self endCharge];
         NSInteger generation = ++_aimGeneration;
         __weak typeof(self) weakSelf = self;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kAimHold * NSEC_PER_SEC)), dispatch_get_main_queue(),
@@ -533,7 +591,7 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
 }
 
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
-    [self touchesEnded:touches withEvent:event];
+    if (_dragging) [self finishTouch];
 }
 
 - (void)zeroAxes {
@@ -553,7 +611,7 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     _dragging = NO;
     _aimGeneration++;
     [self zeroAxes];
-    if (self.isRightStick) sk_gamepad_set_axis(5, -1.0f);
+    [self endCharge];
     _base = [self middle];
     _knob = _base;
     [self setNeedsDisplay];
@@ -576,6 +634,10 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     UILabel *_resolutionLabel;
     UISwitch *_autoRotateSwitch;
     UIView *_autoRotateRow;
+    UISwitch *_floatingSwitch;
+    UIView *_floatingRow;
+    UISwitch *_attackSwitch;
+    UIView *_attackRow;
     UILabel *_scaleLabel;
     UIButton *_resetButton;
     UIButton *_layoutsButton;
@@ -641,7 +703,9 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
         CGFloat base = (node.type == SKControlTypeButton) ? baseButton * SKButtonSizeFactor : baseJoystick;
         CGFloat size = base * node.scale;
         if ([view isKindOfClass:SKJoystickControl.class]) {
-            CGFloat zone = MIN(MIN(size * SKFloatZoneFactor, height * 0.62f), width * 0.36f);
+            // A fixed stick's box is only a little larger than its circle.
+            CGFloat factor = node.isFixed ? SKFixedReachFactor : SKFloatZoneFactor;
+            CGFloat zone = MIN(MIN(size * factor, height * 0.62f), width * 0.36f);
             CGFloat half = zone * 0.5f;
             ((SKJoystickControl *)view).stickRadius = MIN(size * 0.5f, half);
             view.bounds = CGRectMake(0, 0, zone, zone);
@@ -803,6 +867,10 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
         _visibleSwitch.on = control.node.visible;
         _autoRotateRow.hidden = control.node.type != SKControlTypeJoystickLeft;
         _autoRotateSwitch.on = control.node.autoRotate;
+        _floatingRow.hidden = control.node.type == SKControlTypeButton;
+        _floatingSwitch.on = !control.node.isFixed;
+        _attackRow.hidden = control.node.type != SKControlTypeJoystickRight;
+        _attackSwitch.on = !control.node.aimOnly;
         _scaleSlider.value = control.node.scale;
         [self refreshScaleLabel];
     }
@@ -1019,11 +1087,23 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
                 forControlEvents:UIControlEventValueChanged];
     _autoRotateRow = [self rowWithLabel:@"Auto rotate player" control:_autoRotateSwitch];
     _autoRotateRow.hidden = YES;
+    _floatingSwitch = [UISwitch new];
+    _floatingSwitch.onTintColor = SKThemeColor();
+    [_floatingSwitch addTarget:self action:@selector(onFloatingChanged) forControlEvents:UIControlEventValueChanged];
+    _floatingRow = [self rowWithLabel:@"Floating" control:_floatingSwitch];
+    _floatingRow.hidden = YES;
+    _attackSwitch = [UISwitch new];
+    _attackSwitch.onTintColor = SKThemeColor();
+    [_attackSwitch addTarget:self action:@selector(onAttackChanged) forControlEvents:UIControlEventValueChanged];
+    _attackRow = [self rowWithLabel:@"Attack when held" control:_attackSwitch];
+    _attackRow.hidden = YES;
 
     _nodeStack = [[UIStackView alloc] initWithArrangedSubviews:@[
         _nodeTitle,
         [self rowWithLabel:@"Visible" control:_visibleSwitch],
         _autoRotateRow,
+        _floatingRow,
+        _attackRow,
         [self sliderBlockWithLabel:_scaleLabel slider:_scaleSlider reset:@selector(onScaleReset)],
     ]];
     _nodeStack.axis = UILayoutConstraintAxisVertical;
@@ -1188,6 +1268,16 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
     [self syncFacingLock];
 }
 
+- (void)onFloatingChanged {
+    _selected.node.fixedBase = _floatingSwitch.on ? @NO : @YES;
+    [_selected setNeedsDisplay];
+    [self setNeedsLayout];
+}
+
+- (void)onAttackChanged {
+    _selected.node.aimOnly = !_attackSwitch.on;
+}
+
 - (void)onScaleReset {
     if (!_selected) return;
     CGFloat scale = 1.0f;
@@ -1309,6 +1399,8 @@ static void SKHaptic(UIImpactFeedbackStyle style) {
             view.node.scale = fresh.scale;
             view.node.visible = fresh.visible;
             view.node.holdFacing = fresh.holdFacing;
+            view.node.fixedBase = fresh.fixedBase;
+            view.node.aimOnly = fresh.aimOnly;
         }
     }
     [_layout save];

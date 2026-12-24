@@ -11,4 +11,4 @@ Bug reports and pull requests are welcome.
   [CLAUDE.md](../CLAUDE.md) has the conventions and the things that need a discussion first
   (signing, entitlements, workflows, submodule pointers).
 - **Licence:** contributions are released under [GPL-3.0](../LICENSE), like the rest of the
-  project.
+  project. You also allow the maintainers to use your contribution in SKapsule for Android under its licence.

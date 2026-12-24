@@ -133,6 +133,8 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
         node.scale = SKClamp(scale, SKMinNodeScale, SKMaxNodeScale);
         node.visible = [entry[@"visible"] boolValue];
         node.autoRotate = SKIsBool(entry[@"autoRotate"]) ? [entry[@"autoRotate"] boolValue] : YES;
+        node.fixedBase = SKIsBool(entry[@"fixedBase"]) ? entry[@"fixedBase"] : nil;
+        node.aimOnly = SKIsBool(entry[@"aimOnly"]) && [entry[@"aimOnly"] boolValue];
         [nodes addObject:node];
     }
     double opacity = 0;
@@ -159,6 +161,8 @@ static double SKClamp(double v, double lo, double hi) { return MIN(MAX(v, lo), h
             @"visible": @(n.visible),
             @"autoRotate": @(n.autoRotate),
         } mutableCopy];
+        if (n.fixedBase) entry[@"fixedBase"] = n.fixedBase.boolValue ? @YES : @NO;
+        if (n.aimOnly) entry[@"aimOnly"] = @YES;
         [out addObject:entry];
     }
     return @{

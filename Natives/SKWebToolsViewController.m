@@ -2,6 +2,7 @@
 #import <WebKit/WebKit.h>
 #import "SKEventTheme.h"
 #import "SKGround.h"
+#import "utils.h"
 
 @interface SKWebSite : NSObject
 @property (nonatomic, copy) NSString *name;
@@ -64,7 +65,7 @@ static SKWebSite *SKMakeSite(NSString *name, NSString *host, NSString *url, NSSt
     self.titleLabel = [UILabel new];
     self.titleLabel.text = NSLocalizedString(@"Web Tools", nil);
     self.titleLabel.textColor = UIColor.whiteColor;
-    self.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
+    self.titleLabel.font = SKTitleFont(17);
     self.titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     [self.titleLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
                                                      forAxis:UILayoutConstraintAxisHorizontal];

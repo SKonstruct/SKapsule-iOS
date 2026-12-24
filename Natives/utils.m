@@ -1,3 +1,4 @@
+#import <CoreText/CoreText.h>
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <dirent.h>
@@ -295,6 +296,17 @@ void sk_ram_set_mb(int mb) {
     if (mb < SK_RAM_MIN_MB) mb = SK_RAM_MIN_MB;
     if (mb > max) mb = max;
     [NSUserDefaults.standardUserDefaults setInteger:mb forKey:kMaxRamKey];
+}
+
+UIFont *SKTitleFont(CGFloat size) {
+    static CTFontDescriptorRef descriptor;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+      NSData *data = [[NSDataAsset alloc] initWithName:@"TitleFont"].data;
+      if (data) descriptor = CTFontManagerCreateFontDescriptorFromData((__bridge CFDataRef)data);
+    });
+    if (!descriptor) return [UIFont boldSystemFontOfSize:size];
+    return (__bridge_transfer UIFont *)CTFontCreateWithFontDescriptor(descriptor, size, NULL);
 }
 
 UIEdgeInsets SKGameSafeAreaInsets(UIView *view) {

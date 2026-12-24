@@ -14,6 +14,8 @@
 
     NSString *manifest = [NSString stringWithFormat:@"%s/sk/getdown.txt", home];
     if (![fm fileExistsAtPath:manifest]) return NO;
+    // Without digests no install finished, so the manifest is fetched again.
+    if (![fm fileExistsAtPath:[NSString stringWithFormat:@"%s/sk/digest2.txt", home]]) return NO;
 
     NSString *marker = [NSString stringWithFormat:@"%s/%@", home, VERSION_MARKER];
     if (![fm fileExistsAtPath:marker]) return NO;
@@ -117,9 +119,10 @@
 
     [self stageBundledJarsInto:home progress:progress];
 
-    // Download SK manifest if not present
+    // No digests means no install finished, and an old manifest may name a version the server has dropped.
+    NSString *digestPath = [NSString stringWithFormat:@"%s/sk/digest2.txt", home];
     NSString *manifestPath = [NSString stringWithFormat:@"%s/sk/getdown.txt", home];
-    if (![fm fileExistsAtPath:manifestPath]) {
+    if (![fm fileExistsAtPath:manifestPath] || ![fm fileExistsAtPath:digestPath]) {
         progress(@"Fetching SK manifest…");
         [self downloadManifest:manifestPath];
         if (![fm fileExistsAtPath:manifestPath]) {
@@ -259,6 +262,9 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
               (long)statusCode);
         return NO;
     }
+
+    // A captive portal's page must not replace a usable manifest.
+    if (![[[NSString alloc] initWithData:resultData encoding:NSUTF8StringEncoding] containsString:@"appbase"]) return NO;
 
     [resultData writeToFile:destPath atomically:YES];
     NSLog(@"[SKInstaller] Fetched getdown.txt (%lu bytes)", (unsigned long)resultData.length);

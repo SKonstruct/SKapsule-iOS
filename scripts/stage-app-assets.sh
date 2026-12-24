@@ -8,10 +8,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 APP_DIR="${APP_DIR:-$REPO_ROOT/Natives/build/SKapsule.app}"
 
+MISSING=0
+
 stage() {
     local src="$1" dst="$2"
     if [[ ! -f "$src" ]]; then
         echo "  MISS: $src" >&2
+        MISSING=$((MISSING + 1))
         return 1
     fi
     mkdir -p "$(dirname "$dst")"
@@ -98,8 +101,9 @@ LWJGL_MODS="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.3-ios-modules.zip"
 if [[ -f "$LWJGL_MODS" ]]; then
     mkdir -p "$APP_DIR/libs_lwjgl"
     # Unzip all jars flattening the structure, and overwrite if exists
-    unzip -q -o -j "$LWJGL_MODS" '*.jar' -d "$APP_DIR/libs_lwjgl" || true
+    unzip -q -o -j "$LWJGL_MODS" '*.jar' -d "$APP_DIR/libs_lwjgl" || MISSING=$((MISSING + 1))
 else
+    MISSING=$((MISSING + 1))
     echo "  (run ./scripts/build-lwjgl3-ios.sh first)"
 fi
 
@@ -109,11 +113,17 @@ LWJGL_NATIVES="$REPO_ROOT/out/lwjgl3/lwjgl-3.4.3-ios-natives-arm64.zip"
 if [[ -f "$LWJGL_NATIVES" ]]; then
     mkdir -p "$APP_DIR/Frameworks"
     # Unzip all dylibs flattening the structure, and overwrite if exists
-    unzip -q -o -j "$LWJGL_NATIVES" '*.dylib' -d "$APP_DIR/Frameworks" || true
+    unzip -q -o -j "$LWJGL_NATIVES" '*.dylib' -d "$APP_DIR/Frameworks" || MISSING=$((MISSING + 1))
 else
+    MISSING=$((MISSING + 1))
     echo "  (run ./scripts/build-lwjgl3-ios.sh first)"
 fi
 
 
 echo
+# A release with a payload missing builds fine and fails on the player's phone.
+if [[ -n "${CI:-}" && $MISSING -gt 0 ]]; then
+    echo "$MISSING file(s) missing" >&2
+    exit 1
+fi
 echo "done."

@@ -7,6 +7,7 @@
 #import "SKModsScan.h"
 #import "SKModsState.h"
 #import "SKReporter.h"
+#import "utils.h"
 
 #import "SKEventTheme.h"
 #import "SKGround.h"
@@ -264,7 +265,7 @@ static UIColor *Hairline(void) { return [UIColor colorWithWhite:1 alpha:0.14]; }
     self.titleLabel = [UILabel new];
     self.titleLabel.text = T(@"Mods");
     self.titleLabel.textColor = UIColor.whiteColor;
-    self.titleLabel.font = [UIFont systemFontOfSize:20 weight:UIFontWeightBold];
+    self.titleLabel.font = SKTitleFont(17);
     self.titleLabel.accessibilityTraits |= UIAccessibilityTraitHeader;
     self.subtitleLabel = [UILabel new];
     self.subtitleLabel.textColor = Secondary();

@@ -88,6 +88,8 @@ targets:
         embed: false
       - framework: CoreMotion.framework
         embed: false
+      - framework: CoreText.framework
+        embed: false
       # Built-in JIT. The app embeds StikJIT but does not link it; only the helper does.
       - target: SKJITHelper
       - framework: out/stikjit/StikJIT.framework

@@ -29,6 +29,8 @@ extern void sk_gl_request_resize(void);
 extern NSString *const SKGameCursorDidChangeNotification;  // glfw_ios.m
 extern NSString *const SKAwtFrameDidChangeNotification;    // glfw_ios.m
 extern int sk_gl_context_taken(void);
+extern void sk_gl_lock_handover(void);
+extern void sk_gl_unlock_handover(void);
 extern void sk_gl_set_drawable_size(int width, int height);
 extern void sk_gl_set_gfx_fx(int on);
 extern void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight);
@@ -305,7 +307,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, strong) UIImageView *signInQR;
 @property (nonatomic, strong) UIStackView *signInRow;
 @property (nonatomic, strong) UIStackView *signInText;
-@property (nonatomic, assign) BOOL resyncDrawableAfterPortrait;
 @property (nonatomic, strong) UILabel *signInBody;
 @property (nonatomic, strong) UIStackView *signInForm;
 @property (nonatomic, strong) UILabel *signInFormTitle;
@@ -325,6 +326,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
 @property (nonatomic, assign) BOOL jitWaitCancelled;
 @property (nonatomic, strong) NSTimer *heapWatchdog;
 @property (nonatomic, strong) NSTimer *bootWatchdog;
+@property (nonatomic, assign) BOOL bootWatchdogPaused;
 @property (nonatomic, strong) UIButton *controlsToggle;
 @property (nonatomic, assign) int primaryTouchButton;
 @property (nonatomic, assign) unsigned pointerButtons;
@@ -392,6 +394,14 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     [NSNotificationCenter.defaultCenter addObserver:self
                                            selector:@selector(combatStateDidChange:)
                                                name:SKCombatStateDidChangeNotification
+                                             object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(pauseBootWatchdog)
+                                               name:UIApplicationDidEnterBackgroundNotification
+                                             object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(resumeBootWatchdog)
+                                               name:UIApplicationWillEnterForegroundNotification
                                              object:nil];
     [self migrateChromeLayoutOnce];
     [self setupFpsPill];
@@ -491,6 +501,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
       [UIApplication sharedApplication].idleTimerDisabled = YES;
       [weakSelf.bootWatchdog invalidate];
       weakSelf.bootWatchdog = nil;
+      weakSelf.bootWatchdogPaused = NO;
       // A sign-in that ended without hideSignIn (failed, timed out, fell through to web logon) would keep the screen
       // portrait.
       [weakSelf endPortraitSignInPhase];
@@ -845,7 +856,7 @@ static UIImage *skQRImage(NSString *modules) {
     UILabel *title = [[UILabel alloc] init];
     title.text = NSLocalizedString(@"Sign in to Steam", nil);
     title.textColor = UIColor.whiteColor;
-    title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
+    title.font = SKTitleFont(17);
 
     UILabel *body = [[UILabel alloc] init];
     body.text =
@@ -987,7 +998,7 @@ static UIImage *skQRImage(NSString *modules) {
     UILabel *title = [[UILabel alloc] init];
     title.text = NSLocalizedString(@"Sign in to Steam", nil);
     title.textColor = UIColor.whiteColor;
-    title.font = [UIFont systemFontOfSize:20 weight:UIFontWeightSemibold];
+    title.font = SKTitleFont(17);
 
     UILabel *message = [[UILabel alloc] init];
     message.textColor = skBrandTextSecondary();
@@ -1185,7 +1196,6 @@ static NSString *skSignInFailureText(NSString *detail) {
 - (void)endPortraitSignInPhase {
     if (!self.signInInPortrait) return;
     self.signInInPortrait = NO;
-    self.resyncDrawableAfterPortrait = YES;
     [self setNeedsUpdateOfSupportedInterfaceOrientations];
     UIWindowScene *scene = self.view.window.windowScene;
     if (scene) {
@@ -1287,33 +1297,25 @@ static NSString *skSignInFailureText(NSString *detail) {
     [self layoutChromeButtons];
     [self layoutFpsPill];
 
-    // Rebuilding the drawable is GL on the main thread, safe only before SK's render thread takes gEAGLContext (two
-    // threads on one context corrupt the driver heap). The scale is applied once at layer creation (viewDidLoad), so
-    // there is nothing to do here after boot. Re-assert on every layout: UIKit resets it from the screen scale; cheap,
-    // not GL.
+    // Re-assert on every layout: UIKit resets it from the screen scale; cheap, not GL.
     if (self.renderScaleFactor > 0) self.surfaceView.contentScaleFactor = self.renderScaleFactor;
 
     [self updateSignInLayout];
 
-    // Portrait sign-in is over: the drawable still has the portrait size. Rebuilt here until the render thread takes
-    // the context, then by it, as for the resolution slider.
-    BOOL leavingPortrait = self.resyncDrawableAfterPortrait && bounds.size.width > bounds.size.height;
-    if (leavingPortrait && sk_gl_context_taken()) {
-        self.resyncDrawableAfterPortrait = NO;
-        [self setDrawableSize:CGSizeMake(round(bounds.size.width * self.renderScaleFactor),
-                                         round(bounds.size.height * self.renderScaleFactor))];
+    // The surface can still change after the JVM started: the safe area settles late, and the portrait sign-in ends. The
+    // game is told the new size at once, so the drawable must follow. Rebuilt here until the render thread takes the
+    // context (two threads on one context corrupt the driver heap), then by it, as for the resolution slider.
+    CGSize target = CGSizeMake(round(bounds.size.width * self.renderScaleFactor),
+                               round(bounds.size.height * self.renderScaleFactor));
+    BOOL portraitSignIn = self.jvmKicked && bounds.size.width <= bounds.size.height;
+    // Rebuilding the renderbuffer re-enters layout: do nothing unless the target moved, or this spins forever.
+    BOOL moved = !portraitSignIn && !CGSizeEqualToSize(target, self.lastDrawableSize);
+    sk_gl_lock_handover();
+    if (moved && sk_gl_context_taken()) {
+        [self setDrawableSize:target];
         sk_gl_request_resize();
-    } else if (gEAGLContext && (!self.jvmKicked || leavingPortrait)) {
-        if (leavingPortrait) self.resyncDrawableAfterPortrait = NO;
+    } else if (moved && gEAGLContext) {
         [EAGLContext setCurrentContext:gEAGLContext];
-        CGFloat contentsScale = self.renderScaleFactor;
-
-        // Rebuilding the renderbuffer re-enters layout: bail unless the target moved, or this spins forever.
-        CGSize target = CGSizeMake(round(bounds.size.width * contentsScale), round(bounds.size.height * contentsScale));
-        if (CGSizeEqualToSize(target, self.lastDrawableSize)) {
-            [EAGLContext setCurrentContext:nil];
-            return;
-        }
         [self setDrawableSize:target];
 
         glBindRenderbuffer(GL_RENDERBUFFER, gRenderbuffer);
@@ -1335,6 +1337,7 @@ static NSString *skSignInFailureText(NSString *detail) {
         // Hand the context back: nothing else on the main thread may inherit the renderer's.
         [EAGLContext setCurrentContext:nil];
     }
+    sk_gl_unlock_handover();
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -1821,6 +1824,19 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                                           block:^(NSTimer *timer) { [weakSelf onBootTimedOut]; }];
 }
 
+/// A suspended app makes no progress, and its overdue timer would fire the moment it returns.
+- (void)pauseBootWatchdog {
+    if (!self.bootWatchdog.valid) return;
+    [self.bootWatchdog invalidate];
+    self.bootWatchdogPaused = YES;
+}
+
+- (void)resumeBootWatchdog {
+    if (!self.bootWatchdogPaused) return;
+    self.bootWatchdogPaused = NO;
+    [self startBootWatchdog];
+}
+
 /// Unanswered JIT request (skInstallJITTrapGuard): the JVM cannot map its code cache and will fail.
 - (void)watchForUnservicedJITTrap {
     __weak typeof(self) weakSelf = self;
@@ -1846,6 +1862,11 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
 
 - (void)onBootTimedOut {
     if (!self.bootOverlay.superview) return;  // first frame arrived; nothing to report
+    // The Steam sign-in can legitimately sit unanswered.
+    if (self.signInOverlay.superview) {
+        [self startBootWatchdog];
+        return;
+    }
     self.bootStatus.text = NSLocalizedString(@"Spiral Knights did not finish starting.\n"
                                              @"Share Logs from the launcher sidebar to report it.",
                                              nil);

@@ -57,8 +57,12 @@ static SKControlType SKControlTypeFromString(NSString *string) {
     _holdFacing = !autoRotate;
 }
 
+- (BOOL)isFixed {
+    return self.fixedBase ? self.fixedBase.boolValue : self.type == SKControlTypeJoystickRight;
+}
+
 - (NSDictionary *)toDictionary {
-    return @{
+    NSMutableDictionary *dict = [@{
         @"id": self.nodeId ?: @"",
         @"type": SKControlTypeToString(self.type),
         @"xPercent": @(self.xPercent),
@@ -71,7 +75,10 @@ static SKControlType SKControlTypeFromString(NSString *string) {
         @"isToggle": @(self.isToggle),
         @"holdFacing": @(self.holdFacing),
         @"label": self.label ?: @"",
-    };
+        @"aimOnly": @(self.aimOnly),
+    } mutableCopy];
+    dict[@"fixedBase"] = self.fixedBase;
+    return dict;
 }
 
 /// Derived from the id, not persisted, so layouts saved by older builds pick it up.
@@ -113,6 +120,8 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     node.isAxisTrigger = [dict[@"isAxisTrigger"] boolValue];
     node.isToggle = [dict[@"isToggle"] boolValue];
     node.holdFacing = [dict[@"holdFacing"] boolValue];
+    node.aimOnly = [dict[@"aimOnly"] boolValue];
+    node.fixedBase = [dict[@"fixedBase"] isKindOfClass:NSNumber.class] ? dict[@"fixedBase"] : nil;
     node.label = SKLabelForNode(nodeId, dict[@"label"]);
     CGFloat scale = [dict[@"scale"] doubleValue];
     node.scale = (scale <= 0) ? 1.0f : MIN(MAX(scale, SKMinNodeScale), SKMaxNodeScale);
@@ -155,6 +164,28 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     return interact;
 }
 
+/// The game's map key (B), top right below the editor's Done button. Keep values identical to Android's.
++ (SKControlNode *)defaultMapNode {
+    SKControlNode *map = [self nodeWithId:@"btn_map" type:SKControlTypeButton label:@"Map" x:0.95 y:0.20];
+    map.keyCode = 66;  // GLFW_KEY_B
+    return map;
+}
+
+/// Fills what an earlier version's save lacks, moving nothing the player placed.
++ (void)addMissingTo:(NSMutableArray<SKControlNode *> *)nodes {
+    NSMutableSet<NSString *> *ids = [NSMutableSet set];
+    for (SKControlNode *node in nodes) {
+        [ids addObject:node.nodeId];
+        if (node.type == SKControlTypeButton || node.fixedBase) continue;
+        node.fixedBase = @(node.isFixed);
+        // The right stick's default grew; a size the player chose stays.
+        if (node.type == SKControlTypeJoystickRight && fabs(node.scale - 1.10) < 0.005) node.scale = 1.30;
+    }
+    if (![ids containsObject:@"btn_attack"]) [nodes addObject:[self defaultAttackNode]];
+    if (![ids containsObject:@"btn_interact"]) [nodes addObject:[self defaultInteractNode]];
+    if (![ids containsObject:@"btn_map"]) [nodes addObject:[self defaultMapNode]];
+}
+
 + (instancetype)defaultLayout {
     SKTouchLayout *layout = [SKTouchLayout new];
     layout.globalOpacity = SKDefaultOpacity;
@@ -168,12 +199,15 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
 
     void (^add)(SKControlNode *) = ^(SKControlNode *node) { [layout.nodes addObject:node]; };
 
-    // Hand-tuned positions on a grid (Android holds the same numbers, TouchControlModels.kt): mirrored sticks of one
-    // size and height that float under the thumb, a right cluster of two columns by four rows, one even pitch along the
-    // bottom.
+    // Hand-tuned positions on a grid (Android holds the same numbers, TouchControlModels.kt): mirrored sticks at one
+    // height (the left floats, the larger right one is fixed), a right cluster of two columns by four rows, one even
+    // pitch along the bottom.
     SKControlNode *moveStick = [self nodeWithId:@"joy_move" type:SKControlTypeJoystickLeft label:@"" x:0.20 y:0.60];
     SKControlNode *faceStick = [self nodeWithId:@"joy_face" type:SKControlTypeJoystickRight label:@"" x:0.80 y:0.60];
-    moveStick.scale = faceStick.scale = 1.10;
+    moveStick.scale = 1.10;
+    faceStick.scale = 1.30;
+    moveStick.fixedBase = @NO;
+    faceStick.fixedBase = @YES;
     add(moveStick);
     add(faceStick);
 
@@ -191,6 +225,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     add(strafe);
 
     add([self defaultInteractNode]);
+    add([self defaultMapNode]);
 
     SKControlNode *defend = [self nodeWithId:@"btn_defend" type:SKControlTypeButton label:@"Defend" x:0.664 y:0.648];
     defend.buttonCode = 4;  // left trigger axis
@@ -253,14 +288,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
         if (node) [nodes addObject:node];
     }
     if (nodes.count == 0) return [self defaultLayout];
-    BOOL hasAttack = NO;
-    BOOL hasInteract = NO;
-    for (SKControlNode *node in nodes) {
-        hasAttack |= [node.nodeId isEqualToString:@"btn_attack"];
-        hasInteract |= [node.nodeId isEqualToString:@"btn_interact"];
-    }
-    if (!hasAttack) [nodes addObject:[self defaultAttackNode]];
-    if (!hasInteract) [nodes addObject:[self defaultInteractNode]];
+    [self addMissingTo:nodes];
 
     SKTouchLayout *layout = [SKTouchLayout new];
     layout.nodes = nodes;
@@ -272,19 +300,21 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     if (layout.defaultVersion < SKDefaultLayoutVersion) {
-        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution
-        // and Auto rotate player. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
+        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution,
+        // Auto rotate player and the right stick's attack switch. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
         // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
         SKTouchLayout *fresh = [self defaultLayout];
         if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
         fresh.controlsEnabled = layout.controlsEnabled;
         fresh.renderScale = layout.renderScale;
-        BOOL autoRotate = YES;
+        BOOL autoRotate = YES, aimOnly = NO;
         for (SKControlNode *node in layout.nodes) {
             if (node.type == SKControlTypeJoystickLeft) autoRotate = node.autoRotate;
+            if (node.type == SKControlTypeJoystickRight) aimOnly = node.aimOnly;
         }
         for (SKControlNode *node in fresh.nodes) {
             if (node.type == SKControlTypeJoystickLeft) node.autoRotate = autoRotate;
+            if (node.type == SKControlTypeJoystickRight) node.aimOnly = aimOnly;
         }
         [fresh save];
         return fresh;
@@ -333,6 +363,8 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
         out.scale = node.scale;
         out.visible = node.visible;
         out.autoRotate = node.autoRotate;
+        out.fixedBase = node.type == SKControlTypeButton ? nil : @(node.isFixed);
+        out.aimOnly = node.aimOnly;
         [nodes addObject:out];
     }
     shared.nodes = nodes;
@@ -355,12 +387,16 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
             node.scale = state.scale;
             node.visible = state.visible;
             node.autoRotate = state.autoRotate;
+            node.fixedBase = state.fixedBase ?: fresh.fixedBase;
+            node.aimOnly = state.aimOnly;
         } else if (fresh) {
             node.xPercent = fresh.xPercent;
             node.yPercent = fresh.yPercent;
             node.scale = fresh.scale;
             node.visible = fresh.visible;
             node.holdFacing = fresh.holdFacing;
+            node.fixedBase = fresh.fixedBase;
+            node.aimOnly = fresh.aimOnly;
         }
     }
 }

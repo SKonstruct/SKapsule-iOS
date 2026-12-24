@@ -258,8 +258,16 @@ static atomic_int gContextTaken;
 
 int sk_gl_context_taken(void) { return atomic_load(&gContextTaken); }
 
+// Held by the main thread from asking whether the context is taken until it has let go of it.
+static pthread_mutex_t gContextHandover = PTHREAD_MUTEX_INITIALIZER;
+
+void sk_gl_lock_handover(void) { pthread_mutex_lock(&gContextHandover); }
+void sk_gl_unlock_handover(void) { pthread_mutex_unlock(&gContextHandover); }
+
 static void nativeMakeContextCurrent(JNIEnv *env, jclass clazz, jlong window) {
+    sk_gl_lock_handover();
     atomic_store(&gContextTaken, 1);
+    sk_gl_unlock_handover();
     [EAGLContext setCurrentContext:gEAGLContext];
 
     // Dynamically call native GLES glBindFramebuffer to bind the custom FBO on the render thread context.

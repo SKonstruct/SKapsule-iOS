@@ -366,6 +366,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
                                      size:28
                                    weight:UIFontWeightSemibold
                                     color:UIColor.whiteColor];
+    titleLabel.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleTitle1] scaledFontForFont:SKTitleFont(22)];
     titleLabel.accessibilityTraits = UIAccessibilityTraitHeader;
     [self.content addArrangedSubview:wrap];
     [self.content addArrangedSubview:titleLabel];

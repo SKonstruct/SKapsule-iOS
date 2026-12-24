@@ -27,6 +27,11 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 /// on.
 @property (nonatomic, assign) BOOL holdFacing;
 @property (nonatomic, assign) BOOL autoRotate;
+/// Sticks only; nil (saved before the option) means the stick's default: the right one is fixed, the left floats.
+@property (nonatomic, strong) NSNumber *fixedBase;
+@property (nonatomic, assign, readonly) BOOL isFixed;
+/// Right stick only: it turns the player and never attacks.
+@property (nonatomic, assign) BOOL aimOnly;
 @end
 
 @interface SKTouchLayout : NSObject

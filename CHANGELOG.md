@@ -4,6 +4,35 @@ Notable changes per release. Versions are the git tags the IPAs are built from
 (`vX.Y.Z` → `SKapsule.ipa` on that release). Before releasing, rename **Unreleased** to the new
 version: the Release workflow publishes that section as the release notes.
 
+## 2.1.3
+
+### Added
+
+- **Map button**: opens and closes the game's map, top right. Like the other combat buttons it shows in a level.
+- **Floating or fixed sticks**: in the controls editor, tap a stick and switch **Floating** on or off.
+- **Right stick can aim only**: tap it in the editor and turn **Attack when held** off; the stick then only turns your knight, and you attack with the Attack button.
+
+### Changed
+
+- **The right stick is now fixed by default, and larger**: it shows as a plain circle that stays put. A size you set yourself is kept.
+- **Titles use the SKonstruct typeface**, as on the website.
+- **Charged attacks can be felt**: holding the right stick in a level pulses once it has been held a moment, and clicks when you let go.
+- **A private server's saved password is better hidden**: it no longer sits in the game's environment. Code mods still run inside the game, so only install ones you trust.
+
+### Fixed
+
+- **Launch stays off until the app has finished setting up**, also when mods are applied right after an app update.
+- **Leaving the app while the game starts, or taking a while to sign in to Steam,** no longer shows "Spiral Knights did not finish starting".
+- **A slow or missing connection no longer hangs the updater**: a downloaded game still starts, and a download that times out is tried once more.
+- **Steam sign-in shows a new code after a dropped connection** instead of giving up.
+- **An approved Steam sign-in survives a dropped connection**, so you do not have to scan again.
+- **Logging back in after Steam's connection drops** no longer needs a restart.
+- **Stuck updates give up sooner on a dead connection.**
+- **Sharp HUD with shader effects**: the world no longer shows through the game's windows, and the effects no longer flicker on and off.
+- **The game's right edge is no longer cut off** with "Avoid screen edges" on.
+- **An out-of-date game updates again** instead of stopping with "The game's updater stopped responding".
+- **Resetting or removing mods on an out-of-date game** now says to launch the game once to update it.
+- **Steam sign-in**: the sign-in screen can no longer come back over the game after a reconnect, and a damaged saved key no longer blocks signing in for good.
 
 ## 2.1.2
 

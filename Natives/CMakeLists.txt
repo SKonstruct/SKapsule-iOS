@@ -108,6 +108,7 @@ endif()
 target_link_libraries(SKapsule
   "-framework CoreFoundation"
   "-framework CoreGraphics"
+  "-framework CoreText"
   "-framework QuartzCore"
   "-framework OpenGLES"
   "-framework UIKit"

@@ -3,7 +3,7 @@
 Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conclusions only; update in the same pass as the change.
 
 ## Licence and history
-- GPL-3.0, not MIT: `dyld_bypass_validation.m`, `utils.m/.h` and `assets/skapsule-jit.js` are adapted from Amethyst-iOS (GPL-3.0). The Android app and the bootstrap/frenchpress forks stay MIT, which GPL-3.0 can include.
+- GPL-3.0, not MIT: `dyld_bypass_validation.m`, `utils.m/.h` and `assets/skapsule-jit.js` are adapted from Amethyst-iOS (GPL-3.0). The Android app is PolyForm Noncommercial (not shippable inside this app as-is); bootstrap, frenchpress and skgfx are MPL-2.0, which GPL-3.0 can include (never add MPL Exhibit B). Names, logo and icons are all rights reserved.
 - History was squashed to one commit to drop device identifiers and local paths. Never add UDIDs, device IDs, home paths or personal email to commits or docs; `make deploy` needs `DEVICE_ID=` explicitly.
 
 ## JIT on iOS 26 (as of 2026-11)
@@ -23,7 +23,7 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 
 ## Steam sign-in, combat buttons, Discord, layout share, cursor (as of 2026-11-30)
 - Same mechanisms as the Android app (see its `.claude/memory.md`). iOS specifics: the sign-in shows in portrait via `signInInPortrait`; combat buttons were only syntax-checked with clang, never run on a device; the cursor goes `glfw_ios.m` -> notification -> `GameViewController`; layout share is `Natives/SKLayoutShare.{h,m}` and `SKLayoutLibrary.{h,m}` plus a category in `SKTouchControls`; `make test` guards the format.
-- The iOS simulator checked the editor UI only; in-game floating sticks and the Layouts library were not run on a device.
+- The iOS simulator checked the editor UI only; in-game sticks and the Layouts library were not run on a device.
 
 ## Simulator tips
 - idb taps on `UISwitch` need `--duration 0.25`.
@@ -87,3 +87,27 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 
 ## Live events request (as of 2026-12-20)
 - `/server-list/` answers 200 with body `500` unless the User-Agent is KnightLauncher's Chrome 23 string and `machineId` is a v3 UUID. Ours is random per install (`machine_id` default), not derived from the device (KL hashes firmware ids plus its own random key). Only that request sends the UA. See the Android memory. It also answers `500` to an IP that has not called `GET /status/` first (checked through fresh proxy IPs: list 500 until /status/, then 200, even for a new id; `/player-count/` does not unlock it). KL does this at start, so every fetch greets `/status/` first and ignores the answer. A failed or non-feed answer is logged.
+
+## Stick options and map button (as of 2026-12-23)
+- Same rules as Android (its `.claude/memory.md`): `fixedBase`/`aimOnly` in the saved layout and share format, `+addMissingTo:` migration, `btn_map` (GLFW 66), charge pulses in a level. The editor and the right stick dialog were checked in the simulator; in-game behaviour and haptics were not.
+
+## Stale installs (as of 2026-12-23)
+- The shared bootstrap's `HeadlessGetdown` overrides stop getdown hanging on the CDN's 403 for dropped versions (see the Android memory). Verified on both apps (iOS in the simulator).
+
+## Launch gating and boot watchdog (as of 2026-12-24)
+- `runtimeReady` gates `setButtonsEnabled:`, because a mod sync or reset can end while the runtime is still unpacking. The boot watchdog is paused in the background and restarts while the Steam sign-in is up.
+
+## Sharp HUD and surface size (as of 2026-12-24)
+- The safe area can settle after the JVM started (a portrait launch: 2562 px wide, then 2691), and the game is told at once. `viewDidLayoutSubviews` must then rebuild the drawable, or the right edge is cut off and Sharp HUD never finds the HUD start (the rule is in the Android memory).
+- Titles use `SKTitleFont` (`utils.m`, Unbounded from the asset catalog's `TitleFont` data set).
+
+## Headless getdown dead ends (as of 2026-12-24)
+- `SkBootstrap` runs getdown a second time when the failure says "timed out"; any other failure is final.
+- Getdown's proxy paths never call fail or exit, so headless waited out the stall limit. The shared `HeadlessGetdown.detectProxy` never gives up (403, or the 5 s probe missing) and `requestProxyInfo` fails. Offline, an installed game still launches and a fresh one fails with `m.init_error`.
+- Offline Steam QR retries wait 2 s times the attempt number (about 30 s in all).
+
+## What mods can read (as of 2026-12-23)
+- Code mods run inside the game's JVM: nothing the game holds or can read is safe from a deliberate one; hiding only stops casual reads. The saved web password reaches `SkBootstrap` once through `nativeTakeWebLogin`, never the environment or argv. The Steam token file and its key are still readable.
+- Steam: the token is saved as soon as the user approves, `logOnAgain` retries a cut-off logon, and `getAuthSessionTicket` reopens a dropped connection with the stored token (reconnect checked once in the iOS simulator by forcing `client.disconnect()`; not with a real network change).
+- iOS: nothing may clear the held login after registering the natives; the game takes it much later.
+- If `idb` cannot find its companion, set `IDB_COMPANION=/tmp/idb/<udid>_companion.sock`.

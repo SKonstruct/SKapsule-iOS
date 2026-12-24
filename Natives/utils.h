@@ -9,6 +9,9 @@ extern BOOL isJailbroken;
 /// beside the island).
 UIEdgeInsets SKGameSafeAreaInsets(UIView *view);
 
+/// Unbounded, the titles' typeface. Wider than the system font: about 0.8 of its size takes the same room.
+UIFont *SKTitleFont(CGFloat size);
+
 BOOL isJITEnabled(BOOL checkCSFlags);
 BOOL skDebuggerAttached(void);
 id getEntitlementValue(NSString *key);
