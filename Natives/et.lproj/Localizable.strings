@@ -332,6 +332,7 @@
 "That code was not accepted." = "Seda koodi ei aktsepteeritud.";
 
 "Haptic feedback" = "Haptiline tagasiside";
+"Global haptic feedback" = "Üldine haptiline tagasiside";
 
 "Web Tools" = "Veebitööriistad";
 
@@ -446,6 +447,8 @@
 "too many mods with this name" = "liiga palju selle nimega modisid";
 "v%1$@" = "v%1$@";
 "Event effects" = "Sündmusefektid";
+"Shader effects, event effects and haptics are off while Low Power Mode is on" = "Varjundiefektid, sündmusefektid ja haptiline tagasiside on väljas, kuni energiasäästurežiim on sees";
+"Event music" = "Sündmuste muusika";
 "Silverweave" = "Silverweave [BETA]";
 "Launch the game once first: Silverweave uses its files." = "Käivita mäng esmalt korra: Silverweave kasutab selle faile.";
 "Checking Silverweave…" = "Silverweave’i kontrollimine…";

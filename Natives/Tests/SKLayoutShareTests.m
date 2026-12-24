@@ -23,7 +23,6 @@ static NSSet<NSString *> *KnownIds(void) {
         @"joy_move",
         @"joy_face",
         @"btn_esc",
-        @"btn_strafe",
         @"btn_interact",
         @"btn_defend",
         @"btn_dodge",
@@ -78,12 +77,13 @@ int main(int argc, const char *argv[]) {
             CHECK(data != nil, "fixture present");
             SKSharedLayout *l = Parse(data, NULL);
             CHECK(l != nil, [[file stringByAppendingString:@" parses"] UTF8String]);
-            CHECK(l.nodes.count == 16, "all 16 known nodes");
+            CHECK(l.nodes.count == 15, "all 15 known nodes");
             CHECK([l nodeForId:@"btn_future"] == nil, "an id this build lacks is ignored");
             SKSharedNode *esc = [l nodeForId:@"btn_esc"];
             CHECK(esc && fabs(esc.xPercent - 0.12) < 1e-6 && fabs(esc.scale - 1.5) < 1e-6,
                   "values survive (floats widened to doubles)");
-            CHECK([l nodeForId:@"btn_strafe"].visible == NO, "visibility survives");
+            CHECK([l nodeForId:@"btn_strafe"] == nil, "the retired Strafe button is ignored");
+            CHECK([l nodeForId:@"btn_item4"] && ![l nodeForId:@"btn_item4"].visible, "visibility survives");
             CHECK(fabs(l.globalOpacity - 0.55) < 1e-6 && l.actionBarVisible, "opacity and Show Buttons survive");
         }
 

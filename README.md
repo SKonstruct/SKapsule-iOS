@@ -140,7 +140,7 @@ Guard code when asked; the password is only used to sign in and is never saved. 
 their size, their opacity and the render resolution. The left stick has **Auto rotate player**: off, it never turns
 the player; only the right stick (or a tap on the screen) does. Each stick has **Floating** (on for the left, off for
 the right, which is then a fixed circle), and the right stick has **Attack when held**: off, it only aims. In a level,
-holding it to charge gives haptic pulses, and **Map** (top right) opens the game's map. In game, the eye beside ⚙ turns **Show Controls** on and off (ESC and the keyboard button stay), and the combat buttons show only in a level. **Layouts…** in the same panel keeps named
+holding it to charge gives haptic pulses (each control has its own **Haptic feedback** switch, the sidebar one for all), and **Map** (top right) opens the game's map. In game, the eye beside ⚙ turns **Show Controls** on and off (ESC and the keyboard button stay), and the combat buttons show only in a level. **Layouts…** in the same panel keeps named
 presets and exports or imports a layout as a `.json` file, which also works with SKapsule for Android.
 Bluetooth controllers and keyboards are supported, and so are mice and trackpads on iPad (less tested).
 

@@ -249,6 +249,13 @@ static UIColor *Hairline(void) { return [UIColor colorWithWhite:1 alpha:0.14]; }
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    __weak typeof(self) weakSelf = self;
+    [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoPowerStateDidChangeNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) {
+                                                  if (weakSelf.view.window) [weakSelf applyEventTheme];
+                                                }];
     SKInstallGround(self.view);
     self.status = SKModsStatusAll;
     self.tag = @"";
@@ -324,6 +331,11 @@ static UIColor *Hairline(void) { return [UIColor colorWithWhite:1 alpha:0.14]; }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self applyEventTheme];
+    if (self.data && !self.busy) [self refresh];
+}
+
+- (void)applyEventTheme {
     BOOL glass = [SKEventTheme syncOnHost:self.view];
     if (glass != self.glass) {
         self.glass = glass;
@@ -333,7 +345,6 @@ static UIColor *Hairline(void) { return [UIColor colorWithWhite:1 alpha:0.14]; }
         [self render];
         [self.table reloadData];
     }
-    if (self.data && !self.busy) [self refresh];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {

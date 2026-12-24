@@ -332,6 +332,7 @@
 "That code was not accepted." = "そのコードは承認されませんでした。";
 
 "Haptic feedback" = "触覚フィードバック";
+"Global haptic feedback" = "触覚フィードバック(全体)";
 
 "Web Tools" = "ウェブツール";
 
@@ -446,6 +447,8 @@
 "too many mods with this name" = "この名前のMODが多すぎます";
 "v%1$@" = "v%1$@";
 "Event effects" = "イベントエフェクト";
+"Shader effects, event effects and haptics are off while Low Power Mode is on" = "低電力モードがオンの間は、シェーダー効果、イベントエフェクト、触覚フィードバックがオフになります";
+"Event music" = "イベント音楽";
 "Silverweave" = "Silverweave [BETA]";
 "Launch the game once first: Silverweave uses its files." = "先にゲームを一度起動してください。Silverweaveはそのファイルを使用します。";
 "Checking Silverweave…" = "Silverweaveを確認中…";

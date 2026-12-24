@@ -32,6 +32,8 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 @property (nonatomic, assign, readonly) BOOL isFixed;
 /// Right stick only: it turns the player and never attacks.
 @property (nonatomic, assign) BOOL aimOnly;
+/// Stored inverted, as holdFacing, so a layout saved before the option vibrates.
+@property (nonatomic, assign) BOOL hapticsOff;
 @end
 
 @interface SKTouchLayout : NSObject

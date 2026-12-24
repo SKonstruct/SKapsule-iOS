@@ -332,6 +332,7 @@
 "That code was not accepted." = "该验证码未被接受。";
 
 "Haptic feedback" = "触觉反馈";
+"Global haptic feedback" = "全局触觉反馈";
 
 "Web Tools" = "网络工具";
 
@@ -446,6 +447,8 @@
 "too many mods with this name" = "同名模组过多";
 "v%1$@" = "v%1$@";
 "Event effects" = "活动特效";
+"Shader effects, event effects and haptics are off while Low Power Mode is on" = "低电量模式开启时，着色器特效、活动特效和触觉反馈会关闭";
+"Event music" = "活动音乐";
 "Silverweave" = "Silverweave [BETA]";
 "Launch the game once first: Silverweave uses its files." = "请先启动一次游戏：Silverweave需要使用其文件。";
 "Checking Silverweave…" = "正在检查Silverweave…";

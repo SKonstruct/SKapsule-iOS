@@ -44,6 +44,13 @@ static SKWebSite *SKMakeSite(NSString *name, NSString *host, NSString *url, NSSt
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    __weak typeof(self) weakSelf = self;
+    [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoPowerStateDidChangeNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) {
+                                                  if (weakSelf.view.window) [weakSelf applyEventTheme];
+                                                }];
     SKInstallGround(self.view);
     self.sites = @[
         SKMakeSite(@"Auction House", @"sk-ah.com", @"https://sk-ah.com/",
@@ -135,6 +142,10 @@ static SKWebSite *SKMakeSite(NSString *name, NSString *host, NSString *url, NSSt
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self applyEventTheme];
+}
+
+- (void)applyEventTheme {
     BOOL glass = [SKEventTheme syncOnHost:self.view];
     for (UIView *row in self.rows)
         [SKEventTheme setGlass:glass onCard:row restoreColor:[UIColor colorWithWhite:0x26 / 255.0 alpha:1]];

@@ -4,6 +4,7 @@
 #import "JavaLauncher.h"
 #import "NativeBridge.h"
 #import "SKBrandLogo.h"
+#import "SKEventMusic.h"
 #import "SKEventTheme.h"
 #import "SKBuiltinJIT.h"
 #import "SKInstaller.h"
@@ -403,6 +404,15 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
                                            selector:@selector(resumeBootWatchdog)
                                                name:UIApplicationWillEnterForegroundNotification
                                              object:nil];
+    // Low Power Mode can come on in the middle of a game; it holds the shader effects back.
+    __weak typeof(self) weakSelf = self;
+    [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoPowerStateDidChangeNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) {
+                                                  typeof(self) game = weakSelf;
+                                                  if (game && SKGfxShaderEffects()) [game touchOverlayDidChangeGfx:game.touchControls];
+                                                }];
     [self migrateChromeLayoutOnce];
     [self setupFpsPill];
     if (self.editorClass.length) [self setupEditorMode];
@@ -488,7 +498,6 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
         [self.bootStatus.trailingAnchor constraintEqualToAnchor:self.bootOverlay.trailingAnchor constant:-32],
     ]];
 
-    __weak typeof(self) weakSelf = self;
     self.signInTask = UIBackgroundTaskInvalid;
 
     [SKNativeBridge setBootStatusHandler:^(NSString *message) {
@@ -498,6 +507,7 @@ static UIColor *skBrandError(void) { return skBrand(0xFF7B72); }
     }];
 
     [SKNativeBridge setRenderReadyHandler:^{
+      [SKEventMusic stop];
       [UIApplication sharedApplication].idleTimerDisabled = YES;
       [weakSelf.bootWatchdog invalidate];
       weakSelf.bootWatchdog = nil;
@@ -1496,6 +1506,7 @@ static BOOL skJITReady(void) {
         if (!skJITTrapWasSkipped())
             self.bootStatus.text = [NSString stringWithFormat:NSLocalizedString(@"JVM exited (code %d)", nil), ret];
         [self.spinner stopAnimating];
+        [SKEventMusic stop];
         [self endPortraitSignInPhase];
       });
     });
@@ -1662,7 +1673,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     float scale = self.editorClass.length ? 1.0f : (float)self.layoutRenderScale;
     int sharpen = SKGfxSharpenPercent();
     BOOL hud = SKGfxSharpHud();
-    BOOL fx = !self.editorClass.length && SKGfxShaderEffects();  // the effect chain would redirect the canvas's viewport
+    BOOL fx = !self.editorClass.length && SKGfxShaderEffects() && !SKLowPowerMode();  // the effect chain would redirect the canvas's viewport
     self.gfxOffscreen = !self.editorClass.length && SKGfxUsesOffscreen(scale, sharpen, hud, fx);
     CGFloat screenScale = UIScreen.mainScreen.scale;
     // The editors' 3D view stays at full resolution; only their Swing screen is shrunk.
@@ -1857,6 +1868,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                             @"assign it to SKapsule, then enable JIT again.",
                                             nil);
                                         [self.spinner stopAnimating];
+                                        [SKEventMusic stop];
                                       }];
 }
 
@@ -1871,6 +1883,7 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                              @"Share Logs from the launcher sidebar to report it.",
                                              nil);
     [self.spinner stopAnimating];
+    [SKEventMusic stop];
     SKReportFailure(@"boot_timeout", @"no first frame or progress within 90s of JVM launch", nil);
 }
 

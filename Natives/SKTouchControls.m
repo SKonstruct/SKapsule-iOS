@@ -76,6 +76,7 @@ static SKControlType SKControlTypeFromString(NSString *string) {
         @"holdFacing": @(self.holdFacing),
         @"label": self.label ?: @"",
         @"aimOnly": @(self.aimOnly),
+        @"hapticsOff": @(self.hapticsOff),
     } mutableCopy];
     dict[@"fixedBase"] = self.fixedBase;
     return dict;
@@ -121,6 +122,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     node.isToggle = [dict[@"isToggle"] boolValue];
     node.holdFacing = [dict[@"holdFacing"] boolValue];
     node.aimOnly = [dict[@"aimOnly"] boolValue];
+    node.hapticsOff = [dict[@"hapticsOff"] boolValue];
     node.fixedBase = [dict[@"fixedBase"] isKindOfClass:NSNumber.class] ? dict[@"fixedBase"] : nil;
     node.label = SKLabelForNode(nodeId, dict[@"label"]);
     CGFloat scale = [dict[@"scale"] doubleValue];
@@ -156,7 +158,7 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     return attack;
 }
 
-/// E, the game's interact key (The Watch objects), below Strafe. Added to older layouts. Keep values identical to
+/// E, the game's interact key (The Watch objects), below the attacks. Added to older layouts. Keep values identical to
 /// Android's (TouchControlModels.kt).
 + (SKControlNode *)defaultInteractNode {
     SKControlNode *interact = [self nodeWithId:@"btn_interact" type:SKControlTypeButton label:@"E" x:0.36 y:0.83];
@@ -171,8 +173,9 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     return map;
 }
 
-/// Fills what an earlier version's save lacks, moving nothing the player placed.
+/// Fills what an earlier version's save lacks and drops the retired Strafe button, moving nothing the player placed.
 + (void)addMissingTo:(NSMutableArray<SKControlNode *> *)nodes {
+    [nodes filterUsingPredicate:[NSPredicate predicateWithFormat:@"nodeId != %@", @"btn_strafe"]];
     NSMutableSet<NSString *> *ids = [NSMutableSet set];
     for (SKControlNode *node in nodes) {
         [ids addObject:node.nodeId];
@@ -219,10 +222,11 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     esc.keyCode = 256;  // GLFW_KEY_ESCAPE
     add(esc);
 
-    SKControlNode *strafe = [self nodeWithId:@"btn_strafe" type:SKControlTypeButton label:@"Strafe" x:0.36 y:0.72];
-    strafe.buttonCode = 10;  // right thumb
-    strafe.isToggle = YES;
-    add(strafe);
+    // The Strafe button is retired for now. To bring it back, restore these lines and stop addMissingTo: removing it.
+    // SKControlNode *strafe = [self nodeWithId:@"btn_strafe" type:SKControlTypeButton label:@"Strafe" x:0.36 y:0.72];
+    // strafe.buttonCode = 10;  // right thumb
+    // strafe.isToggle = YES;
+    // add(strafe);
 
     add([self defaultInteractNode]);
     add([self defaultMapNode]);
@@ -301,20 +305,23 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     if (layout.defaultVersion < SKDefaultLayoutVersion) {
         // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution,
-        // Auto rotate player and the right stick's attack switch. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
+        // Auto rotate player, the right stick's attack switch and haptics. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
         // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
         SKTouchLayout *fresh = [self defaultLayout];
         if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
         fresh.controlsEnabled = layout.controlsEnabled;
         fresh.renderScale = layout.renderScale;
         BOOL autoRotate = YES, aimOnly = NO;
+        NSMutableSet<NSString *> *hapticsOff = [NSMutableSet set];
         for (SKControlNode *node in layout.nodes) {
             if (node.type == SKControlTypeJoystickLeft) autoRotate = node.autoRotate;
             if (node.type == SKControlTypeJoystickRight) aimOnly = node.aimOnly;
+            if (node.hapticsOff) [hapticsOff addObject:node.nodeId];
         }
         for (SKControlNode *node in fresh.nodes) {
             if (node.type == SKControlTypeJoystickLeft) node.autoRotate = autoRotate;
             if (node.type == SKControlTypeJoystickRight) node.aimOnly = aimOnly;
+            node.hapticsOff = [hapticsOff containsObject:node.nodeId];
         }
         [fresh save];
         return fresh;

@@ -1,4 +1,6 @@
 #import "SKEventTheme.h"
+#import "SKGfxSettings.h"
+#import "SKEventMusic.h"
 #import "SKNewsFeed.h"
 #import "SKSnowView.h"
 
@@ -167,8 +169,12 @@ static const NSInteger kCapTag = 0x434150;
     return [[self activeKind] isEqualToString:kWinterfest] ? @"BootBackgroundWinterfest" : @"BootBackground";
 }
 
++ (NSString *)musicName {
+    return [[self activeKind] isEqualToString:kWinterfest] ? @"EventMusicWinterfest" : nil;
+}
+
 + (BOOL)animating {
-    return [self activeKind] != nil && !UIAccessibilityIsReduceMotionEnabled();
+    return [self activeKind] != nil && !SKLowPowerMode() && !UIAccessibilityIsReduceMotionEnabled();
 }
 
 + (SKSnowView *)snowOnHost:(UIView *)host {
@@ -190,6 +196,7 @@ static const NSInteger kCapTag = 0x434150;
         snow = nil;
     }
     [snow resume];
+    [SKEventMusic sync];
     return on;
 }
 

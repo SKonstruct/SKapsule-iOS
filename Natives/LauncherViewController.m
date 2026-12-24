@@ -17,6 +17,7 @@
 #import "SKTouchControls.h"
 #import "SKModsViewController.h"
 #import "SKEditorsPack.h"
+#import "SKEventMusic.h"
 #import "SKEventTheme.h"
 #import "SKSnowView.h"
 #import "SKWebToolsViewController.h"
@@ -53,14 +54,15 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, assign) BOOL newsImagesPurged;
 @property (nonatomic, strong) UIColor *newsChipColor;
 @property (nonatomic, strong) UIView *splash;
-@property (nonatomic, strong) SKBrandLogoView *splashLogo;
+@property (nonatomic, strong) SKBrandLogoView *titleLogo;
 @property (nonatomic, copy) NSArray<UIView *> *splashTargets;
 @property (nonatomic, copy) NSArray<NSArray *> *splashOriginals;
 @property (nonatomic, assign) BOOL splashReady, splashRevealed, splashStarted, splashMinDone;
 @property (nonatomic, assign) NSInteger servicePlayers;
 @property (nonatomic, assign) NSInteger liveSteamPlayers;
 @property (nonatomic, assign) NSInteger previewSteamPlayers;
-@property (nonatomic, strong) UILabel *titleLabel;
+@property (nonatomic, strong) UILabel *titleLabel, *lowPowerNote, *eventMusicLabel;
+@property (nonatomic, strong) UISlider *eventMusicSlider;
 @property (nonatomic, copy) NSString *updateURL;
 @property (nonatomic, strong) UIButton *updateButton;
 @property (nonatomic, strong) UIButton *checkUpdatesButton;
@@ -93,6 +95,9 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, copy) NSArray<NSLayoutConstraint *> *landscapeConstraints;
 @property (nonatomic, assign) BOOL landscapeLayoutActive;
 @end
+
+/// Between the logo and the title.
+static const CGFloat kTitleGap = 10;
 
 @implementation LauncherViewController
 
@@ -166,7 +171,24 @@ static const float kPlayerEstimateMult = 1.4f;
     titleLabel.font = SKTitleFont(25);
     titleLabel.textAlignment = NSTextAlignmentCenter;
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    titleLabel.adjustsFontSizeToFitWidth = YES;
+    titleLabel.minimumScaleFactor = 0.7;
     [self.view addSubview:titleLabel];
+
+    self.titleLogo = [[SKBrandLogoView alloc] init];
+    self.titleLogo.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:self.titleLogo];
+    // Left and right, never mirrored: the title comes out from behind the logo, left to right.
+    UILayoutGuide *titleGroup = [[UILayoutGuide alloc] init];
+    [self.view addLayoutGuide:titleGroup];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.titleLogo.heightAnchor constraintEqualToConstant:34],
+        [self.titleLogo.widthAnchor constraintEqualToAnchor:self.titleLogo.heightAnchor multiplier:SKBrandLogoBox.width / SKBrandLogoBox.height],
+        [self.titleLogo.centerYAnchor constraintEqualToAnchor:titleLabel.centerYAnchor],
+        [titleLabel.leftAnchor constraintEqualToAnchor:self.titleLogo.rightAnchor constant:kTitleGap],
+        [titleGroup.leftAnchor constraintEqualToAnchor:self.titleLogo.leftAnchor],
+        [titleGroup.rightAnchor constraintEqualToAnchor:titleLabel.rightAnchor],
+    ]];
 
     NSString *verStr = @CONFIG_VERSION;
     titleLabel.text = [NSString stringWithFormat:@"SKapsule v%@", verStr];
@@ -485,6 +507,16 @@ static const float kPlayerEstimateMult = 1.4f;
     [stackView addArrangedSubview:self.ramFreeLabel];
     [self refreshRamLabels];
 
+    self.lowPowerNote = [[UILabel alloc] init];
+    self.lowPowerNote.text = NSLocalizedString(@"Shader effects, event effects and haptics are off while Low Power Mode is on", nil);
+    self.lowPowerNote.textColor = [UIColor colorWithWhite:0.67 alpha:1.0];
+    self.lowPowerNote.font = [UIFont systemFontOfSize:12];
+    self.lowPowerNote.numberOfLines = 0;
+    UIStackView *noteRow = [[UIStackView alloc] initWithArrangedSubviews:@[ self.lowPowerNote ]];
+    noteRow.layoutMarginsRelativeArrangement = YES;
+    noteRow.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 8, 0, 8);
+    [stackView addArrangedSubview:noteRow];
+
     self.shaderEffectsSwitch = [[UISwitch alloc] init];
     [self.shaderEffectsSwitch addTarget:self
                                  action:@selector(onShaderEffectsChanged:)
@@ -502,11 +534,29 @@ static const float kPlayerEstimateMult = 1.4f;
                                                        switchView:self.eventEffectsSwitch
                                                         tintColor:themeColor]];
 
+    self.eventMusicLabel = [[UILabel alloc] init];
+    self.eventMusicLabel.textColor = UIColor.whiteColor;
+    self.eventMusicLabel.font = [UIFont systemFontOfSize:14];
+    self.eventMusicSlider = [[UISlider alloc] init];
+    self.eventMusicSlider.maximumValue = 100;
+    self.eventMusicSlider.minimumTrackTintColor = themeColor;
+    self.eventMusicSlider.accessibilityLabel = NSLocalizedString(@"Event music", nil);
+    [self.eventMusicSlider addTarget:self
+                              action:@selector(onEventMusicChanged:)
+                    forControlEvents:UIControlEventValueChanged];
+    UIStackView *music = [[UIStackView alloc]
+        initWithArrangedSubviews:@[ self.eventMusicLabel, self.eventMusicSlider ]];
+    music.axis = UILayoutConstraintAxisVertical;
+    music.spacing = 4;
+    music.layoutMarginsRelativeArrangement = YES;
+    music.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 8, 8, 8);
+    [stackView addArrangedSubview:music];
+
     self.hapticsSwitch = [[UISwitch alloc] init];
     [self.hapticsSwitch addTarget:self
                            action:@selector(onHapticsChanged:)
                  forControlEvents:UIControlEventValueChanged];
-    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Haptic feedback", nil)
+    [stackView addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Global haptic feedback", nil)
                                                        switchView:self.hapticsSwitch
                                                         tintColor:themeColor]];
 
@@ -623,7 +673,8 @@ static const float kPlayerEstimateMult = 1.4f;
     ]];
 
     self.portraitConstraints = @[
-        [titleLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [titleGroup.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [titleGroup.widthAnchor constraintLessThanOrEqualToAnchor:self.view.widthAnchor constant:-32],
         [titleLabel.bottomAnchor constraintEqualToAnchor:self.subtitleLabel.topAnchor constant:-4],
         [self.subtitleLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [self.subtitleLabel.bottomAnchor constraintEqualToAnchor:self.serverStack.topAnchor constant:-30],
@@ -665,7 +716,8 @@ static const float kPlayerEstimateMult = 1.4f;
         [rightGroup.topAnchor constraintEqualToAnchor:self.serverStack.topAnchor],
         [rightGroup.bottomAnchor constraintEqualToAnchor:self.jitStatusButton.bottomAnchor],
         [rightGroup.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
-        [titleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
+        [titleGroup.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
+        [titleGroup.widthAnchor constraintLessThanOrEqualToAnchor:leftColumn.widthAnchor constant:-32],
         [titleLabel.bottomAnchor constraintEqualToAnchor:self.subtitleLabel.topAnchor constant:-4],
         [self.subtitleLabel.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
         [self.updateButton.centerXAnchor constraintEqualToAnchor:leftColumn.centerXAnchor],
@@ -691,6 +743,14 @@ static const float kPlayerEstimateMult = 1.4f;
 
     [self setButtonsEnabled:NO];
     [self installSplash];
+    __weak typeof(self) weakHome = self;
+    [NSNotificationCenter.defaultCenter addObserverForName:NSProcessInfoPowerStateDidChangeNotification
+                                                    object:nil
+                                                     queue:NSOperationQueue.mainQueue
+                                                usingBlock:^(NSNotification *note) {
+                                                  [weakHome refreshGraphicsSettings];
+                                                  if (weakHome.view.window) [weakHome applyEventTheme];
+                                                }];
     [self fetchPlayerCount];
     [self fetchNews];
     [self checkForUpdate];
@@ -947,22 +1007,42 @@ static const float kPlayerEstimateMult = 1.4f;
 
 /// The editor's Settings page changes the same setting, so it is read again whenever the launcher appears.
 - (void)refreshGraphicsSettings {
-    self.shaderEffectsSwitch.on = SKGfxShaderEffects();
-    self.eventEffectsSwitch.on = [SKEventTheme enabled];
-    self.hapticsSwitch.on = SKHapticsEnabled();
+    BOOL saving = SKLowPowerMode();
+    self.shaderEffectsSwitch.on = SKGfxShaderEffects() && !saving;
+    self.eventEffectsSwitch.on = [SKEventTheme enabled] && !saving;
+    self.hapticsSwitch.on = SKHapticsEnabled() && !saving;
+    self.shaderEffectsSwitch.enabled = self.eventEffectsSwitch.enabled = self.hapticsSwitch.enabled = !saving;
+    self.lowPowerNote.superview.hidden = !saving;
+    self.eventMusicSlider.enabled = self.eventEffectsSwitch.on;
+    self.eventMusicSlider.value = [SKEventMusic volume];
+    self.eventMusicLabel.alpha = self.eventMusicSlider.enabled ? 1 : 0.4;
+    [self refreshEventMusicLabel];
 }
 
 - (void)onHapticsChanged:(UISwitch *)sender {
     SKSetHapticsEnabled(sender.on);
 }
 
+- (void)refreshEventMusicLabel {
+    self.eventMusicLabel.text =
+        [NSString stringWithFormat:@"%@: %ld%%", NSLocalizedString(@"Event music", nil), (long)[SKEventMusic volume]];
+}
+
+- (void)onEventMusicChanged:(UISlider *)sender {
+    [SKEventMusic setVolume:lroundf(sender.value)];
+    [self refreshEventMusicLabel];
+}
+
 - (void)onEventEffectsChanged:(UISwitch *)sender {
     [SKEventTheme setEnabled:sender.on];
+    [self refreshGraphicsSettings];
     [self applyEventTheme];
 }
 
 /// Snow behind the home controls while an event runs; the server picker and JIT pill turn to glass over it.
 - (void)applyEventTheme {
+    // The news can arrive after the game has taken the screen.
+    if ([self.presentedViewController isKindOfClass:GameViewController.class] && !self.presentedViewController.beingDismissed) return;
     BOOL on = [SKEventTheme syncOnHost:self.view];
     [SKEventTheme setGlass:on onCard:self.serverSelectorBox restoreColor:UIColor.clearColor];
     [SKEventTheme setGlass:on onCard:self.jitStatusButton restoreColor:UIColor.clearColor];
@@ -1081,10 +1161,12 @@ static const float kPlayerEstimateMult = 1.4f;
 
 #pragma mark - Splash
 
-/// The launch screen is the glyph on the ground; this overlay starts from the same picture, loops while the home screen
-/// settles (news in, 1.5 s at most), then the glyph flashes and lifts away as the home controls rise into place.
+/// The launch screen is the glyph on the ground; the home screen's own logo starts from the same picture and loops while
+/// the screen settles (news in, 1.5 s at most). Then it flies to its place beside the title, its pieces lock together,
+/// the title slides out from behind it and the other controls rise.
 /// Once per process: the launcher view appears again after every game and every sheet.
 static BOOL sSplashPlayed;
+static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.05;
 
 - (void)installSplash {
     if (sSplashPlayed || UIAccessibilityIsReduceMotionEnabled()) return;
@@ -1092,16 +1174,16 @@ static BOOL sSplashPlayed;
     self.splash = [[UIView alloc] initWithFrame:self.view.bounds];
     self.splash.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.splash.backgroundColor = [UIColor colorNamed:@"LaunchBackground"] ?: [UIColor colorWithWhite:0.086 alpha:1];
-    CGSize size = [SKBrandLogoView defaultSize];
-    self.splashLogo = [[SKBrandLogoView alloc] initWithFrame:CGRectMake(0, 0, size.width, size.height)];
-    self.splashLogo.center = CGPointMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds));
-    self.splashLogo.autoresizingMask = UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin |
-                                       UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-    [self.splash addSubview:self.splashLogo];
+    // Above the ground without leaving its place among the subviews.
+    self.titleLogo.layer.zPosition = 1;
+    self.titleLabel.alpha = 0;
 
     NSMutableArray *targets = [NSMutableArray array], *originals = [NSMutableArray array];
+    UIView *ground = self.view.subviews.firstObject;
     for (UIView *v in [self.view.subviews copy]) {
-        if (v == self.sidebarView || v == self.dimmingView || v == self.splash || [v isKindOfClass:SKSnowView.class]) continue;
+        if (v == ground || v == self.sidebarView || v == self.dimmingView || v == self.titleLogo ||
+            v == self.titleLabel || [v isKindOfClass:SKSnowView.class])
+            continue;
         [targets addObject:v];
         [originals addObject:@[ @(v.alpha), [NSValue valueWithCGAffineTransform:v.transform] ]];
         v.alpha = 0;
@@ -1114,7 +1196,7 @@ static BOOL sSplashPlayed;
 - (void)startSplash {
     if (!self.splash || self.splashStarted) return;
     self.splashStarted = YES;
-    [self.splashLogo startLoop];
+    [self.titleLogo startLoop];
     __weak typeof(self) weakSelf = self;
     // A slow network must not hold the screen.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -1137,13 +1219,31 @@ static BOOL sSplashPlayed;
     if (!self.splash || self.splashRevealed || !self.splashStarted || !self.splashReady || !self.splashMinDone) return;
     self.splashRevealed = YES;
     __weak typeof(self) weakSelf = self;
-    [self.splashLogo playExitWithCompletion:nil];
-    // The ground fades as the glyph leaves, then the controls rise, top to bottom.
-    [UIView animateWithDuration:0.3 delay:0.35 options:UIViewAnimationOptionCurveEaseIn animations:^{ weakSelf.splash.alpha = 0; } completion:^(BOOL done) {
-      [weakSelf.splashLogo stop];
+    [self.titleLogo playDock];
+    CGAffineTransform start = self.titleLogo.transform;
+    self.titleLogo.transform = CGAffineTransformIdentity;
+    CAMediaTimingFunction *across = [CAMediaTimingFunction functionWithControlPoints:0.65 :0 :0.2 :1];
+    CAMediaTimingFunction *up = [CAMediaTimingFunction functionWithControlPoints:0.45 :0 :0.15 :1];
+    // Up first, then across and down in size, so the way there is a curve.
+    void (^fly)(NSString *, CGFloat, CGFloat, CAMediaTimingFunction *) = ^(NSString *key, CGFloat from, CGFloat to, CAMediaTimingFunction *curve) {
+      CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:key];
+      a.fromValue = @(from);
+      a.toValue = @(to);
+      a.duration = SKBrandLogoDockFly;
+      a.timingFunction = curve;
+      [weakSelf.titleLogo.layer addAnimation:a forKey:key];
+    };
+    fly(@"transform.translation.x", start.tx, 0, across);
+    fly(@"transform.translation.y", start.ty, 0, up);
+    fly(@"transform.scale", start.a, 1, across);
+    [UIView animateWithDuration:0.38 delay:0.26 options:UIViewAnimationOptionCurveLinear | UIViewAnimationOptionAllowUserInteraction animations:^{
+      weakSelf.splash.backgroundColor = [weakSelf.splash.backgroundColor colorWithAlphaComponent:0];
+    } completion:nil];
+    [self slideTitleOut];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kControlsAt * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       [weakSelf.splash removeFromSuperview];
       weakSelf.splash = nil;
-    }];
+    });
     NSMutableArray<NSNumber *> *order = [NSMutableArray array];
     for (NSUInteger i = 0; i < self.splashTargets.count; i++) [order addObject:@(i)];
     [order sortUsingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) {
@@ -1161,8 +1261,52 @@ static BOOL sSplashPlayed;
           v.alpha = v == weakSelf.btnLaunch ? (weakSelf.btnLaunch.enabled ? 1.0 : 0.4) : [orig[0] doubleValue];
           v.transform = final;
         }];
-        [rise startAnimationAfterDelay:0.3 + 0.06 * rank++];
+        if (v == self.btnLaunch) {
+            [rise addCompletion:^(UIViewAnimatingPosition position) {
+              weakSelf.btnLaunch.alpha = weakSelf.btnLaunch.enabled ? 1.0 : 0.4;
+            }];
+        }
+        [rise startAnimationAfterDelay:kControlsAt + 0.06 * rank++];
     }
+}
+
+/// Out from behind the glyph: nothing of the title is drawn left of the glyph's edge.
+- (void)slideTitleOut {
+    UILabel *title = self.titleLabel;
+    CGFloat way = title.bounds.size.width + kTitleGap;
+    CALayer *window = [CALayer layer];
+    window.backgroundColor = UIColor.blackColor.CGColor;
+    // Twice the width: an update check can make the title longer on the way.
+    window.frame = CGRectMake(-kTitleGap, -title.bounds.size.height, way * 2, title.bounds.size.height * 3);
+    title.layer.mask = window;
+    title.alpha = 1;
+    void (^slide)(CALayer *, NSString *, CGFloat, CGFloat) = ^(CALayer *layer, NSString *key, CGFloat from, CGFloat to) {
+      CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:key];
+      a.fromValue = @(from);
+      a.toValue = @(to);
+      a.duration = kTitleSlide;
+      a.beginTime = CACurrentMediaTime() + kTitleAt;
+      a.fillMode = kCAFillModeBackwards;
+      a.timingFunction = [CAMediaTimingFunction functionWithControlPoints:0.16 :1 :0.3 :1];
+      [layer addAnimation:a forKey:@"slide"];
+    };
+    slide(title.layer, @"transform.translation.x", -way, 0);
+    slide(window, @"position.x", window.position.x + way, window.position.x);
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kTitleAt + kTitleSlide) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      title.layer.mask = nil;
+      weakSelf.titleLogo.layer.zPosition = 0;
+      [weakSelf.titleLogo stop];
+    });
+}
+
+/// The logo waits in the middle at the launch screen's size, wherever the layout has moved its place to.
+- (void)placeSplashLogo {
+    if (!self.splash || self.splashRevealed || self.titleLogo.bounds.size.width == 0) return;
+    CGFloat scale = [SKBrandLogoView defaultSize].width / self.titleLogo.bounds.size.width;
+    CGPoint home = self.titleLogo.center;
+    self.titleLogo.transform = CGAffineTransformScale(
+        CGAffineTransformMakeTranslation(CGRectGetMidX(self.view.bounds) - home.x, CGRectGetMidY(self.view.bounds) - home.y), scale, scale);
 }
 
 /// With several items the strip is [last, 0 ... n-1, first], so a swipe wraps in both directions and settleNewsPage jumps
@@ -1303,6 +1447,7 @@ static BOOL sSplashPlayed;
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    [self placeSplashLogo];
     [self syncNewsOffset];
 }
 
@@ -2083,7 +2228,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
     // A mod sync can end while the runtime is still unpacking.
     enabled = enabled && self.runtimeReady;
     self.btnLaunch.enabled = enabled;
-    self.btnLaunch.alpha = enabled ? 1.0 : 0.4;
+    // During the splash it is still hidden; its rise ends on this alpha.
+    if (!self.splash) self.btnLaunch.alpha = enabled ? 1.0 : 0.4;
     // The launch reads the selected server again after its async prepare, so the choice stays put meanwhile.
     self.serverPick.enabled = enabled;
     self.serverActionButton.enabled = enabled;

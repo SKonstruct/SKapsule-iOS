@@ -332,6 +332,7 @@
 "That code was not accepted." = "Esse código não foi aceito.";
 
 "Haptic feedback" = "Resposta tátil";
+"Global haptic feedback" = "Resposta tátil global";
 
 "Web Tools" = "Ferramentas web";
 
@@ -446,6 +447,8 @@
 "too many mods with this name" = "mods demais com este nome";
 "v%1$@" = "v%1$@";
 "Event effects" = "Efeitos de eventos";
+"Shader effects, event effects and haptics are off while Low Power Mode is on" = "Efeitos de shader, efeitos de eventos e resposta tátil ficam desativados enquanto o Modo Pouca Energia está ativado";
+"Event music" = "Música de eventos";
 "Silverweave" = "Silverweave [BETA]";
 "Launch the game once first: Silverweave uses its files." = "Inicie o jogo uma vez primeiro: o Silverweave usa os arquivos dele.";
 "Checking Silverweave…" = "Verificando o Silverweave…";

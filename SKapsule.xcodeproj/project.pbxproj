@@ -19,6 +19,7 @@
 		0CC7A2F32921135A7D058C09 /* SKJITSetupViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 414E78A4C4EAA2D90BCFCAED /* SKJITSetupViewController.m */; };
 		0FB9C5D1F2FE08DB1B027402 /* CoreText.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 71460F52126B66460685E3E6 /* CoreText.framework */; };
 		12DE5F6025708BE38E4CFB9A /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 68C5F0BF52335C919C72490A /* AppDelegate.m */; };
+		1B99A0355D1FE4A2099CD09B /* SKEventMusic.m in Sources */ = {isa = PBXBuildFile; fileRef = C1A39B47A057798CE2DF0C70 /* SKEventMusic.m */; };
 		26994F3DD76247AAA109D294 /* SKCredentials.m in Sources */ = {isa = PBXBuildFile; fileRef = E9E59B06351D2D91D964F244 /* SKCredentials.m */; };
 		2F25C8FC0C21C3B14B8BA430 /* GameController.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 89BFD871336B089DF936EECE /* GameController.framework */; };
 		391A698C96F981E8A9F5BF80 /* SKControlsEditorViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C1D94EF6EAB7FA62011C076B /* SKControlsEditorViewController.m */; };
@@ -210,6 +211,7 @@
 		B6A2BBC6FD61671BEF72AA26 /* zh-Hant */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hant"; path = "zh-Hant.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		B70BEB3A08DE8E2A4B9AAB39 /* SKKeyboardBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKKeyboardBridge.m; sourceTree = "<group>"; };
 		C188C2837E64B379A049574C /* SKDockPlacement.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKDockPlacement.h; sourceTree = "<group>"; };
+		C1A39B47A057798CE2DF0C70 /* SKEventMusic.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKEventMusic.m; sourceTree = "<group>"; };
 		C1C866ED8F4BE69C85B9C261 /* SKModManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKModManager.h; sourceTree = "<group>"; };
 		C1D94EF6EAB7FA62011C076B /* SKControlsEditorViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKControlsEditorViewController.m; sourceTree = "<group>"; };
 		C9483BCF0ADE67C3FCEAC72A /* SKWebToolsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKWebToolsViewController.h; sourceTree = "<group>"; };
@@ -229,6 +231,7 @@
 		DA35C61A741A772AB18496DF /* SKJITPairing.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKJITPairing.m; sourceTree = "<group>"; };
 		DCDC71379CD08F21E75014A2 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
 		DD33DA300A60BB5119D19241 /* config.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
+		DE854FE613DE4539331549C6 /* SKEventMusic.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKEventMusic.h; sourceTree = "<group>"; };
 		E12A6B20F7908457F69DF0D6 /* SKapsule.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SKapsule.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E4E7BF23D2610797152C0835 /* SKBuiltinJIT.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKBuiltinJIT.m; sourceTree = "<group>"; };
 		E8DC5FE13732EB6D70FD62A1 /* SKZipUtils.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKZipUtils.m; sourceTree = "<group>"; };
@@ -350,6 +353,8 @@
 				68E116430535025A55F61232 /* SKEditorsPack.h */,
 				D7793C2611D60F4399F29FC9 /* SKEditorsPack.m */,
 				D7DDC11D11667A24A1A6BAAB /* SKEntryName.h */,
+				DE854FE613DE4539331549C6 /* SKEventMusic.h */,
+				C1A39B47A057798CE2DF0C70 /* SKEventMusic.m */,
 				9CA09B78A97531A854DF3DA6 /* SKEventTheme.h */,
 				CB9C8464C4CD7A1262B1B3A6 /* SKEventTheme.m */,
 				A5766C4DD57C923CA9219D16 /* SKGfxSettings.h */,
@@ -716,6 +721,7 @@
 				391A698C96F981E8A9F5BF80 /* SKControlsEditorViewController.m in Sources */,
 				26994F3DD76247AAA109D294 /* SKCredentials.m in Sources */,
 				53CA8F57F3DE34312D4EB4B6 /* SKEditorsPack.m in Sources */,
+				1B99A0355D1FE4A2099CD09B /* SKEventMusic.m in Sources */,
 				BE067305A6B072D30F0B5FCF /* SKEventTheme.m in Sources */,
 				BB2CF1D6605B390FD0ABE875 /* SKInstaller.m in Sources */,
 				6174CBBA7EF8420B506ABF30 /* SKJITPairing.m in Sources */,

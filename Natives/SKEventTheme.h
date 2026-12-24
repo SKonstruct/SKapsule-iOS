@@ -14,9 +14,11 @@
 + (nullable NSString *)activeKind;
 /// The game's loading picture to show while the game starts: the running event's, else the default.
 + (NSString *)bootBackgroundName;
-/// True while a theme is running and animating (the player's switch on, Reduce Motion off).
+/// The running event's own track, a data asset; nil when no theme runs.
++ (nullable NSString *)musicName;
+/// True while a theme is running and animating (the player's switch on, Reduce Motion and Low Power Mode off).
 + (BOOL)animating;
-/// Installs or removes the animation just above the host's ground, below everything else, and starts or pauses it.
+/// Installs or removes the animation just above the host's ground, below everything else, and starts or pauses it, and its music.
 /// Returns whether it is animating, which is also when cards should be glass.
 + (BOOL)syncOnHost:(UIView *)host;
 + (void)pauseOnHost:(UIView *)host;

@@ -1,9 +1,9 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define CONFIG_VERSION "2.0.0"
+#define CONFIG_VERSION "2.1.2"
 #define CONFIG_BRANCH "main"
-#define CONFIG_COMMIT "adb01de"
+#define CONFIG_COMMIT "e0dadfa"
 
 /* #undef CONFIG_RELEASE */
 #ifdef CONFIG_RELEASE

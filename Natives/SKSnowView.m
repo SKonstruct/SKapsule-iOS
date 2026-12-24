@@ -127,7 +127,6 @@ static __weak SKSnowView *sCurrent;
     if (should) {
         _last = 0;
         self.link = [CADisplayLink displayLinkWithTarget:self selector:@selector(step:)];
-        if (NSProcessInfo.processInfo.lowPowerModeEnabled) self.link.preferredFramesPerSecond = 30;
         [self.link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
         CMMotionManager *motion = [SKSnowView motion];
         if (motion.deviceMotionAvailable && !motion.deviceMotionActive) {

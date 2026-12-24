@@ -19,7 +19,10 @@ static inline void SKSetShowMouseCursor(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"show_mouse_cursor"];
 }
 
-/// On by default; the system's own haptics setting still applies.
+/// Keeps the shader effects, the event effects and haptics off, whatever their switches say.
+static inline BOOL SKLowPowerMode(void) { return NSProcessInfo.processInfo.lowPowerModeEnabled; }
+
+/// Every control at once, on by default; each also has its own switch (SKControlNode.hapticsOff) and the system's still applies.
 static inline BOOL SKHapticsEnabled(void) {
     id stored = [NSUserDefaults.standardUserDefaults objectForKey:@"haptics_enabled"];
     return stored ? [stored boolValue] : YES;

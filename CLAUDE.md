@@ -71,6 +71,7 @@ Natives/               iOS app (Objective-C) + CMake build
   SKServers.*          custom servers: saved list, validation, config.jar connection edit (Foundation only, host-tested)
   SKNewsFeed.*         home-screen news card feed (KnightLauncher's Flamingo service)
   SKEventTheme.*  SKSnowView.*   event effects: seasonal looks that follow the game's events, and the falling snow behind the screens
+  SKEventMusic.*       the running event's music, from the home screen until the game has loaded
   SKBrandLogo.*  SKGround.h   the animated brand glyph (opening and loader) and the dark ground behind the screens
   SKWebToolsViewController.*   Web Tools: Spiral Knights sites inside the launcher
   SKLayoutLibrary.*    layout library UI: default, named presets, export/import (uses SKLayoutShare)

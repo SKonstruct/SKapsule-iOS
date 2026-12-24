@@ -475,7 +475,9 @@ usually belongs in the other.
   resolution sliders (each full width, title with its value, reset icon to the default), **Show Controls**, double-tap-confirm Reset in a row with Layouts in the brand colours.
   Every appearance change re-asserts `sk_gamepad_set_virtual_active(controlsEnabled)`, or a
   latched `Strafe` toggle has no reset path. Right stick presses axis 5 and holds the last
-  aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe (R3) has one owner,
+  aim direction 200 ms on release. **Deadzone applies to physical sticks only.** Strafe has one owner and is sent as key C only
+  (the shared bootstrap binds C when the control scheme has no Strafe key). The button is retired: its default is commented out and saved layouts
+  drop it, the latch logic stays. The owner is
   `SKStrafeHolding()`: held, the game keeps the player facing where they are (measured on Android: with it latched the right
   stick no longer turns the player), so it is held only for the Strafe button's latch and for the left stick moving the player
   alone, either with "Auto rotate player" off (the left stick's `holdFacing`, inverted so a layout saved before it keeps it
@@ -510,7 +512,7 @@ usually belongs in the other.
   centres on y 0.05 (`kChrome*` in `GameViewController.m`, same as Android's `CHROME_*`; bump the layout version when
   they change), uses the touch buttons' fill and `-[SKTouchControlOverlay effectiveOpacity]`, and drags freely: the
   tap slop applies only until the finger first crosses it (`chromeDragActive`). The FPS pill sits at the top centre.
-- **Combat button icons.** `btn_strafe/defend/attack/dodge/shieldbash` draw a vector glyph (`SKGlyphForNode` in
+- **Combat button icons.** `btn_defend/attack/dodge/shieldbash` (and the retired `btn_strafe`) draw a vector glyph (`SKGlyphForNode` in
   `SKTouchControlOverlay.m`; path data is absolute M/L/C/Z on a 24-unit grid, parsed by `SKGlyphPath`) instead of
   their label, tinted in the game's HUD colours (attack red `#EB2121`, defend blue `#3B82F6`, dodge cyan `#28D9FF`,
   bash stun-star gold `#FEB200`; strafe stays neutral). Keep the paths and colours identical to Android's

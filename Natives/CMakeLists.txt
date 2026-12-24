@@ -39,6 +39,7 @@ add_executable(SKapsule
   SKBrandLogo.m
   SKSnowView.m
   SKEventTheme.m
+  SKEventMusic.m
   SKZipUtils.m
   SKModManager.m
   SKEditorsPack.m

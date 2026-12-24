@@ -35,7 +35,7 @@ static const NSTimeInterval kAimHold = 0.2;
 /// the Strafe latch, and for the left stick alone while "Auto rotate player" is off (unless the right stick or a tap is
 /// aiming, which must be able to turn the player), or after a tap has had a moment to turn the player, so the stick
 /// cannot turn them away from what the tap aimed at. One owner for the button, so none releases what another holds.
-static const int kStrafeButton = 10;
+static const int kStrafeButton = 10; // what marks the Strafe button's node; never sent
 static const int kStrafeKey = 67; // GLFW_KEY_C
 static const NSTimeInterval kTapSettle = 0.12;
 static const NSTimeInterval kTapLinger = 0.25;
@@ -53,11 +53,8 @@ static BOOL SKStrafeHolding(void) {
                               ((sStrafeAutoRotateOff && !sStrafeTapDown) || sStrafeTapSettled));
 }
 
-/// R3 and the keyboard binding (C) both mean Strafe in the game; sending both reaches it under any control scheme.
-static void SKStrafeSend(BOOL down) {
-    sk_gamepad_set_button(kStrafeButton, down);
-    sk_input_push_key(kStrafeKey, down ? 1 : 0, 0);
-}
+/// The key only: a game update gave R3 to Use. PlaceHook binds the key in control schemes that leave Strafe without one.
+static void SKStrafeSend(BOOL down) { sk_input_push_key(kStrafeKey, down ? 1 : 0, 0); }
 
 static void SKStrafePush(void) {
     BOOL now = SKStrafeHolding();
@@ -246,8 +243,8 @@ static UIBezierPath *SKGlyphPath(NSString *data) {
 
 #pragma mark - Haptics
 
-static void SKHaptic(UIImpactFeedbackStyle style) {
-    if (!SKHapticsEnabled()) return;
+static void SKHaptic(SKControlNode *node, UIImpactFeedbackStyle style) {
+    if (node.hapticsOff || !SKHapticsEnabled() || SKLowPowerMode()) return;
     static NSMutableDictionary<NSNumber *, UIImpactFeedbackGenerator *> *generators;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ generators = [NSMutableDictionary new]; });
@@ -342,10 +339,10 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     _pressed = YES;
     if (self.node.isToggle) {
         _toggledOn = !_toggledOn;
-        SKHaptic(_toggledOn ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight);
+        SKHaptic(self.node, _toggledOn ? UIImpactFeedbackStyleMedium : UIImpactFeedbackStyleLight);
         SKEmitNode(self.node, _toggledOn);
     } else {
-        SKHaptic(UIImpactFeedbackStyleLight);
+        SKHaptic(self.node, UIImpactFeedbackStyleLight);
         SKEmitNode(self.node, YES);
     }
     [self refreshFill];
@@ -515,7 +512,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     _dragging = YES;
-    SKHaptic(UIImpactFeedbackStyleSoft);
+    SKHaptic(self.node, UIImpactFeedbackStyleSoft);
     _aimGeneration++;
     if (self.isRightStick) {
         sStrafeRightActive = YES;
@@ -546,7 +543,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
       if (!strongSelf || strongSelf->_chargeGeneration != generation || !strongSelf.window || !SKInCombat() ||
           UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
           return;
-      SKHaptic(strongSelf->_charged ? UIImpactFeedbackStyleLight : UIImpactFeedbackStyleHeavy);
+      SKHaptic(strongSelf.node, strongSelf->_charged ? UIImpactFeedbackStyleLight : UIImpactFeedbackStyleHeavy);
       strongSelf->_charged = YES;
       [strongSelf schedulePulse:generation after:kChargeTick];
     });
@@ -566,7 +563,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
     if (!_dragging) return;
-    if (_charged) SKHaptic(UIImpactFeedbackStyleRigid);
+    if (_charged) SKHaptic(self.node, UIImpactFeedbackStyleRigid);
     [self finishTouch];
 }
 
@@ -637,6 +634,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     UISwitch *_floatingSwitch;
     UIView *_floatingRow;
     UISwitch *_attackSwitch;
+    UISwitch *_hapticsSwitch;
     UIView *_attackRow;
     UILabel *_scaleLabel;
     UIButton *_resetButton;
@@ -871,6 +869,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
         _floatingSwitch.on = !control.node.isFixed;
         _attackRow.hidden = control.node.type != SKControlTypeJoystickRight;
         _attackSwitch.on = !control.node.aimOnly;
+        _hapticsSwitch.on = !control.node.hapticsOff;
         _scaleSlider.value = control.node.scale;
         [self refreshScaleLabel];
     }
@@ -1097,6 +1096,9 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     [_attackSwitch addTarget:self action:@selector(onAttackChanged) forControlEvents:UIControlEventValueChanged];
     _attackRow = [self rowWithLabel:@"Attack when held" control:_attackSwitch];
     _attackRow.hidden = YES;
+    _hapticsSwitch = [UISwitch new];
+    _hapticsSwitch.onTintColor = SKThemeColor();
+    [_hapticsSwitch addTarget:self action:@selector(onHapticsChanged) forControlEvents:UIControlEventValueChanged];
 
     _nodeStack = [[UIStackView alloc] initWithArrangedSubviews:@[
         _nodeTitle,
@@ -1104,6 +1106,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
         _autoRotateRow,
         _floatingRow,
         _attackRow,
+        [self rowWithLabel:NSLocalizedString(@"Haptic feedback", nil) control:_hapticsSwitch],
         [self sliderBlockWithLabel:_scaleLabel slider:_scaleSlider reset:@selector(onScaleReset)],
     ]];
     _nodeStack.axis = UILayoutConstraintAxisVertical;
@@ -1276,6 +1279,10 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
 - (void)onAttackChanged {
     _selected.node.aimOnly = !_attackSwitch.on;
+}
+
+- (void)onHapticsChanged {
+    _selected.node.hapticsOff = !_hapticsSwitch.on;
 }
 
 - (void)onScaleReset {

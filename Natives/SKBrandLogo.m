@@ -21,7 +21,8 @@ static UIColor *Fill(void) { return [UIColor colorWithRed:0xAB / 255.0 green:0x4
 // The flash: the fill goes nearly white for a beat, then back to pink.
 static UIColor *Flash(void) { return [UIColor colorWithRed:1 green:0.86 blue:0.94 alpha:1]; }
 
-static const CFTimeInterval kStagger = 0.08, kEnter = 0.52, kFlash = 0.16, kLoop = 1.4;
+static const CFTimeInterval kStagger = 0.08, kEnter = 0.52, kFlash = 0.16, kLoop = 1.4, kDockStagger = 0.07, kDockFall = 0.2;
+const CFTimeInterval SKBrandLogoDockFly = 0.64, SKBrandLogoDock = 1.13;
 
 static CGPathRef PathFor(NSInteger index, CGFloat scale) {
     CGMutablePathRef path = CGPathCreateMutable();
@@ -119,14 +120,7 @@ static CGPathRef PathFor(NSInteger index, CGFloat scale) {
         [piece addAnimation:group forKey:@"in"];
     }
     CFTimeInterval flashAt = now + (SKBrandLogoPieces - 1) * kStagger + kEnter;
-    for (CAShapeLayer *fill in self.fills) {
-        CAKeyframeAnimation *flash = [CAKeyframeAnimation animationWithKeyPath:@"fillColor"];
-        flash.values = @[ (id)Fill().CGColor, (id)Flash().CGColor, (id)Fill().CGColor ];
-        flash.keyTimes = @[ @0, @0.4, @1 ];
-        flash.duration = kFlash;
-        flash.beginTime = flashAt;
-        [fill addAnimation:flash forKey:@"flash"];
-    }
+    [self flashAt:flashAt];
     __weak typeof(self) weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((flashAt + kFlash - now) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
       if (weakSelf.introduced && completion) completion();
@@ -151,39 +145,40 @@ static CGPathRef PathFor(NSInteger index, CGFloat scale) {
     }
 }
 
-- (void)playExitWithCompletion:(void (^)(void))completion {
-    for (CALayer *piece in self.pieces) [piece removeAnimationForKey:@"loop"];
-    CFTimeInterval now = CACurrentMediaTime(), liftAt = now + kFlash;
+- (void)playDock {
+    CFTimeInterval now = CACurrentMediaTime();
+    for (NSInteger i = 0; i < SKBrandLogoPieces; i++) {
+        CALayer *piece = self.pieces[i];
+        CABasicAnimation *light = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        light.fromValue = @(((CALayer *)(piece.presentationLayer ?: piece)).opacity);
+        light.toValue = @1;
+        light.duration = 0.2;
+        [piece removeAnimationForKey:@"loop"];
+        [piece addAnimation:light forKey:@"light"];
+
+        CFTimeInterval fallAt = SKBrandLogoDockFly - 0.08 + i * kDockStagger, lands = fallAt + kDockFall;
+        NSNumber *apart = @(-self.bounds.size.height * (0.10 + 0.13 * i));
+        CAKeyframeAnimation *lock = [CAKeyframeAnimation animationWithKeyPath:@"transform.translation.y"];
+        lock.values = @[ @0, apart, apart, @0 ];
+        lock.keyTimes = @[ @0, @(0.32 / lands), @(fallAt / lands), @1 ];
+        lock.timingFunctions = @[ [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut],
+                                  [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear],
+                                  [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn] ];
+        lock.duration = lands;
+        [piece addAnimation:lock forKey:@"lock"];
+    }
+    [self flashAt:now + SKBrandLogoDock - kFlash];
+}
+
+- (void)flashAt:(CFTimeInterval)time {
     for (CAShapeLayer *fill in self.fills) {
         CAKeyframeAnimation *flash = [CAKeyframeAnimation animationWithKeyPath:@"fillColor"];
         flash.values = @[ (id)Fill().CGColor, (id)Flash().CGColor, (id)Fill().CGColor ];
         flash.keyTimes = @[ @0, @0.4, @1 ];
         flash.duration = kFlash;
+        flash.beginTime = time;
         [fill addAnimation:flash forKey:@"flash"];
     }
-    CGFloat lift = self.bounds.size.height * 0.12;
-    for (NSInteger i = 0; i < SKBrandLogoPieces; i++) {
-        CALayer *piece = self.pieces[i];
-        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
-        fade.fromValue = @1;
-        fade.toValue = @0;
-        CABasicAnimation *rise = [CABasicAnimation animationWithKeyPath:@"transform.translation.y"];
-        rise.fromValue = @0;
-        rise.toValue = @(-lift);
-        CAAnimationGroup *group = [CAAnimationGroup animation];
-        group.animations = @[ fade, rise ];
-        group.duration = 0.3;
-        group.beginTime = liftAt + i * kStagger;
-        group.fillMode = kCAFillModeBoth;
-        group.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn];
-        group.removedOnCompletion = NO;
-        piece.opacity = 0;
-        [piece addAnimation:group forKey:@"out"];
-    }
-    CFTimeInterval total = kFlash + (SKBrandLogoPieces - 1) * kStagger + 0.3;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(total * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-      if (completion) completion();
-    });
 }
 
 - (void)stop {
