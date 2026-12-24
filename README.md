@@ -14,6 +14,10 @@ on first launch, exactly like on desktop, and you play on your own account.
 
 The Android version is [SKapsule](https://github.com/SKonstruct/SKapsule).
 
+<p align="center">
+  <img src="https://skonstruct.github.io/assets/img/cap-ios-home-land.webp" alt="The SKapsule launcher on iPhone in landscape: server picker, Web and Steam, Launch, JIT status and the news card" width="720">
+</p>
+
 ## Highlights
 
 | | |
@@ -134,7 +138,9 @@ Guard code when asked; the password is only used to sign in and is never saved. 
 **Controls.** On-screen touch controls appear in game. To rearrange them, tap ⚙ in game or
 **Edit Controls** in the sidebar: drag controls around, show or hide each one, and change
 their size, their opacity and the render resolution. The left stick has **Auto rotate player**: off, it never turns
-the player; only the right stick (or a tap on the screen) does. In game, the eye beside ⚙ turns **Show Controls** on and off (ESC and the keyboard button stay), and the combat buttons show only in a level. **Layouts…** in the same panel keeps named
+the player; only the right stick (or a tap on the screen) does. Each stick has **Floating** (on for the left, off for
+the right, which is then a fixed circle), and the right stick has **Attack when held**: off, it only aims. In a level,
+holding it to charge gives haptic pulses, and **Map** (top right) opens the game's map. In game, the eye beside ⚙ turns **Show Controls** on and off (ESC and the keyboard button stay), and the combat buttons show only in a level. **Layouts…** in the same panel keeps named
 presets and exports or imports a layout as a `.json` file, which also works with SKapsule for Android.
 Bluetooth controllers and keyboards are supported, and so are mice and trackpads on iPad (less tested).
 
@@ -236,13 +242,14 @@ rebuilt components. An app started from Xcode can't get JIT, though, so launch i
 home screen to play. After adding a source file under `Natives/`, run `xcodegen generate`.
 
 Contributors: [CLAUDE.md](CLAUDE.md) has the project conventions and
-[ENGINEERING.md](ENGINEERING.md) the engineering notes and invariants.
+[ENGINEERING.md](docs/ENGINEERING.md) the engineering notes and invariants.
 
 ## Credits and licences
 
 SKapsule-iOS is free software under the [GNU GPL v3](LICENSE): you can use, study, change and
 share it, and anything you distribute built from it must stay GPL-3.0 with its source. It
-contains code adapted from Amethyst-iOS (GPL-3.0). It builds on:
+contains code adapted from Amethyst-iOS (GPL-3.0). The SKapsule and SKonstruct names, logo and icons are not covered
+by this licence: all rights reserved. It builds on:
 
 | Project | Used for | Licence |
 | --- | --- | --- |
@@ -254,11 +261,12 @@ contains code adapted from Amethyst-iOS (GPL-3.0). It builds on:
 | [Caciocavallo](https://github.com/SKonstruct/caciocavallo17) | Headless AWT | GPLv2 with Classpath Exception |
 | [idevice](https://github.com/jkcoxson/idevice) | On-device pairing (Rust crates, notices in the app's `legal` folder) | MIT |
 | [StikJIT](https://github.com/StikDebug/StikJIT) | Built-in JIT | MPL-2.0, with one patch ([scripts/patches](scripts/patches)) |
-| [bootstrap](https://github.com/SKonstruct/bootstrap) | Game bootstrap, shared with Android | MIT |
-| [frenchpress](https://github.com/SKonstruct/frenchpress) | Steam login | |
-| [skgfx](https://github.com/SKonstruct/skgfx) | Graphics pass (FPS counter, sharpening, Sharp HUD, shader effects), shared with Android | MIT |
+| [bootstrap](https://github.com/SKonstruct/bootstrap) | Game bootstrap, shared with Android | MPL-2.0 |
+| [frenchpress](https://github.com/SKonstruct/frenchpress) | Steam login | MPL-2.0 |
+| [skgfx](https://github.com/SKonstruct/skgfx) | Graphics pass (FPS counter, sharpening, Sharp HUD, shader effects), shared with Android | MPL-2.0 |
 | [Getdown](https://github.com/threerings/getdown) (the official client's build) | Game downloads and updates | |
 | [DejaVu fonts](https://github.com/dejavu-fonts/dejavu-fonts) | Bundled fonts | [Bitstream Vera licence](assets/fonts/LICENSE) |
+| [Unbounded](https://github.com/googlefonts/unbounded) | Title font | OFL-1.1 |
 | [Simple Icons](https://simpleicons.org) | Buy Me a Coffee glyph | CC0 |
 
 Spiral Knights is © Grey Havens, LLC.

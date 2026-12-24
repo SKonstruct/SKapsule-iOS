@@ -105,7 +105,7 @@ external/openal-soft/  submodule — audio
 external/lwjgl3/       submodule — LWJGL iOS build
 external/caciocavallo17/  submodule — headless AWT
 external/frenchpress/  submodule — Steam login
-external/skgfx/        submodule — graphics present pass (mobile/skgfx.c, skgfx.h: FPS counter feed, sharpening, Sharp HUD; MIT;
+external/skgfx/        submodule — graphics present pass (mobile/skgfx.c, skgfx.h: FPS counter feed, sharpening, Sharp HUD; MPL-2.0;
                        single source SKonstruct/skgfx, shared with SKapsule; compiled via CMake and project.yml)
 external/StikJIT/      submodule — built-in JIT framework (MPL-2.0); built from a patched copy (scripts/patches)
 entitlements.*.xml     signing entitlements (sideload / TrollStore)
@@ -121,7 +121,7 @@ out/artifacts/         packaged IPA output (generated, gitignored)
 - **Native app (CMake):** `make native` (requires Xcode CLI tools + iOS SDK)
 - **Host-side tests:** `make test` builds `Natives/Tests/` for the Mac and runs it (zip parsing, git blob SHA, mouse buttons, JIT advice, custom servers). Add a case there when touching `SKZipUtils`, `SKMouseButtons` or `SKServers`. The **Test** workflow runs it on every push and pull request.
 - **Full package:** `make package` (produces `.ipa` in `out/artifacts/`)
-- **iOS Simulator:** `make sim-run` builds `build/sim/SKapsule.app` (own `build/sim`, `out/sim`; device targets untouched), installs it and runs to the game's first frame; see ENGINEERING.md ▸ Simulator. The simulator-only code is behind `TARGET_OS_SIMULATOR` (`utils.m`); keep it out of the device path.
+- **iOS Simulator:** `make sim-run` builds `build/sim/SKapsule.app` (own `build/sim`, `out/sim`; device targets untouched), installs it and runs to the game's first frame; see docs/ENGINEERING.md ▸ Simulator. The simulator-only code is behind `TARGET_OS_SIMULATOR` (`utils.m`); keep it out of the device path.
 - **TrollStore:** `make package TROLLSTORE_JIT_ENT=1` (produces `.tipa`)
 - **Release:** `make all RELEASE=1`
 - **Xcode IDE Build:** The user builds and tests on-device via Xcode. **CRITICAL**: The Xcode build uses `make xcode-payload` as a post-build step. Any new stub dylibs or source files must be available through this pathway. Both the CMake and Xcode pipelines must be kept functional.
@@ -179,7 +179,7 @@ see [README.md](README.md). Consequences when debugging:
 
 ## Keep the docs current, and short
 
-`ENGINEERING.md`, `README.md` and `CHANGELOG.md` are maintained as part of the change, not
+`docs/ENGINEERING.md`, `README.md` and `CHANGELOG.md` are maintained as part of the change, not
 afterwards. Every change that alters behaviour, adds an invariant, or resolves an
 investigation updates them **in the same pass**.
 

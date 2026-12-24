@@ -5,7 +5,7 @@ description: How the simulator skills (run-simulator, ios-simulator-skill, flow-
 
 # SKapsule in the simulator
 
-Read `ENGINEERING.md` ▸ Simulator first.
+Read `docs/ENGINEERING.md` ▸ Simulator first.
 
 - **Build and run with `make sim-run`** (`scripts/sim/build-libs.sh`, `build.sh`, `run.sh`). It builds
   `build/sim/SKapsule.app`, installs it, taps Launch and waits for the game's first frame; output is in
@@ -17,7 +17,7 @@ Read `ENGINEERING.md` ▸ Simulator first.
   the VM maps its code cache with no debugger. `isJITEnabled()` is forced YES there, and TXM, StikJIT,
   `SKJITHelper.appex`, pairing, LocalDevVPN, jetsam and thermal behaviour are device-only.
 - **Label simulator results "sim-only"** when they rest on a simulator accommodation (the list is in
-  `ENGINEERING.md`).
+  `docs/ENGINEERING.md`).
 - Driving the UI: `run.sh` already taps Launch through `idb`. For other screens use `ios-simulator-skill`
   (tap by accessibility label, screenshots, logs; it needs `idb_companion` running for the device) and
   `flow-walkthrough` for multi-screen flows. Game Mode never engages in the simulator.

@@ -1,7 +1,7 @@
 # SKapsule-iOS Engineering Notes
 
-Invariants, open gaps and diagnostics for contributors. [README.md](README.md) has the
-end-user setup; [CLAUDE.md](CLAUDE.md) the conventions.
+Invariants, open gaps and diagnostics for contributors. [README.md](../README.md) has the
+end-user setup; [CLAUDE.md](../CLAUDE.md) the conventions.
 
 Resolved sagas are condensed to their conclusions. Full detail is in git history.
 
@@ -59,6 +59,10 @@ looks like something else entirely.
   then pushes `sk_input_push_framebuffer_size` so SK re-lays out its HUD. That event is pushed
   **only** for a deliberate resize: it makes the Three Rings renderer rebuild render targets,
   which is not something to do at launch or per slider tick.
+- **The drawable follows every later size change.** The safe area can settle after the JVM
+  started (a portrait launch), and the game is told the new size at once. `viewDidLayoutSubviews`
+  rebuilds the drawable then, or the game's right edge is cut off and Sharp HUD never finds
+  where the HUD starts.
 
 ### JRE layout — `Makefile` (`METHOD_STAGE_JRE`)
 
@@ -240,7 +244,7 @@ never needs one.
 ### Graphics pass — `external/skgfx/mobile/skgfx.c`
 
 The FPS counter, sharpening (CAS) and Sharp HUD, ported from KnightLauncherPlus's `skgfx`. **`skgfx.c` and
-`skgfx.h` come from the `external/skgfx` submodule (single source: SKonstruct/skgfx, MIT), shared with SKapsule
+`skgfx.h` come from the `external/skgfx` submodule (single source: SKonstruct/skgfx, MPL-2.0), shared with SKapsule
 (Android):** change them in that repo and bump the pointer here. `Natives/CMakeLists.txt` and `project.yml` (then
 `xcodegen generate`) point at `external/skgfx/mobile`. The decisions and
 settings are in `SKGfxSettings.h` (Android: `GfxSettings.kt`), tested by `make test`.
