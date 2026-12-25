@@ -275,7 +275,12 @@
 "Sharp HUD" = "Sharp HUD";
 "Unlock lower resolutions" = "Unlock lower resolutions";
 
-"Shader effects (experimental)" = "Shader effects (experimental)";
+"Shader effects" = "Shader effects";
+"Shader quality" = "Shader quality";
+"Low" = "Low";
+"Medium" = "Medium";
+"High" = "High";
+"Ultra" = "Ultra";
 
 
 

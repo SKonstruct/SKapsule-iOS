@@ -274,19 +274,28 @@ settings are in `SKGfxSettings.h` (Android: `GfxSettings.kt`), tested by `make t
   thermals, in-world Sharp HUD (needs a login), a device run at all. The simulator's login scene shows opaque
   black shards with or without this pass (same with the pre-merge gl4es), so that is the simulator, not a regression.
 
-#### Shader effects (`skgfx_set_fx`, "Shader effects" switch, off by default)
+#### Shader effects (`skgfx_set_fx`, "Shader effects" switch in the settings dialog, on by default)
 
-Ambient occlusion (6 samples, half size, depth-aware 5-tap blur), a quarter-size bloom and a grade, all in `skgfx.c`
+Quality 0 (Low): ambient occlusion (6 samples, half size, a third from 1000 lines up, depth-aware 5-tap blur), a quarter-size bloom and a grade, all in `skgfx.c`
 (GLSL ES 1.00). Needs ES 3 or `OES_depth_texture` + `OES_packed_depth_stencil`; otherwise it logs "shader effects off"
-and the scene is untouched. The `FX_*` look constants equal the desktop schema defaults (`SkGfxMobileDefaultsTest`).
+and the scene is untouched. The `FX_*` look constants equal the desktop schema defaults (`SkGfxMobileDefaultsTest`). Qualities 1 to 3
+(`skgfx_set_fx_quality`, "Shader quality", `gfx_fx_quality`) run their own chain (`FX2_*`, GLSL ES 3.00) and fall back to Low where ES 3 or a shader is missing: occlusion, a shadow march
+towards the area's main light and lamp light in one pass, plus bounced light (High) and floor reflections (Ultra).
+
+- **Where the light comes from:** `world_draw` reads lights, model view and the depth write mask from gl4es' own getters at each
+  draw before the HUD start. Everything is screen-space: there are no shadow maps, so the cost does not grow with the scene.
+- **See-through things are not shaded (High and Ultra):** `keep_solid` copies the scene at the first draw without depth writes, once 80% of the
+  last frame's solid draws are done. Smoke and glows are added back over the lighting.
+- **Added light needs headroom:** it fades on bright paint, or snow turns flat white.
 
 - **Size contract:** `hud_effective` and `skgfx_believed_size` depend only on Resolution and Sharp HUD. Effects never
   force a HUD layer; without one they run at the HUD start and the result is drawn into the scene, so the HUD lands on
   top of the graded picture. Do not let the switch change the size the game is told.
 - **Never feed the graded picture back.** The game does not redraw every pixel each frame (loading screens, areas it
   leaves alone), so the scene's colour is the next frame's starting point. Writing the grade back used to compound it
-  frame after frame into black and saturated red/green/blue blobs. `fx_in_scene` snapshots the raw scene into `fx_raw`
-  first and `skgfx_present` copies it back after presenting. Keep that pairing in any change to the write-back.
+  frame after frame into black and saturated red/green/blue blobs. `fx_in_scene` puts the graded texture in the
+  scene framebuffer's place for the HUD (`fx_swapped`), and `fx_unswap` puts the untouched raw scene back after
+  presenting. Keep that pairing.
 - **Depth texture format:** on ES 3 the packed depth-stencil texture must use the sized `GL_DEPTH24_STENCIL8`
   (`g.fx_es3`); the unsized `GL_DEPTH_STENCIL_OES` is only valid on the ES 2 extension path. The wrong one gives
   FBO status `0x8cd6` and effects silently off, which an emulator may not show.
@@ -300,15 +309,32 @@ and the scene is untouched. The `FX_*` look constants equal the desktop schema d
 
 ### JVM flags — `Natives/JavaLauncher.m`
 
-Checked against KnightLauncher's "Load recommended settings" (G1, `-XX:+DisableExplicitGC`, 2048 MB on
-a desktop). We keep **SerialGC**, not G1: G1 crashed this JRE entering Haven (SIGSEGV in
-`G1CodeRootSetHashTable::bulk_remove`, only reachable under G1). `-XX:+DisableExplicitGC` and
-`-XX:SoftRefLRUPolicyMSPerMB=10` match KnightLauncher; the first matters more here, because an explicit
-`System.gc()` under SerialGC is a full stop-the-world collection. The heap cap defaults to **1024 MB**
-(`SK_RAM_DEFAULT_MB`), with `-Xms128M`: it is a ceiling, not a commitment. Android's JVM picks G1 by
-ergonomics (`gc.log` says `Using G1`), so there the same recommendation holds with no flag.
+Checked against KnightLauncher's "Load recommended settings" (G1, `-XX:+DisableExplicitGC`, 2048 MB on a desktop).
+
+- **Never pass `-XX:+DisableExplicitGC`** (either app): the game calls `System.gc()` and `runFinalization()` on each area
+  change, and that is what frees the old area's GL buffers. With the flag, they grew by about 15,000 per Haven visit;
+  without it Haven holds 19,000 and the Ready Room 6,000 on every pass, for a 0.2 to 0.6 s pause inside the loading screen.
+- **SerialGC, not G1:** G1 crashed this JRE entering Haven (SIGSEGV in `G1CodeRootSetHashTable::bulk_remove`, only
+  reachable under G1). Android's JVM picks G1 by ergonomics; about 100 forced collections there, each after dropping 40
+  compiled classes, did not reproduce it.
+- `-XX:SoftRefLRUPolicyMSPerMB=10` matches KnightLauncher. The heap cap defaults to **1024 MB** (`SK_RAM_DEFAULT_MB`),
+  with `-Xms128M`: it is a ceiling, not a commitment.
 
 ### gl4es
+
+- **Generic attributes have their own storage** (`ATT_GENERIC`, `VAO_VATTRIB`, `program_t.va_slot`), apart from the
+  built-in arrays, as desktop GL does; only generic 0 is the vertex array. Sharing them let `glTexCoordPointer` on unit 1
+  overwrite `boneIndices` (generic 9), and skinned bodies with a second texture unit fell apart.
+- **A program with only a vertex shader gets its fragment stage from the live fixed-function state**
+  (`default_fragment`, `fpe_ReleventState_DefaultFragment`). The one made at link time samples no texture: the game's
+  reflection pass (`skin.vert` alone, additive) painted bodies white.
+- **Colours are clamped where OpenGL clamps them**: the colours a vertex shader writes (`ConvertShader`) and the alpha before the
+  alpha test. GLES does neither: with several lights the alpha passed 1 and failed the game's `GL_EQUAL 1` test, so whole objects vanished.
+- **Projected textures (shadows, light shapes)**: eye planes are transformed by the inverse modelview at `glTexGen` time, a generated
+  Q always divides, and `GL_CLAMP_TO_BORDER` is mixed in by the shader (`_gl4es_TexBorder_N`), since GLES may lack it.
+- **Derivative stand-ins keep their own names** (`_gl4es_dFdx`): a compiler that knows the built-ins refuses a redefinition.
+- **Bump `CACHE_VERSION` (`fpe_cache.c`) with every change to generated shaders**, or players keep the old ones from disk.
+- **Every gl4es build tree links to one `external/gl4es/lib/libGL.*`**: never run two builds of a checkout at once.
 
 - **`gl4es_glDetachShader`'s `if(glprogram->linked) return;` early-out is load-bearing**
   despite being spec-incorrect. gl4es keeps raw `shader_t*` in `last_vert`/`last_frag` and
@@ -340,6 +366,12 @@ and shadow compare modes. Each line starts `TRACE`; the first is `TRACE on`. A d
 blamed on the next checked one, so read a site as "at or just before". Simulator: `SIMCTL_CHILD_LIBGL_TRACE=1 make sim-run`, the lines land in
 `latestlog.txt`. `out/sim/gl4es` is only rebuilt when missing: delete it after changing gl4es. Same switch and code in SKapsule (Android).
 
+### Draw debugger (`LIBGL_DRAWDEBUG`)
+
+Only in a gl4es built with `GL4ES_DRAW_DEBUG=ON ./scripts/build-gl4es-ios.sh`. The variable names a file that is read while the game runs:
+`list` shows each combination of program, state and textures, `dump ID` prints a draw's shaders, attributes, uniforms and texels, and
+`hide`, `nocull`, `nodepth` and `split` change it (`external/gl4es/src/gl/drawdebug.c`). Output lines start with `DRAWDBG`.
+
 ### AddressSanitizer
 
 ```sh
@@ -361,9 +393,11 @@ Expect ~2-3x slower. Diagnostic only.
 
 ### Java preferences
 
-Seeded on first launch by `init_seedGamePrefs` (`Natives/main.m`), matching Android's
-`PrefsInstaller`: `anonymous_logon=false`, `auto_target=false`, `compatibility_mode=true`,
-`cull_transients_prod=true`, `render_quality=LOW`. Written only when absent.
+Prepared before each start by `SKGamePrefs.h`, matching Android's `PrefsInstaller`: a fresh install gets
+`anonymous_logon=false`, `auto_target=false`, `compatibility_mode=false`, `cull_transients_prod=true`,
+`render_effects=true`, `render_quality=HIGH`. An existing file keeps the player's choices, except that these three graphics
+keys are set once (the marker `.skapsule-graphics-set`, one folder above it): every install up to 2.1.3 started in
+compatibility mode at LOW.
 
 The file lands at `.userPrefs/.java/.userPrefs/projectx/prefs.xml` under the private home (the JDK's
 `FileSystemPreferences` appends `.java/.userPrefs` itself).
@@ -408,6 +442,11 @@ out of the device build):
   mapping; `isJITEnabled()` is YES, so the pill is green and a launch never waits for a debugger.
 - The JRE and LWJGL natives are retagged device builds, not rebuilt. GL ES is Apple's simulator
   implementation, not the device GPU (`default FBO binding: 1`).
+- That implementation drops large triangles that reach far outside the screen: light shafts and glows show hard straight
+  edges. A standalone GL program loses the same ones (179 of 518), a real GPU none, so this is not gl4es.
+- That implementation draws on one CPU thread, so `applyGfxConfig` caps the game's surface at 600 px high (the game's
+  windows need 578) and ignores Resolution without Sharp HUD. Ready Room went from 2 fps to 16 with Sharp HUD at 41%.
+  `SIMCTL_CHILD_SK_SIM_FULL_RES=1` keeps the full size.
 - `os_proc_available_memory` is 0 in the `[mem]` lines.
 - The log shows `MacContextUpdate install failed` (`NoSuchMethodError` on `GLFW.getLibrary`) from the
   game's Mac-only path; not compared with a device log.
@@ -468,7 +507,7 @@ default node table and slider ranges are meant to stay comparable, so a change t
 usually belongs in the other.
 
 - `Natives/SKTouchControls.{h,m}`: percent-based node model + `SKTouchLayout`
-  (`globalOpacity`, `controlsEnabled`, `defaultVersion`, `renderScale`, nodes; `actionBarVisible` is session-only and never saved),
+  (`globalOpacity`, `defaultVersion`, `renderScale`, nodes; `actionBarVisible` and `controlsEnabled` are session-only and never saved),
   JSON-persisted in `NSUserDefaults`. All 16 Android default nodes including `btn_esc`
   (GLFW 256). `scale`/`renderScale` clamp on load so an older schema can't decode to 0.
 - `Natives/SKTouchControlOverlay.{h,m}`: edit mode, per-node visible/scale, opacity and
@@ -508,7 +547,7 @@ usually belongs in the other.
   back at the middle. The zone is drawn always (rounded square, hairline edge); the stick only under a held thumb,
   a faint ghost otherwise. The editor drags a zone like any control. Android does the same (`TouchJoystickView`). Touch defaults: opacity 0.6 (half the slider,
   `SKDefaultOpacity`), `actionBarVisible` (combat buttons) not saved: it follows the game, every button (ESC too) at 0.8 of its base size, positions on a grid in
-  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (3) marks the default: `loadLayout` replaces a layout saved with an older `defaultVersion` by the current default once (keeping opacity, Show Controls, render scale and Auto rotate) and saves it; bump it only when the default changes in a way every player should get. Android: `TouchControlManager.resetToCurrentDefault`. The chrome row (gear, Show Controls eye, keyboard) defaults to fixed
+  `defaultLayout` (identical to Android's `createDefaultLayout`). `SKDefaultLayoutVersion` (3) marks the default: `loadLayout` replaces a layout saved with an older `defaultVersion` by the current default once (keeping opacity, render scale and Auto rotate) and saves it; bump it only when the default changes in a way every player should get. Android: `TouchControlManager.resetToCurrentDefault`. The chrome row (gear, Show Controls eye, keyboard) defaults to fixed
   centres on y 0.05 (`kChrome*` in `GameViewController.m`, same as Android's `CHROME_*`; bump the layout version when
   they change), uses the touch buttons' fill and `-[SKTouchControlOverlay effectiveOpacity]`, and drags freely: the
   tap slop applies only until the finger first crosses it (`chromeDragActive`). The FPS pill sits at the top centre.

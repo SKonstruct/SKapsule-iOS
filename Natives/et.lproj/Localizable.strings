@@ -275,7 +275,12 @@
 "Sharp HUD" = "Terav HUD";
 "Unlock lower resolutions" = "Ava madalamad eraldusvõimed";
 
-"Shader effects (experimental)" = "Varjundiefektid (eksperimentaalne)";
+"Shader effects" = "Varjundiefektid";
+"Shader quality" = "Varjundite kvaliteet";
+"Low" = "Madal";
+"Medium" = "Keskmine";
+"High" = "Kõrge";
+"Ultra" = "Ultra";
 
 
 

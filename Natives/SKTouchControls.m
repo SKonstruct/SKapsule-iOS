@@ -192,7 +192,6 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
 + (instancetype)defaultLayout {
     SKTouchLayout *layout = [SKTouchLayout new];
     layout.globalOpacity = SKDefaultOpacity;
-    layout.controlsEnabled = YES;
     layout.actionBarVisible = NO;
     layout.defaultVersion = SKDefaultLayoutVersion;
     // Half resolution by default: SK sizes its HUD in raw framebuffer pixels, too small to tap at native retina
@@ -296,7 +295,6 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
 
     SKTouchLayout *layout = [SKTouchLayout new];
     layout.nodes = nodes;
-    layout.controlsEnabled = root[@"controlsEnabled"] ? [root[@"controlsEnabled"] boolValue] : YES;
     layout.defaultVersion = [root[@"defaultVersion"] integerValue];
     CGFloat opacity = [root[@"globalOpacity"] doubleValue];
     layout.globalOpacity = (opacity <= 0) ? SKDefaultOpacity : MIN(MAX(opacity, SKMinOpacity), 1.0f);
@@ -304,12 +302,11 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
     CGFloat renderScale = [root[@"renderScale"] doubleValue];
     layout.renderScale = MIN(MAX(renderScale, SKGfxMinRenderScale(SKGfxUnlockLowResolutions())), SKMaxRenderScale);
     if (layout.defaultVersion < SKDefaultLayoutVersion) {
-        // Made from an older default: start over from the current one, once. Kept: opacity, Show Controls, resolution,
+        // Made from an older default: start over from the current one, once. Kept: opacity, resolution,
         // Auto rotate player, the right stick's attack switch and haptics. v1.0.4 layouts have no defaultVersion/holdFacing (0/off, so Auto rotate stays on) and
         // their opacity of 0.4 was that release's default, not a choice, so it takes the current default.
         SKTouchLayout *fresh = [self defaultLayout];
         if (fabs(layout.globalOpacity - 0.4) > 0.005) fresh.globalOpacity = layout.globalOpacity;
-        fresh.controlsEnabled = layout.controlsEnabled;
         fresh.renderScale = layout.renderScale;
         BOOL autoRotate = YES, aimOnly = NO;
         NSMutableSet<NSString *> *hapticsOff = [NSMutableSet set];
@@ -335,7 +332,6 @@ static NSString *SKLabelForNode(NSString *nodeId, NSString *persisted) {
 
     NSDictionary *root = @{
         @"globalOpacity": @(self.globalOpacity),
-        @"controlsEnabled": @(self.controlsEnabled),
         @"defaultVersion": @(self.defaultVersion),
         @"renderScale": @(self.renderScale),
         @"nodes": nodeDicts,

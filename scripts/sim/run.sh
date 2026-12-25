@@ -64,6 +64,7 @@ if [ "$LAUNCHER_ONLY" = 0 ]; then
     mkdir -p /tmp/idb
     idb_companion --udid "$UDID" --grpc-domain-sock "/tmp/idb/${UDID}_companion.sock" > "$OUT/idb-companion.log" 2>&1 &
     COMPANION_PID=$!
+    export IDB_COMPANION="/tmp/idb/${UDID}_companion.sock"  # idb does not find it by itself
     sleep 3
 fi
 

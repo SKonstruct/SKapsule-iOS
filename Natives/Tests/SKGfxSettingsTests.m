@@ -22,6 +22,23 @@ int main(void) {
         CHECK(SKGfxUsesOffscreen(1.0f, 0, NO, YES), "the shader effects need the offscreen path at any scale");
         CHECK(!SKGfxUsesOffscreen(1.0f, 0, NO, NO), "and nothing asked for is still the old path");
 
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        [defaults removeObjectForKey:@"gfx_shader_effects"];
+        CHECK(SKGfxShaderEffects(), "the shader effects start on");
+        SKGfxSetShaderEffects(NO);
+        CHECK(!SKGfxShaderEffects(), "and stay off once switched off");
+        [defaults removeObjectForKey:@"gfx_shader_effects"];
+
+        [defaults removeObjectForKey:@"gfx_fx_quality"];
+        CHECK(SKGfxFxQuality() == 1, "the shader quality starts at medium");
+        SKGfxSetFxQuality(0);
+        CHECK(SKGfxFxQuality() == 0, "low can be chosen");
+        SKGfxSetFxQuality(2);
+        CHECK(SKGfxFxQuality() == 2, "and is kept");
+        [defaults setInteger:9 forKey:@"gfx_fx_quality"];
+        CHECK(SKGfxFxQuality() == 3, "a stored value above ultra is ultra");
+        [defaults removeObjectForKey:@"gfx_fx_quality"];
+
         int w = 0, h = 0;
         SKGfxGameSize(2556, 1179, 0.6f, NO, &w, &h);
         CHECK(w == 1534 && h == 707, "the game is told the scene size");

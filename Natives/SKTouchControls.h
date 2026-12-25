@@ -38,6 +38,7 @@ typedef NS_ENUM(NSInteger, SKControlType) {
 
 @interface SKTouchLayout : NSObject
 @property (nonatomic, assign) CGFloat globalOpacity;
+/// Off at every start and not saved: the player shows the controls once in the game, if they want them.
 @property (nonatomic, assign) BOOL controlsEnabled;
 /// True in a level or when the game cannot say. Not saved: it follows the game (SKTouchControlOverlay
 /// applyCombatState:).

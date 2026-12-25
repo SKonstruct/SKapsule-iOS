@@ -34,6 +34,7 @@ extern void sk_gl_lock_handover(void);
 extern void sk_gl_unlock_handover(void);
 extern void sk_gl_set_drawable_size(int width, int height);
 extern void sk_gl_set_gfx_fx(int on);
+extern void sk_gl_set_gfx_fx_quality(int quality);
 extern void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight);
 extern uint64_t sk_gfx_frame_count(void);
 #import "SKGfxSettings.h"
@@ -1676,9 +1677,18 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     BOOL fx = !self.editorClass.length && SKGfxShaderEffects() && !SKLowPowerMode();  // the effect chain would redirect the canvas's viewport
     self.gfxOffscreen = !self.editorClass.length && SKGfxUsesOffscreen(scale, sharpen, hud, fx);
     CGFloat screenScale = UIScreen.mainScreen.scale;
+#if TARGET_OS_SIMULATOR
+    // GL ES is drawn by one CPU thread here, so the surface is the smallest the game's windows fit in (578 px high).
+    if (!self.editorClass.length && !getenv("SK_SIM_FULL_RES")) {
+        CGSize points = UIScreen.mainScreen.bounds.size;
+        screenScale = MIN(screenScale, 600.0 / MIN(points.width, points.height));
+        if (!hud) scale = 1.0f;
+    }
+#endif
     // The editors' 3D view stays at full resolution; only their Swing screen is shrunk.
     self.renderScaleFactor = screenScale * (self.gfxOffscreen || self.editorClass.length ? 1.0 : scale);
     CGSize bounds = self.surfaceView.bounds.size;
+    sk_gl_set_gfx_fx_quality(SKGfxFxQuality());
     sk_gl_set_gfx_fx(fx);
     sk_gl_set_gfx_config(self.gfxOffscreen, scale, sharpen / 100.0f, hud, (int)lround(bounds.width * screenScale),
                          (int)lround(bounds.height * screenScale));

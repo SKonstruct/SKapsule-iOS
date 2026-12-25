@@ -31,6 +31,7 @@
     // Only re-insets on "Avoid screen edges"; no GL surface for render scale, which the overlay persists itself.
     self.overlay = [[SKTouchControlOverlay alloc] initWithFrame:CGRectZero];
     self.overlay.delegate = self;
+    [self.overlay alwaysShowControls];
     [self.view addSubview:self.overlay];
 
     self.layoutLibrary = [[SKLayoutLibrary alloc] initWithPresenter:self overlay:self.overlay];

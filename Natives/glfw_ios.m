@@ -188,6 +188,7 @@ static void push_size_if_changed(void) {
 
 // The shader effects of the graphics pass: on or off. Set before sk_gl_set_gfx_config, which pushes the game's size.
 void sk_gl_set_gfx_fx(int on) { skgfx_set_fx(on); }
+void sk_gl_set_gfx_fx_quality(int quality) { skgfx_set_fx_quality(quality); }
 
 void sk_gl_set_gfx_config(int enabled, float scale, float sharpen, int hud, int nativeWidth, int nativeHeight) {
     atomic_store(&gNativeWidth, nativeWidth);
@@ -386,8 +387,6 @@ static void nativeSwapBuffers(JNIEnv *env, jclass clazz, jlong window) {
     }
 }
 
-static jboolean nativeGamepadPresent(JNIEnv *env, jclass clazz) { return gamepad_active() ? JNI_TRUE : JNI_FALSE; }
-
 static jboolean nativeGetGamepadState(JNIEnv *env, jclass clazz, jbyteArray outButtons, jfloatArray outAxes) {
     if (!gamepad_active() || !outButtons || !outAxes || (*env)->GetArrayLength(env, outButtons) < GP_BUTTONS ||
         (*env)->GetArrayLength(env, outAxes) < GP_AXES) {
@@ -501,7 +500,6 @@ void register_glfw_natives(JNIEnv *env, jclass glfwClass) {
                                  {"nativeGetSurfaceSize", "()[I", (void *)&nativeGetSurfaceSize},
                                  {"nativeMakeContextCurrent", "(J)V", (void *)&nativeMakeContextCurrent},
                                  {"nativeSwapBuffers", "(J)V", (void *)&nativeSwapBuffers},
-                                 {"nativeGamepadPresent", "()Z", (void *)&nativeGamepadPresent},
                                  {"nativeGetGamepadState", "([B[F)Z", (void *)&nativeGetGamepadState},
                                  {"nativeSetCursor", "(II[BII)V", (void *)&nativeSetCursor},
                                  {"nativeAwtFrame", "(II[I)V", (void *)&nativeAwtFrame},

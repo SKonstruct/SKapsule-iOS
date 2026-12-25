@@ -193,10 +193,9 @@ int launchJVM(NSString *webUser, NSString *webPass, NSString *loginHost, BOOL is
     // G1CodeRootSet (one global ScavengableNMethods list) so those frames cannot run, and class unloading still
     // reclaims code cache and metaspace. SK's live set is small (~200MB in Haven), which suits Serial.
     margv[++margc] = "-XX:+UseSerialGC";
-    // From KnightLauncher; matters more here: an explicit System.gc() under SerialGC is a full stop-the-world
-    // collection.
-    margv[++margc] = "-XX:+DisableExplicitGC";
-    // Also from KnightLauncher: SK keeps textures and models behind soft references and the default (1000 ms per free
+    // Never pass KnightLauncher's -XX:+DisableExplicitGC: SK's System.gc() on each area change is what frees the old
+    // area's GL buffers.
+    // From KnightLauncher: SK keeps textures and models behind soft references and the default (1000 ms per free
     // MB) retains them too long.
     margv[++margc] = "-XX:SoftRefLRUPolicyMSPerMB=10";
     // Next to the hs_err file so Share Logs picks it up; confirms the GC change on-device.

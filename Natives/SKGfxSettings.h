@@ -60,13 +60,27 @@ static inline void SKGfxSetSharpHud(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_sharp_hud"];
 }
 
-/// Off by default and experimental; need OpenGL ES 3 or the depth-texture extensions, else nothing happens.
+/// On by default; need OpenGL ES 3 or the depth-texture extensions, else nothing happens.
 static inline BOOL SKGfxShaderEffects(void) {
-    return [NSUserDefaults.standardUserDefaults boolForKey:@"gfx_shader_effects"];
+    NSNumber *stored = [NSUserDefaults.standardUserDefaults objectForKey:@"gfx_shader_effects"];
+    return stored ? stored.boolValue : YES;
 }
 
 static inline void SKGfxSetShaderEffects(BOOL on) {
     [NSUserDefaults.standardUserDefaults setBool:on forKey:@"gfx_shader_effects"];
+}
+
+/// How much the shader effects do: 0 low, 1 medium (the default), 2 high, 3 ultra (skgfx_fx_quality). Each step costs more GPU time.
+enum { SKGfxDefaultFxQuality = 1 };
+
+static inline int SKGfxFxQuality(void) {
+    NSNumber *stored = [NSUserDefaults.standardUserDefaults objectForKey:@"gfx_fx_quality"];
+    NSInteger value = stored ? stored.integerValue : SKGfxDefaultFxQuality;
+    return value < 0 ? 0 : (value > 3 ? 3 : (int)value);
+}
+
+static inline void SKGfxSetFxQuality(int quality) {
+    [NSUserDefaults.standardUserDefaults setInteger:(quality < 0 ? 0 : (quality > 3 ? 3 : quality)) forKey:@"gfx_fx_quality"];
 }
 
 static inline BOOL SKGfxSharpHudApplies(float scale) { return scale < 0.999f; }

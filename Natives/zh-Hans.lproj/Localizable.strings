@@ -275,7 +275,12 @@
 "Sharp HUD" = "清晰HUD";
 "Unlock lower resolutions" = "解锁更低分辨率";
 
-"Shader effects (experimental)" = "着色器特效（实验性）";
+"Shader effects" = "着色器特效";
+"Shader quality" = "着色器质量";
+"Low" = "低";
+"Medium" = "中";
+"High" = "高";
+"Ultra" = "极高";
 
 
 
@@ -394,7 +399,7 @@
 "GitHub is limiting requests from this connection. Try again in an hour." = "GitHub 正在限制此连接的请求。请一小时后重试。";
 "Install" = "安装";
 "Its mod.json cannot be read" = "无法读取其 mod.json";
-"Modpack" = "整合包";
+"Modpack" = "模组包";
 "Mods" = "模组";
 "Mods lower in the list win when two change the same file. Clear the filters to move them." = "两个模组修改同一文件时，列表中靠下的优先。清除筛选后才能移动。";
 "Move down" = "下移";
@@ -406,7 +411,7 @@
 "Overrides %1$@" = "覆盖 %1$@";
 "Preset options" = "预设选项";
 "Preset: %1$@" = "预设：%1$@";
-"Reading the modpack list…" = "正在读取整合包列表…";
+"Reading the modpack list…" = "正在读取模组包列表…";
 "Remove" = "移除";
 "Remove %1$ld mods?" = "移除 %1$ld 个模组？";
 "Rename" = "重命名";
@@ -434,7 +439,7 @@
 "Update" = "更新";
 "Update available: %1$ld files to fetch or remove" = "有可用更新：需下载或移除 %1$ld 个文件";
 "Warnings" = "警告";
-"a modpack with no readable mods inside" = "整合包内没有可读取的模组";
+"a modpack with no readable mods inside" = "模组包内没有可读取的模组";
 "a name that starts with a dot is hidden and would be ignored" = "以点开头的名称会被隐藏并被忽略";
 "by %1$@" = "作者：%1$@";
 "cannot be read" = "无法读取";

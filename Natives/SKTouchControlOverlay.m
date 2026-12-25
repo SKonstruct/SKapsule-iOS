@@ -648,6 +648,9 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     UILabel *_sharpenLabel;
     UISwitch *_hudSwitch;
     UISwitch *_unlockSwitch;
+    UISwitch *_fxSwitch;
+    UISlider *_fxQualitySlider;
+    UILabel *_fxQualityLabel;
     UIView *_nodeSection;
     UILabel *_nodeTitle;
     UISwitch *_visibleSwitch;
@@ -783,8 +786,13 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     _layout.controlsEnabled = !_layout.controlsEnabled;
     _enableSwitch.on = _layout.controlsEnabled;
     [self applyAppearance];
-    [_layout save];
     return _layout.controlsEnabled;
+}
+
+- (void)alwaysShowControls {
+    _layout.controlsEnabled = YES;
+    _enableSwitch.superview.hidden = YES;
+    [self applyAppearance];
 }
 
 - (void)applyAppearance {
@@ -839,6 +847,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
 /// 0 = Edit, 1 = Settings; the panel and the selected control's dialog are never up together.
 - (void)showPage:(NSInteger)page {
+    [self refreshGfxPanel];  // Low Power Mode may have changed since
     _page = page;
     _tabs.selectedSegmentIndex = page;
     [self updateResetButton];
@@ -1056,6 +1065,21 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     _hudSwitch.on = SKGfxSharpHud();
     [_hudSwitch addTarget:self action:@selector(onHudChanged) forControlEvents:UIControlEventValueChanged];
 
+    _fxSwitch = [UISwitch new];
+    _fxSwitch.onTintColor = SKThemeColor();
+    _fxSwitch.on = SKGfxShaderEffects();
+    [_fxSwitch addTarget:self action:@selector(onFxChanged) forControlEvents:UIControlEventValueChanged];
+    _fxQualityLabel = [self panelLabel:@""];
+    _fxQualitySlider = [UISlider new];
+    _fxQualitySlider.minimumTrackTintColor = SKThemeColor();
+    _fxQualitySlider.maximumValue = 3;
+    _fxQualitySlider.value = SKGfxFxQuality();
+    _fxQualitySlider.accessibilityLabel = NSLocalizedString(@"Shader quality", nil);
+    [_fxQualitySlider addTarget:self action:@selector(onFxQualityMoved) forControlEvents:UIControlEventValueChanged];
+    [_fxQualitySlider addTarget:self
+                         action:@selector(onFxQualityCommitted)
+               forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside];
+
     [self refreshGfxPanel];
 
     // The host provides the layout library (it presents the file pickers); the button stays hidden until one is set.
@@ -1147,9 +1171,11 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
         [self rowWithLabel:NSLocalizedString(@"Unlock lower resolutions", nil) control:_unlockSwitch],
         [self rowWithLabel:NSLocalizedString(@"Sharp HUD", nil) control:_hudSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Shader effects", nil) control:_fxSwitch],
         [self sliderBlockWithLabel:_opacityLabel slider:_opacitySlider reset:@selector(onOpacityReset)],
         [self sliderBlockWithLabel:_resolutionLabel slider:_resolutionSlider reset:@selector(onResolutionReset)],
         [self sliderBlockWithLabel:_sharpenLabel slider:_sharpenSlider reset:@selector(onSharpenReset)],
+        [self sliderBlockWithLabel:_fxQualityLabel slider:_fxQualitySlider reset:@selector(onFxQualityReset)],
         actions,
     ]];
     stack.axis = UILayoutConstraintAxisVertical;
@@ -1315,6 +1341,19 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     BOOL applies = SKGfxSharpHudApplies(scale);
     _hudSwitch.enabled = applies;
     _hudSwitch.alpha = applies ? 1.0f : 0.4f;
+
+    // Low Power Mode holds the effects back.
+    _fxSwitch.enabled = !SKLowPowerMode();
+    _fxSwitch.alpha = _fxSwitch.enabled ? 1.0f : 0.4f;
+    _fxQualitySlider.enabled = _fxSwitch.enabled && _fxSwitch.on;
+    _fxQualityLabel.alpha = _fxQualitySlider.enabled ? 1.0f : 0.4f;
+    NSArray<NSString *> *names = @[
+        NSLocalizedString(@"Low", @"shader quality"), NSLocalizedString(@"Medium", @"shader quality"),
+        NSLocalizedString(@"High", @"shader quality"), NSLocalizedString(@"Ultra", @"shader quality")
+    ];
+    NSString *name = names[(NSUInteger)lroundf(_fxQualitySlider.value)];
+    _fxQualityLabel.text = [NSString stringWithFormat:@"%@: %@", NSLocalizedString(@"Shader quality", nil), name];
+    _fxQualitySlider.accessibilityValue = name;
 }
 
 - (void)gfxChanged {
@@ -1360,6 +1399,28 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     [self gfxChanged];
 }
 
+- (void)onFxChanged {
+    SKGfxSetShaderEffects(_fxSwitch.on);
+    [self refreshGfxPanel];
+    [self gfxChanged];
+}
+
+- (void)onFxQualityMoved {
+    _fxQualitySlider.value = roundf(_fxQualitySlider.value);  // four steps
+    [self refreshGfxPanel];
+}
+
+- (void)onFxQualityCommitted {
+    SKGfxSetFxQuality((int)lroundf(_fxQualitySlider.value));
+    [self gfxChanged];
+}
+
+- (void)onFxQualityReset {
+    _fxQualitySlider.value = SKGfxDefaultFxQuality;
+    [self refreshGfxPanel];
+    [self onFxQualityCommitted];
+}
+
 - (void)onResolutionMoved {
     [self refreshGfxPanel];
 }
@@ -1395,7 +1456,6 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 
     SKTouchLayout *defaults = [SKTouchLayout defaultLayout];
     _layout.globalOpacity = defaults.globalOpacity;
-    _layout.controlsEnabled = defaults.controlsEnabled;
     _layout.defaultVersion = defaults.defaultVersion;
     _layout.renderScale = defaults.renderScale;
     for (SKControlNode *fresh in defaults.nodes) {
@@ -1413,7 +1473,6 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
     [_layout save];
     [self updateResetButton];
 
-    _enableSwitch.on = _layout.controlsEnabled;
     _opacitySlider.value = _layout.globalOpacity;
     _resolutionSlider.value = _layout.renderScale;
     [self refreshGfxPanel];

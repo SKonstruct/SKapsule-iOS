@@ -181,6 +181,7 @@
 		73706EE631C12186CF3B22F3 /* awt_stubs.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = awt_stubs.c; sourceTree = "<group>"; };
 		741BFD72FAF843F281C68E7A /* NativeBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = NativeBridge.m; sourceTree = "<group>"; };
 		7509064C9612D6BC5DD29650 /* JavaLauncher.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = JavaLauncher.m; sourceTree = "<group>"; };
+		76B596AA075B97C041631B15 /* SKGamePrefs.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKGamePrefs.h; sourceTree = "<group>"; };
 		7A33F77D0C19BF2CF6A46A71 /* SKModManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SKModManager.m; sourceTree = "<group>"; };
 		7A6E3EF1FA97790D3DBED4C2 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
 		83C4F4B685FBBBEDE8EA9CEF /* SKJITAdvice.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SKJITAdvice.h; sourceTree = "<group>"; };
@@ -357,6 +358,7 @@
 				C1A39B47A057798CE2DF0C70 /* SKEventMusic.m */,
 				9CA09B78A97531A854DF3DA6 /* SKEventTheme.h */,
 				CB9C8464C4CD7A1262B1B3A6 /* SKEventTheme.m */,
+				76B596AA075B97C041631B15 /* SKGamePrefs.h */,
 				A5766C4DD57C923CA9219D16 /* SKGfxSettings.h */,
 				1DE717D5513D11F543ABA486 /* SKGlfwKeys.h */,
 				FD1482A22ADA0138025A1D1D /* SKGround.h */,

@@ -28,6 +28,8 @@
 /// Steam only knows Steam players; the count is scaled for standalone installs, as KnightLauncher does.
 static const float kPlayerEstimateMult = 1.4f;
 
+static const CGFloat kSidebarWidth = 360;
+
 @interface LauncherViewController () <UITextViewDelegate, UIScrollViewDelegate>
 @property (nonatomic, strong) UITextView *creditView;
 @property (nonatomic, strong) SKWebToolsViewController *webTools;
@@ -77,10 +79,12 @@ static const float kPlayerEstimateMult = 1.4f;
 @property (nonatomic, assign) BOOL modSyncRunning;
 @property (nonatomic, copy) NSString *modSyncFailedKey;
 @property (nonatomic, strong) UIView *sidebarView;
-@property (nonatomic, strong) NSLayoutConstraint *sidebarTrailingConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *sidebarOpenConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *sidebarClosedConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *sidebarWidthConstraint;
+@property (nonatomic, strong) NSLayoutConstraint *sidebarContentEndConstraint;
 @property (nonatomic, strong) UIButton *btnLogout;
 @property (nonatomic, strong) UIView *logoutDivider;
-@property (nonatomic, strong) UISwitch *shaderEffectsSwitch;
 @property (nonatomic, strong) UISwitch *eventEffectsSwitch;
 @property (nonatomic, strong) UISwitch *hapticsSwitch;
 @property (nonatomic, strong) UIView *serverSelectorBox;
@@ -517,15 +521,6 @@ static const CGFloat kTitleGap = 10;
     noteRow.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 8, 0, 8);
     [stackView addArrangedSubview:noteRow];
 
-    self.shaderEffectsSwitch = [[UISwitch alloc] init];
-    [self.shaderEffectsSwitch addTarget:self
-                                 action:@selector(onShaderEffectsChanged:)
-                       forControlEvents:UIControlEventValueChanged];
-    [stackView
-        addArrangedSubview:[self sidebarSwitchRowWithTitle:NSLocalizedString(@"Shader effects (experimental)", nil)
-                                                switchView:self.shaderEffectsSwitch
-                                                 tintColor:themeColor]];
-
     self.eventEffectsSwitch = [[UISwitch alloc] init];
     [self.eventEffectsSwitch addTarget:self
                                 action:@selector(onEventEffectsChanged:)
@@ -585,8 +580,12 @@ static const CGFloat kTitleGap = 10;
     [stackView addArrangedSubview:crashRow];
 
 
-    self.sidebarTrailingConstraint = [self.sidebarView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor
-                                                                                     constant:280];
+    self.sidebarOpenConstraint = [self.sidebarView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor];
+    self.sidebarClosedConstraint = [self.sidebarView.leadingAnchor constraintEqualToAnchor:self.view.trailingAnchor];
+    self.sidebarWidthConstraint = [self.sidebarView.widthAnchor constraintEqualToConstant:kSidebarWidth];
+    self.sidebarWidthConstraint.priority = UILayoutPriorityDefaultHigh;
+    self.sidebarContentEndConstraint = [scrollView.trailingAnchor constraintEqualToAnchor:self.sidebarView.trailingAnchor
+                                                                                 constant:-16];
 
     [NSLayoutConstraint activateConstraints:@[
         [btnOptions.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
@@ -626,12 +625,12 @@ static const CGFloat kTitleGap = 10;
         [self.dimmingView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.dimmingView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
-        self.sidebarTrailingConstraint, [self.sidebarView.widthAnchor constraintEqualToConstant:280],
+        self.sidebarClosedConstraint, self.sidebarWidthConstraint, self.sidebarContentEndConstraint,
+        [self.sidebarView.widthAnchor constraintLessThanOrEqualToAnchor:self.view.widthAnchor multiplier:0.85],
         [self.sidebarView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [self.sidebarView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
         [scrollView.leadingAnchor constraintEqualToAnchor:self.sidebarView.leadingAnchor constant:16],
-        [scrollView.trailingAnchor constraintEqualToAnchor:self.sidebarView.trailingAnchor constant:-16],
         [scrollView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:16],
         [scrollView.bottomAnchor constraintEqualToAnchor:self.sidebarView.bottomAnchor],
 
@@ -798,6 +797,16 @@ static const CGFloat kTitleGap = 10;
     }
 }
 
+// The menu slides, so it cannot be tied to the safe area itself: it grows by the end edge's inset (the camera in
+// landscape) and keeps its rows clear of it.
+- (void)viewSafeAreaInsetsDidChange {
+    [super viewSafeAreaInsetsDidChange];
+    BOOL rtl = self.view.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGFloat end = rtl ? self.view.safeAreaInsets.left : self.view.safeAreaInsets.right;
+    self.sidebarWidthConstraint.constant = kSidebarWidth + end;
+    self.sidebarContentEndConstraint.constant = -(16 + end);
+}
+
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
     if (!self.portraitConstraints) return;
@@ -922,7 +931,8 @@ static const CGFloat kTitleGap = 10;
 
 - (void)toggleSidebar {
     self.sidebarOpen = !self.sidebarOpen;
-    self.sidebarTrailingConstraint.constant = self.sidebarOpen ? 0 : 280;
+    (self.sidebarOpen ? self.sidebarClosedConstraint : self.sidebarOpenConstraint).active = NO;
+    (self.sidebarOpen ? self.sidebarOpenConstraint : self.sidebarClosedConstraint).active = YES;
     self.dimmingView.userInteractionEnabled = self.sidebarOpen;
 
     [UIView animateWithDuration:0.3
@@ -1008,10 +1018,9 @@ static const CGFloat kTitleGap = 10;
 /// The editor's Settings page changes the same setting, so it is read again whenever the launcher appears.
 - (void)refreshGraphicsSettings {
     BOOL saving = SKLowPowerMode();
-    self.shaderEffectsSwitch.on = SKGfxShaderEffects() && !saving;
     self.eventEffectsSwitch.on = [SKEventTheme enabled] && !saving;
     self.hapticsSwitch.on = SKHapticsEnabled() && !saving;
-    self.shaderEffectsSwitch.enabled = self.eventEffectsSwitch.enabled = self.hapticsSwitch.enabled = !saving;
+    self.eventEffectsSwitch.enabled = self.hapticsSwitch.enabled = !saving;
     self.lowPowerNote.superview.hidden = !saving;
     self.eventMusicSlider.enabled = self.eventEffectsSwitch.on;
     self.eventMusicSlider.value = [SKEventMusic volume];
@@ -1056,10 +1065,6 @@ static const CGFloat kTitleGap = 10;
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
     [SKEventTheme pauseOnHost:self.view];
-}
-
-- (void)onShaderEffectsChanged:(UISwitch *)sender {
-    SKGfxSetShaderEffects(sender.on);
 }
 
 - (void)onShareLogs {

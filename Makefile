@@ -327,6 +327,9 @@ test:
 	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
 		$(SOURCEDIR)/Natives/Tests/SKGfxSettingsTests.m -o $(WORKINGDIR)/sk-gfx-tests
 	$(WORKINGDIR)/sk-gfx-tests
+	xcrun clang -fobjc-arc -Wall -framework Foundation -I$(SOURCEDIR)/Natives \
+		$(SOURCEDIR)/Natives/Tests/SKGamePrefsTests.m -o $(WORKINGDIR)/sk-prefs-tests
+	$(WORKINGDIR)/sk-prefs-tests
 	xcrun clang -fobjc-arc -Wall -framework Foundation -lz -I$(SOURCEDIR)/Natives \
 		$(SOURCEDIR)/Natives/Tests/SKServersTests.m $(SOURCEDIR)/Natives/SKServers.m $(SOURCEDIR)/Natives/SKZipUtils.m -o $(WORKINGDIR)/sk-server-tests
 	$(WORKINGDIR)/sk-server-tests

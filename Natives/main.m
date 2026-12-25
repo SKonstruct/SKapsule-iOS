@@ -6,6 +6,7 @@
 #import "AppDelegate.h"
 #import "JavaLauncher.h"
 #import "SKBuiltinJIT.h"
+#import "SKGamePrefs.h"
 #import "config.h"
 #import "utils.h"
 
@@ -221,45 +222,11 @@ static void init_logDeviceAndVer(void) {
     NSLog(@"[Pre-Init] Install type: %s", type);
 }
 
-// Ports Android's PrefsInstaller: SK's stock defaults force the Guest intro (anonymous_logon=true) and suit no phone
-// GPU. The
-// ".java/.userPrefs" tail is what FileSystemPreferences appends to -Djava.util.prefs.userRoot (JavaLauncher.m). Written
-// once.
-static void init_seedGamePrefs(void) {
-    NSString *prefsDir =
-        [NSString stringWithFormat:@"%s/.userPrefs/.java/.userPrefs/projectx", getenv("SKAPSULE_USER_HOME")];
-    NSString *prefsFile = [prefsDir stringByAppendingPathComponent:@"prefs.xml"];
-    if ([fm fileExistsAtPath:prefsFile]) {
-        // An existing file without the key leaves Auto Target at the game's default (on).
-        NSString *existing = [NSString stringWithContentsOfFile:prefsFile encoding:NSUTF8StringEncoding error:nil];
-        NSRange end = [existing rangeOfString:@"</map>"];
-        if (existing && end.location != NSNotFound && [existing rangeOfString:@"key=\"auto_target\""].location == NSNotFound) {
-            NSString *patched = [existing stringByReplacingCharactersInRange:NSMakeRange(end.location, 0)
-                                                                  withString:@"  <entry key=\"auto_target\" value=\"false\"/>\n"];
-            [patched writeToFile:prefsFile atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        }
-        return;
-    }
-
-    // Exact shape FileSystemPreferences writes, keys in its alphabetical order.
-    NSString *contents = @"<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>\n"
-                         @"<!DOCTYPE map SYSTEM \"http://java.sun.com/dtd/preferences.dtd\">\n"
-                         @"<map MAP_XML_VERSION=\"1.0\">\n"
-                         @"  <entry key=\"anonymous_logon\" value=\"false\"/>\n"
-                         @"  <entry key=\"auto_target\" value=\"false\"/>\n"
-                         @"  <entry key=\"compatibility_mode\" value=\"true\"/>\n"
-                         @"  <entry key=\"cull_transients_prod\" value=\"true\"/>\n"
-                         @"  <entry key=\"interface_gain\" value=\"1.0\"/>\n"
-                         @"  <entry key=\"render_quality\" value=\"LOW\"/>\n"
-                         @"</map>\n";
-
-    [fm createDirectoryAtPath:prefsDir withIntermediateDirectories:YES attributes:nil error:nil];
+static void init_prepareGamePrefs(void) {
     NSError *error = nil;
-    if ([contents writeToFile:prefsFile atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
-        NSLog(@"[Pre-Init] Seeded default projectx prefs");
-    } else {
-        NSLog(@"[Pre-Init] Failed to seed projectx prefs: %@", error.localizedDescription);
-    }
+    NSString *root = [NSString stringWithFormat:@"%s/.userPrefs/.java/.userPrefs", getenv("SKAPSULE_USER_HOME")];
+    if (!SKGamePrefsPrepare(root, &error))
+        NSLog(@"[Pre-Init] projectx prefs left as they are: %@", error.localizedDescription ?: @"damaged");
 }
 
 static void init_setupGameDirs(void) {
@@ -281,7 +248,7 @@ static void init_setupGameDirs(void) {
     skExcludeFromBackup([NSString stringWithFormat:@"%s/sk", home]);
     skExcludeFromBackup(@(userHome));
     skExcludeFromBackup(SKBuiltinJIT.pairingPath.stringByDeletingLastPathComponent);
-    init_seedGamePrefs();
+    init_prepareGamePrefs();
 }
 
 int main(int argc, char *argv[]) {

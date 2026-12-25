@@ -58,7 +58,8 @@ cmake -S "$GL4ES_SRC" -B "$BUILD_DIR" \
     -DDEFAULT_ES=2 \
     -DSTATICLIB=OFF \
     -DNO_INIT_CONSTRUCTOR=ON \
-    -DGBM=OFF
+    -DGBM=OFF \
+    -DDRAW_DEBUG="${GL4ES_DRAW_DEBUG:-OFF}"
 
 # gl4es hardcodes EXPORT to empty on __APPLE__, and forces -fvisibility=hidden.
 # This causes the resulting dylib to export zero symbols, breaking LWJGL3's symbol lookup.
@@ -66,6 +67,8 @@ cmake -S "$GL4ES_SRC" -B "$BUILD_DIR" \
 find "$BUILD_DIR" -type f -name "flags.make" -exec sed -i '' 's/-fvisibility=hidden//g' {} +
 find "$BUILD_DIR" -type f -name "build.ninja" -exec sed -i '' 's/-fvisibility=hidden//g' {} + 2> /dev/null || true
 
+# Every build tree links to this one file: a newer one from another tree (simulator, debugger) would be taken as up to date.
+rm -f "$GL4ES_SRC/lib/libGL.dylib"
 cmake --build "$BUILD_DIR" --config "$BUILD_TYPE" -j"$JOBS"
 
 SRC_LIB=""

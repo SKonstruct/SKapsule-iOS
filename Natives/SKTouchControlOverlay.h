@@ -38,6 +38,8 @@
 
 @property (nonatomic, assign, readonly) BOOL controlsEnabled;
 - (BOOL)toggleControlsEnabled;
+/// The launcher's editor: nothing to play, so the controls are always shown and the switch would do nothing.
+- (void)alwaysShowControls;
 
 - (void)showSettingsPage;
 @end

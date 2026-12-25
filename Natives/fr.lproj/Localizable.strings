@@ -275,7 +275,12 @@
 "Sharp HUD" = "HUD net";
 "Unlock lower resolutions" = "Débloquer les résolutions plus basses";
 
-"Shader effects (experimental)" = "Effets de shaders (expérimental)";
+"Shader effects" = "Effets de shaders";
+"Shader quality" = "Qualité des shaders";
+"Low" = "Basse";
+"Medium" = "Moyenne";
+"High" = "Haute";
+"Ultra" = "Ultra";
 
 
 
@@ -355,7 +360,7 @@
 "%1$@ (%2$ld)" = "%1$@ (%2$ld)";
 "%1$@ could not be read and is skipped" = "%1$@ est illisible et ignoré";
 "%1$@ was added as %2$@ because that name was taken." = "%1$@ a été ajouté sous le nom %2$@, car ce nom était pris.";
-"%1$@: %2$@" = "%1$@: %2$@";
+"%1$@: %2$@" = "%1$@ : %2$@";
 "%1$ld mods inside" = "%1$ld mods inclus";
 "%1$ld of %2$ld shown · %3$ld on" = "%1$ld sur %2$ld affichés · %3$ld activés";
 "%1$ld protected game files are left out" = "%1$ld fichiers protégés du jeu sont écartés";

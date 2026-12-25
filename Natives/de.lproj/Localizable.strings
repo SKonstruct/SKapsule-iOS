@@ -92,7 +92,7 @@
 
 "JVM exited (code %d)" = "JVM beendet (Code %d)";
 
-"Launch the game once on Official first, so its files are downloaded, then connect to this server." = "Starte das Spiel zuerst einmal auf Official, damit die Spieldateien heruntergeladen werden, und verbinde dich dann mit diesem Server.";
+"Launch the game once on Official first, so its files are downloaded, then connect to this server." = "Das Spiel zuerst einmal auf Official starten, damit die Spieldateien heruntergeladen werden, dann mit diesem Server verbinden.";
 
 "Launching Spiral Knights…" = "Spiral Knights wird gestartet…";
 
@@ -175,7 +175,7 @@
 
 "Support SKapsule on Buy Me a Coffee" = "SKapsule auf Buy Me a Coffee unterstützen";
 
-"The game has an update. Select Official and launch once so it updates, then connect to this server." = "Das Spiel hat ein Update. Wähle Official und starte es einmal zum Aktualisieren, dann verbinde dich mit diesem Server.";
+"The game has an update. Select Official and launch once so it updates, then connect to this server." = "Für das Spiel gibt es ein Update. Official wählen und einmal zum Aktualisieren starten, dann mit diesem Server verbinden.";
 
 "The key must look like modulus#exponent, in hex." = "Der Schlüssel muss hexadezimal wie Modul#Exponent aufgebaut sein.";
 
@@ -197,7 +197,7 @@
 
 "Username (optional, for quick login)" = "Benutzername (optional, für Schnell-Login)";
 
-"v%@ is out; you have v%s. Download the new IPA from the release page and install it the same way you installed this one." = "v%1$@ ist verfügbar; du hast v%2$s. Lade die neue IPA von der Versionsseite herunter und installiere sie wie diese.";
+"v%@ is out; you have v%s. Download the new IPA from the release page and install it the same way you installed this one." = "v%1$@ ist verfügbar; installiert ist v%2$s. Die neue IPA von der Versionsseite herunterladen und wie diese installieren.";
 
 "View Release" = "Version ansehen";
 
@@ -207,9 +207,9 @@
 
 "Web" = "Web";
 
-"You're on the latest version (v%s)." = "Du nutzt die neueste Version (v%s).";
+"You're on the latest version (v%s)." = "Neueste Version ist installiert (v%s).";
 
-"You're on v%s, which is newer than the latest release (v%@)." = "Du nutzt v%1$s, was neuer als die neueste Version ist (v%2$@).";
+"You're on v%s, which is newer than the latest release (v%@)." = "Installiert ist v%1$s, neuer als die neueste Version (v%2$@).";
 
 /* Layouts */
 "Layouts…" = "Layouts…";
@@ -275,7 +275,12 @@
 "Sharp HUD" = "Scharfes HUD";
 "Unlock lower resolutions" = "Niedrigere Auflösungen freischalten";
 
-"Shader effects (experimental)" = "Shader-Effekte (experimentell)";
+"Shader effects" = "Shader-Effekte";
+"Shader quality" = "Shader-Qualität";
+"Low" = "Niedrig";
+"Medium" = "Mittel";
+"High" = "Hoch";
+"Ultra" = "Ultra";
 
 
 

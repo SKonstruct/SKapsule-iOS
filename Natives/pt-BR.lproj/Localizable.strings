@@ -275,7 +275,12 @@
 "Sharp HUD" = "HUD nítido";
 "Unlock lower resolutions" = "Liberar resoluções mais baixas";
 
-"Shader effects (experimental)" = "Efeitos de shader (experimental)";
+"Shader effects" = "Efeitos de shader";
+"Shader quality" = "Qualidade dos shaders";
+"Low" = "Baixa";
+"Medium" = "Média";
+"High" = "Alta";
+"Ultra" = "Ultra";
 
 
 

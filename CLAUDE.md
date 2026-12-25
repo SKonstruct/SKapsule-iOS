@@ -85,6 +85,7 @@ Natives/               iOS app (Objective-C) + CMake build
   SKBuiltinJIT.*       JIT method choice, pairing file, starts the JIT helper extension
   SKJITAdvice.h        built-in JIT failure advice (header-only, tested by `make test`)
   SKGfxSettings.h      its settings and decisions (header-only, tested by `make test`)
+  SKGamePrefs.h        the game's own preferences before each start (header-only, tested by `make test`; same rules as Android's PrefsInstaller.kt)
   SKJITPairing.*       on-device pairing (iOS 27+): Bonjour advert, background task, PIN
   SKJITSetupViewController.*  the JIT Setup bottom sheet (ways in, steps, pairing, LocalDevVPN, enable)
   SKRPPairing.h        C interface of Natives/RPPairing/ (Rust, libskrppairing.a)
