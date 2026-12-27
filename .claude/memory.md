@@ -141,3 +141,7 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 - Draw debugger: build with `GL4ES_DRAW_DEBUG=ON`, set `LIBGL_DRAWDEBUG` to a command file (`drawdebug.c`); in the simulator pass it as `SIMCTL_CHILD_LIBGL_DRAWDEBUG`. Off in normal builds.
 - All gl4es build trees of one checkout link to the same `external/gl4es/lib`: never build two at once.
 - The emulator's graphics can hang after a few forced stops (black window, no output): restart the emulator, it is not the app.
+
+## Pictures (as of 2026-12-27)
+- `docs/images/` holds the launcher pictures: `home`, `home-landscape` (README), `mods`, `server`, `controls-r` (the landscape editor turned 90 degrees clockwise) and `lang-<code>` (the sidebar in the 13 languages). The website copies all but `home-landscape` at deploy time (`scripts/fetch_images.py` there): retake them here when a screen changes, and keep the names.
+- Taken on the iPhone 18 Pro Max simulator from a scratch copy of `build/sim/SKapsule.app`: copy the `.lproj` folders in, set `UIStatusBarHidden`, blank the version in the title, sign ad hoc, and start each language with `-AppleLanguages "(de)"`. The simulator sometimes draws the Dynamic Island into a screenshot: take another. Mods needs GitHub's anonymous API limit (60 an hour) to be free.

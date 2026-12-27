@@ -1,6 +1,6 @@
 #import "SKBrandLogo.h"
 
-// Generated from SKonstruct/brand icon/logo.svg: four pieces, each an outline then a fill polygon, in a 798 x 1105 box.
+// Generated from SKonstruct.github.io brand/icon/logo.svg: four pieces, each an outline then a fill polygon, in a 798 x 1105 box.
 
 const CGSize SKBrandLogoBox = {798, 1105};
 const NSInteger SKBrandLogoPieces = 4;

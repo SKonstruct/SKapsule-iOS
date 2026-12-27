@@ -1365,8 +1365,8 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
     chip.layer.cornerRadius = 4;
     chip.clipsToBounds = YES;
     chip.hidden = (status == nil);
-    // Brand warning amber with black text when ending soon, else brand pink with white (SKonstruct/brand
-    // tokens/colors.json).
+    // Brand warning amber with black text when ending soon, else brand pink with white
+    // (SKonstruct.github.io brand/tokens/colors.json).
     chip.backgroundColor = endingSoon ? [UIColor colorWithRed:242 / 255.0 green:191 / 255.0 blue:58 / 255.0 alpha:1.0]
                                       : self.newsChipColor;
     chip.translatesAutoresizingMaskIntoConstraints = NO;

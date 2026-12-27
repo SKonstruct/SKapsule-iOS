@@ -15,7 +15,7 @@ on first launch, exactly like on desktop, and you play on your own account.
 The Android version is [SKapsule](https://github.com/SKonstruct/SKapsule).
 
 <p align="center">
-  <img src="https://skonstruct.github.io/assets/img/cap-ios-home-land.webp" alt="The SKapsule launcher on iPhone in landscape: server picker, Web and Steam, Launch, JIT status and the news card" width="720">
+  <img src="docs/images/home-landscape.webp" alt="The SKapsule launcher on iPhone in landscape: server picker, Web and Steam, Launch, JIT status and the news card" width="720">
 </p>
 
 ## Highlights

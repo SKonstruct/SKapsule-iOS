@@ -93,7 +93,7 @@ Natives/               iOS app (Objective-C) + CMake build
   awt_xawt/            cacio AWT stubs
   Info.plist           iOS app metadata
   Assets.xcassets/     Buy Me a Coffee image and the site/mark images
-  AppIcon.icon         the app icon, an Icon Composer document (byte-identical to SKonstruct/brand `icon/skonstruct.icon`); `actool` compiles it with the catalog (Makefile, `scripts/sim/build.sh`)
+  AppIcon.icon         the app icon, an Icon Composer document (byte-identical to SKonstruct.github.io `brand/icon/skonstruct.icon`); `actool` compiles it with the catalog (Makefile, `scripts/sim/build.sh`)
 external/bootstrap/    Java bootstrap module (shared with Android)
   SkBootstrap.java     runs HeadlessGetdown → launches ProjectXApp
   HeadlessGetdown.java headless getdown driver
