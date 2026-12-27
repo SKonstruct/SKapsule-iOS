@@ -11,6 +11,7 @@
 #import "SKJITSetupViewController.h"
 #import "SKModManager.h"
 #import "SKBrandLogo.h"
+#import "SKNewsArt.h"
 #import "SKNewsFeed.h"
 #import "SKReporter.h"
 #import "SKServers.h"
@@ -46,12 +47,14 @@ static const CGFloat kSidebarWidth = 360;
 @property (nonatomic, strong) UIScrollView *newsScroll;
 @property (nonatomic, strong) UIStackView *newsPages;
 @property (nonatomic, strong) UIPageControl *newsDots;
-@property (nonatomic, copy) NSArray<UIImageView *> *newsPageImages;  // per page, the wrap repeat included
+@property (nonatomic, strong) SKNewsArtView *newsArt;
+@property (nonatomic, strong) CADisplayLink *newsTurn;  // moves the strip at the wave's pace
+@property (nonatomic, assign) CFTimeInterval newsTurnBegan;
+@property (nonatomic, assign) CGFloat newsTurnFrom;
 @property (nonatomic, assign) CGFloat newsLaidOutWidth;
 @property (nonatomic, copy) NSArray<SKNewsItem *> *newsItems;
 @property (nonatomic, assign) NSUInteger newsIndex;
 @property (nonatomic, strong) NSTimer *newsTimer;
-@property (nonatomic, strong) NSMutableDictionary<NSString *, UIImage *> *newsImages;
 @property (nonatomic, strong) NSMutableSet<NSString *> *newsImageRequests;
 @property (nonatomic, assign) BOOL newsImagesPurged;
 @property (nonatomic, strong) UIColor *newsChipColor;
@@ -315,6 +318,10 @@ static const CGFloat kTitleGap = 10;
                                                                                 action:@selector(onNewsTapped)]];
     [self.view addSubview:self.newsCard];
 
+    self.newsArt = [[SKNewsArtView alloc] init];
+    self.newsArt.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.newsCard addSubview:self.newsArt];
+
     self.newsScroll = [[UIScrollView alloc] init];
     self.newsScroll.pagingEnabled = YES;
     self.newsScroll.showsHorizontalScrollIndicator = NO;
@@ -324,13 +331,17 @@ static const CGFloat kTitleGap = 10;
 
     self.newsPages = [[UIStackView alloc] init];
     self.newsPages.axis = UILayoutConstraintAxisHorizontal;
+    // Offsets count from the left in every language.
+    self.newsPages.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
     self.newsPages.translatesAutoresizingMaskIntoConstraints = NO;
     [self.newsScroll addSubview:self.newsPages];
+    self.newsArt.strip = self.newsPages;
 
     self.newsChipColor = themeColor;
 
     self.newsDots = [[UIPageControl alloc] init];
     self.newsDots.userInteractionEnabled = NO;
+    self.newsDots.semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
     self.newsDots.hidden = YES;
     self.newsDots.pageIndicatorTintColor = [UIColor colorWithWhite:1.0 alpha:0.35];
     self.newsDots.currentPageIndicatorTintColor = UIColor.whiteColor;
@@ -607,6 +618,10 @@ static const CGFloat kTitleGap = 10;
         [self.updateButton.heightAnchor constraintEqualToConstant:26],
         [self.newsCard.heightAnchor constraintEqualToConstant:200],
 
+        [self.newsArt.topAnchor constraintEqualToAnchor:self.newsCard.topAnchor],
+        [self.newsArt.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
+        [self.newsArt.leadingAnchor constraintEqualToAnchor:self.newsCard.leadingAnchor],
+        [self.newsArt.trailingAnchor constraintEqualToAnchor:self.newsCard.trailingAnchor],
         [self.newsScroll.topAnchor constraintEqualToAnchor:self.newsCard.topAnchor],
         [self.newsScroll.bottomAnchor constraintEqualToAnchor:self.newsCard.bottomAnchor],
         [self.newsScroll.leadingAnchor constraintEqualToAnchor:self.newsCard.leadingAnchor],
@@ -750,6 +765,10 @@ static const CGFloat kTitleGap = 10;
                                                   [weakHome refreshGraphicsSettings];
                                                   if (weakHome.view.window) [weakHome applyEventTheme];
                                                 }];
+    [NSNotificationCenter.defaultCenter addObserver:self
+                                           selector:@selector(finishNewsTurn)
+                                               name:UIApplicationDidEnterBackgroundNotification
+                                             object:nil];
     [self fetchPlayerCount];
     [self fetchNews];
     [self checkForUpdate];
@@ -847,6 +866,7 @@ static const CGFloat kTitleGap = 10;
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [self finishNewsTurn];
     [self.jitStatusTimer invalidate];
     self.jitStatusTimer = nil;
     [self.newsTimer invalidate];
@@ -1150,7 +1170,6 @@ static const CGFloat kTitleGap = 10;
           return;
       }
       self.newsItems = items;
-      self.newsImages = [NSMutableDictionary dictionary];
       self.newsImageRequests = [NSMutableSet set];
       self.newsIndex = arc4random_uniform((uint32_t)items.count);
       [self buildNewsPages];
@@ -1331,32 +1350,21 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
         [page removeFromSuperview];
     }
     NSUInteger count = self.newsItems.count;
-    NSMutableArray<UIImageView *> *images = [NSMutableArray array];
     for (NSUInteger i = 0; i < (count > 1 ? count + 2 : count); i++) {
-        UIImageView *image = nil;
-        UIView *page = [self newsPageForItem:self.newsItems[[self newsItemForPage:i]] image:&image];
+        UIView *page = [self newsPageForItem:self.newsItems[[self newsItemForPage:i]]];
         [self.newsPages addArrangedSubview:page];
         [page.widthAnchor constraintEqualToAnchor:self.newsScroll.frameLayoutGuide.widthAnchor].active = YES;
-        [images addObject:image];
     }
-    self.newsPageImages = images;
     self.newsDots.numberOfPages = count;
     self.newsDots.currentPage = self.newsIndex;
     self.newsDots.hidden = count < 2;
     self.newsScroll.scrollEnabled = count > 1;
 }
 
-/// Banner, title and status chip at the top, body along the bottom, text shadows for contrast.
-- (UIView *)newsPageForItem:(SKNewsItem *)item image:(UIImageView **)imageOut {
+/// Title and status chip at the top, body along the bottom, text shadows for contrast. The banner is newsArt's.
+- (UIView *)newsPageForItem:(SKNewsItem *)item {
     UIView *page = [[UIView alloc] init];
     page.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UIImageView *image = [[UIImageView alloc] init];
-    image.contentMode = UIViewContentModeScaleAspectFill;
-    image.clipsToBounds = YES;
-    image.image = item.imageURL ? self.newsImages[item.imageURL] : nil;
-    image.translatesAutoresizingMaskIntoConstraints = NO;
-    [page addSubview:image];
 
     // Evergreen events have no window: collapse the chip so the title keeps the full width.
     NSString *status = SKNewsStatusLabel(item.startsAt, item.endsAt);
@@ -1403,10 +1411,6 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
     }
 
     [NSLayoutConstraint activateConstraints:@[
-        [image.topAnchor constraintEqualToAnchor:page.topAnchor],
-        [image.bottomAnchor constraintEqualToAnchor:page.bottomAnchor],
-        [image.leadingAnchor constraintEqualToAnchor:page.leadingAnchor],
-        [image.trailingAnchor constraintEqualToAnchor:page.trailingAnchor],
         [chip.topAnchor constraintEqualToAnchor:page.topAnchor constant:12],
         [chip.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
         [chip.heightAnchor constraintEqualToConstant:status ? 20 : 0],
@@ -1422,7 +1426,6 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
         [body.trailingAnchor constraintEqualToAnchor:page.trailingAnchor constant:-12],
         [body.bottomAnchor constraintEqualToAnchor:page.bottomAnchor constant:-32],
     ]];
-    *imageOut = image;
     return page;
 }
 
@@ -1436,10 +1439,62 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
                                                        block:^(NSTimer *timer) { [weakSelf advanceNews]; }];
 }
 
+static const NSTimeInterval kNewsTurn = 1.1;
+
 - (void)advanceNews {
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || self.newsItems.count < 2) return;
-    [self.newsScroll setContentOffset:CGPointMake((self.newsIndex + 1 + self.newsLead) * width, 0) animated:YES];
+    SKNewsMotion motion = self.newsArt.motion;
+    if (motion != SKNewsMotionWave) {
+        [self.newsScroll setContentOffset:CGPointMake((self.newsIndex + 1 + self.newsLead) * width, 0)
+                                 animated:motion == SKNewsMotionSlide];
+        if (motion == SKNewsMotionStill) [self settleNewsPage];
+        return;
+    }
+    // The strip's own slide is over in a third of the time the wave takes.
+    [self stopNewsTurn];
+    self.newsTurnFrom = self.newsIndex + self.newsLead;
+    self.newsTurnBegan = 0;
+    self.newsTurn = [CADisplayLink displayLinkWithTarget:self selector:@selector(turnNews:)];
+    [self.newsTurn addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+}
+
+- (void)turnNews:(CADisplayLink *)link {
+    if (self.newsTurnBegan == 0) self.newsTurnBegan = link.timestamp;
+    CGFloat t = MIN(1, (link.targetTimestamp - self.newsTurnBegan) / kNewsTurn);
+    CGFloat at = self.newsTurnFrom + 0.5 * (1 - cos(M_PI * t));
+    self.newsScroll.contentOffset = CGPointMake(at * self.newsScroll.bounds.size.width, 0);
+    if (t < 1) return;
+    [self stopNewsTurn];
+    [self settleNewsPage];
+}
+
+- (void)stopNewsTurn {
+    [self.newsTurn invalidate];
+    self.newsTurn = nil;
+}
+
+/// The card must not be left between two events when the screen goes.
+- (void)finishNewsTurn {
+    if (!self.newsTurn) return;
+    [self stopNewsTurn];
+    self.newsScroll.contentOffset = CGPointMake((self.newsTurnFrom + 1) * self.newsScroll.bounds.size.width, 0);
+    [self settleNewsPage];
+}
+
+- (void)placeNewsArt {
+    CGFloat width = self.newsScroll.bounds.size.width;
+    NSArray<UIView *> *pages = self.newsPages.arrangedSubviews;
+    if (width <= 0 || pages.count == 0) return;
+    CGFloat at = MIN(MAX(self.newsScroll.contentOffset.x / width, 0), pages.count - 1);
+    // Offsets are rounded to pixels.
+    if (fabs(at - round(at)) * width < 0.5) at = round(at);
+    NSUInteger page = (NSUInteger)at, next = MIN(page + 1, pages.count - 1);
+    [self.newsArt placePage:pages[page]
+                    picture:self.newsItems[[self newsItemForPage:page]].imageURL
+                       next:pages[next]
+                    picture:self.newsItems[[self newsItemForPage:next]].imageURL
+                   progress:at - page];
 }
 
 /// After a width change (rotation, first layout), so it never rests between two pages.
@@ -1447,7 +1502,9 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
     CGFloat width = self.newsScroll.bounds.size.width;
     if (width <= 0 || width == self.newsLaidOutWidth) return;
     self.newsLaidOutWidth = width;
+    [self stopNewsTurn];
     self.newsScroll.contentOffset = CGPointMake((self.newsIndex + self.newsLead) * width, 0);
+    [self placeNewsArt];
 }
 
 - (void)viewDidLayoutSubviews {
@@ -1463,6 +1520,7 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
     NSInteger page = MAX(lround(scrollView.contentOffset.x / width), 0);
     self.newsIndex = [self newsItemForPage:(NSUInteger)page];
     self.newsDots.currentPage = self.newsIndex;
+    [self placeNewsArt];
 }
 
 - (void)settleNewsPage {
@@ -1483,6 +1541,7 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
 
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
     if (scrollView != self.newsScroll) return;
+    [self stopNewsTurn];
     [self.newsTimer invalidate];
     self.newsTimer = nil;
 }
@@ -1504,10 +1563,9 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
 /// they go.
 - (void)didReceiveMemoryWarning {
     [super didReceiveMemoryWarning];
-    if (self.view.window || !self.newsImages.count) return;
-    [self.newsImages removeAllObjects];
+    if (self.view.window || !self.newsImageRequests.count) return;
+    [self.newsArt purge];
     [self.newsImageRequests removeAllObjects];
-    for (UIImageView *view in self.newsPageImages) view.image = nil;
     self.newsImagesPurged = YES;
 }
 
@@ -1523,12 +1581,7 @@ static const NSTimeInterval kTitleAt = 0.9, kTitleSlide = 0.6, kControlsAt = 1.0
     [self.newsImageRequests addObject:item.imageURL];
     __weak typeof(self) weakSelf = self;
     SKNewsFetchImage(item.imageURL, ^(UIImage *image) {
-      typeof(self) self = weakSelf;
-      if (!self || !image) return;
-      self.newsImages[item.imageURL] = image;
-      [self.newsPageImages enumerateObjectsUsingBlock:^(UIImageView *view, NSUInteger i, BOOL *stop) {
-        if ([self.newsItems[[self newsItemForPage:i]].imageURL isEqualToString:item.imageURL]) view.image = image;
-      }];
+      [weakSelf.newsArt setImage:image forURL:item.imageURL];
     });
 }
 

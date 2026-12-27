@@ -158,6 +158,14 @@ and the natives (`libjava`, `libjimage`, `libzip`, …) live in `jre25/lib`, `co
   dropped unless HTTPS, the body and the decoded image are size-capped, a response is cached
   only if it parses, and `machineId` is a constant, not a device identifier. `/server-list/` answers `500` (HTTP 200) unless the User-Agent is KnightLauncher's and the id is a v3 UUID; the id (`machine_id` in NSUserDefaults) is random, made once per install, not derived from the device; only that request sends the UA. It also answers `500` to an address that has not called `GET /status/` first (as KnightLauncher does at start), so every fetch calls `/status/` first and ignores the answer; a refused or non-feed answer is logged as `[SKNewsFeed]`. ATS allows
   cleartext for `flamingo.knightlauncher.com` only.
+- **The news card's picture is one layer behind the pages** (`SKNewsArt.m`); the pages carry only text. During a change
+  the Metal layer draws both, the text from textures of the two pages, with SKradle's wave (`eventart.frag`). It follows
+  the strip's offset and nothing else, so the timer and a finger play the same change. The shader is Metal source compiled
+  at run time, so neither build needs a `.metal` step; Android's copy is in `NewsArtView.kt`, change both. The layer runs
+  only during a wave and presents with the transaction, or the card flashes when it trades places with the views.
+  `SKNewsMotion.h` picks the motion: Low Power Mode keeps the plain slide, Reduce Motion changes at once.
+- **The strip is laid out left to right in every language**, because offsets, dots, links and the wave count pages
+  from the left.
 
 ### Built-in JIT — `Natives/SKBuiltinJIT.m`, `Natives/JITHelper/`
 

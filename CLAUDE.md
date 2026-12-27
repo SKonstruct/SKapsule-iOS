@@ -70,6 +70,8 @@ Natives/               iOS app (Objective-C) + CMake build
   SKModsViewController.*   the Mods page, opened from the launcher sidebar
   SKServers.*          custom servers: saved list, validation, config.jar connection edit (Foundation only, host-tested)
   SKNewsFeed.*         home-screen news card feed (KnightLauncher's Flamingo service)
+  SKNewsArt.*          the picture behind the news card's pages and the wave that changes picture and text (Metal, compiled at run time; same shader as Android's NewsArtView.kt)
+  SKNewsMotion.h       wave, plain slide or at once (header-only, tested by `make test`; same rule as Android's NewsMotion)
   SKEventTheme.*  SKSnowView.*   event effects: seasonal looks that follow the game's events, and the falling snow behind the screens
   SKEventMusic.*       the running event's music, from the home screen until the game has loaded
   SKBrandLogo.*  SKGround.h   the animated brand glyph (opening and loader) and the dark ground behind the screens

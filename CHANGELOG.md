@@ -21,6 +21,7 @@ version: the Release workflow publishes that section as the release notes.
 - **The shader effects switch moved** from the side menu into the settings dialog, next to **Shader quality**, and changes the running game at once. The effects are still experimental and off until you turn them on.
 - **Shader effects look better on snow and leaves**: shadows between leaves are soft instead of black, and bright snow no longer glows.
 - **The home screen title now says SKapsule-iOS.**
+- **The news card changes with a wave**, as in SKradle: a soft wave carries the new event in, picture and text together, and follows your finger when you swipe. In Low Power Mode the card keeps the plain slide; with Reduce Motion on it changes at once.
 - **The side menu is wider**, and its switches keep clear of the camera.
 
 ### Fixed
@@ -30,6 +31,7 @@ version: the Release workflow publishes that section as the release notes.
 - **Knights look right with compatibility mode off.** Bodies, capes and limbs were bent out of shape, thrown about or painted solid white on some armour and costumes.
 - **The world looks like it does on a computer with compatibility mode off.** Character and tree shadows, projected light, the liquid in glass tubes and some blurred effects were missing or wrong.
 - **Long sessions use less memory.** What the previous area had loaded is now freed each time you change areas. It used to pile up, which is the likely cause of the game closing after a while with an out-of-memory error.
+- **In Arabic, the news card's dots and link belong to the event on show.** They pointed at another one.
 
 ## 2.1.3
 

@@ -63,6 +63,7 @@ add_executable(SKapsule
   glfw_ios.m
   NativeBridge.m
   SKInstaller.m
+  SKNewsArt.m
   SKNewsFeed.m
   SKWebToolsViewController.m
   SKBuiltinJIT.m
@@ -112,6 +113,7 @@ target_link_libraries(SKapsule
   "-framework CoreText"
   "-framework QuartzCore"
   "-framework OpenGLES"
+  "-framework Metal"
   "-framework UIKit"
   "-framework CoreMotion"
   "-framework GameController"
