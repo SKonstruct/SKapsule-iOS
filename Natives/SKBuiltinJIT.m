@@ -16,6 +16,8 @@
 static NSString *const kMethodKey = @"jit_method";
 static NSString *const kLegacySelectedKey = @"jit_builtin_selected";
 static NSString *const kHelperName = @"SKJITHelper.appex";
+/// Clash Mi downloads this once, when the profile is added; it lives in the website repo.
+static NSString *const kLoopbackProfileURL = @"https://skonstruct.github.io/skapsule/loopback.yaml";
 // Preparing may download and mount the Developer Disk Image: longer than a healthy run. Guards a helper that never
 // answers, not an attached one (an enable request lasts as long as the debugger).
 static const NSTimeInterval kHelperTimeout = 180;
@@ -67,7 +69,7 @@ static BOOL skRouteIsVPN(void) {
 }
 
 /// Polls off the main thread until traffic to the device routes through a VPN, for at most
-/// `seconds`: LocalDevVPN can report connected a moment before its tunnel carries traffic.
+/// `seconds`: the VPN app can report connected a moment before its tunnel carries traffic.
 static void skWaitForRoute(NSTimeInterval seconds, void (^done)(BOOL routed)) {
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
       NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
@@ -77,8 +79,8 @@ static void skWaitForRoute(NSTimeInterval seconds, void (^done)(BOOL routed)) {
     });
 }
 
-/// Cellular data is up and no Wi-Fi or wired interface is: the one case where LocalDevVPN's
-/// loopback fails even though it is connected.
+/// Cellular data is up and no Wi-Fi or wired interface is: the one case where the
+/// loopback fails even though the VPN is connected.
 static BOOL skOnlyCellular(void) {
     BOOL cellular = NO, other = NO;
     struct ifaddrs *list = NULL;
@@ -168,7 +170,9 @@ static BOOL gDebuggedAtLaunch;
 
 + (nullable NSString *)unavailableReason {
     if (getenv("LC_HOME_PATH")) return @"Built-in JIT is unavailable inside LiveContainer.";
-    if (!self.helperIdentifier) return @"This build does not include the JIT helper.";
+    if (!self.helperIdentifier) {
+        return @"This install lost SKapsule's JIT helper. Reinstall SKapsule and choose to keep its app extensions.";
+    }
     // The debugger attaches to this process, so its entitlement matters, not the helper's.
     if (![getEntitlementValue(@"get-task-allow") boolValue]) {
         return @"This install lacks get-task-allow, so no debugger can attach. Reinstall it with a signing "
@@ -233,11 +237,11 @@ static BOOL gDebuggedAtLaunch;
     void (^completion)(BOOL, NSString *) = ^(BOOL ok, NSString *message) {
       userCompletion(ok, ok ? message : SKJITMessageWithAdvice(message, skOnlyCellular()));
     };
-    // Without a VPN interface carrying the route the helper only times out; LocalDevVPN provides it, so open it, wait
-    // for the user to return, carry on. Another VPN's interface passes this check; its case is told from the helper's
+    // Without a VPN interface carrying the route the helper only times out; the loopback VPN provides it, so open it,
+    // wait for the user to return, carry on. Another VPN's interface passes this check; its case is told from the helper's
     // error.
     if (![operation isEqualToString:@"reset"] && !skRouteIsVPN()) {
-        [self connectLocalDevVPNThen:^(NSString *_Nullable problem) {
+        [self connectLoopbackVPNThen:^(NSString *_Nullable problem) {
           if (problem) return completion(NO, problem);
           [self performChecked:operation completion:completion];
         }];
@@ -246,19 +250,55 @@ static BOOL gDebuggedAtLaunch;
     [self performChecked:operation completion:completion];
 }
 
-/// `enable` connects it, `scheme` has it return here; `then` gets nil once traffic routes through a VPN, else a
-/// message.
-+ (void)connectLocalDevVPNThen:(void (^)(NSString *_Nullable problem))then {
++ (SKLoopbackVPN)loopbackVPN {
     UIApplication *app = UIApplication.sharedApplication;
-    if (![app canOpenURL:[NSURL URLWithString:@"localdevvpn://"]]) {
+    if ([app canOpenURL:[NSURL URLWithString:@"localdevvpn://"]]) return SKLoopbackVPNLocalDevVPN;
+    if ([app canOpenURL:[NSURL URLWithString:@"clashmi://"]]) return SKLoopbackVPNClashMi;
+    return SKLoopbackVPNNone;
+}
+
++ (BOOL)loopbackConnected {
+    return skRouteIsVPN();
+}
+
+/// LocalDevVPN connects and comes back by itself (`scheme`); Clash Mi has no way back, so the user returns.
++ (NSURL *)connectURLForVPN:(SKLoopbackVPN)vpn {
+    return [NSURL URLWithString:vpn == SKLoopbackVPNClashMi ? @"clashmi://connect"
+                                                            : @"localdevvpn://enable?scheme=skapsule"];
+}
+
++ (void)openLoopbackVPN {
+    [UIApplication.sharedApplication openURL:[self connectURLForVPN:self.loopbackVPN]
+                                     options:@{}
+                           completionHandler:nil];
+}
+
++ (void)addClashMiProfile {
+    NSURLComponents *link = [NSURLComponents componentsWithString:@"clashmi://install-config"];
+    link.queryItems = @[
+        [NSURLQueryItem queryItemWithName:@"url" value:kLoopbackProfileURL],
+        [NSURLQueryItem queryItemWithName:@"name" value:@"SKapsule"],
+    ];
+    [UIApplication.sharedApplication openURL:link.URL options:@{} completionHandler:nil];
+}
+
+/// `then` gets nil once traffic routes through a VPN, else a message.
++ (void)connectLoopbackVPNThen:(void (^)(NSString *_Nullable problem))then {
+    UIApplication *app = UIApplication.sharedApplication;
+    SKLoopbackVPN vpn = self.loopbackVPN;
+    if (vpn == SKLoopbackVPNNone) {
         dispatch_async(dispatch_get_main_queue(), ^{
-          then(@"LocalDevVPN is not installed. Get it from the App Store, connect it, then try again.");
+          then(@"JIT needs a loopback VPN, and none is connected. Open JIT Setup in the sidebar: it sets up Clash Mi, "
+               @"a free app, in a minute.");
         });
         return;
     }
-    NSString *notRouting =
-        @"LocalDevVPN is not routing to this device's debug service. Connect LocalDevVPN, then try again.";
-    // The "Open LocalDevVPN?" prompt only makes the app inactive; going away means leaving it for the other app, and
+    NSString *notRouting = vpn == SKLoopbackVPNClashMi
+                               ? @"Clash Mi is not connected with SKapsule's profile. In Clash Mi, choose the SKapsule "
+                                 @"profile (JIT Setup adds it), turn the connection on, then come back and try again."
+                               : @"LocalDevVPN is not routing to this device's debug service. Connect LocalDevVPN, "
+                                 @"then try again.";
+    // The "Open in …?" prompt only makes the app inactive; going away means leaving it for the other app, and
     // coming back is the cue.
     __block BOOL left = NO, finished = NO;
     __block id didLeave = nil, willReturn = nil;
@@ -283,10 +323,10 @@ static BOOL gDebuggedAtLaunch;
                                    if (!left || finished) return;
                                    skWaitForRoute(10, ^(BOOL routed) { finish(routed ? nil : notRouting); });
                                  }];
-    [app openURL:[NSURL URLWithString:@"localdevvpn://enable?scheme=skapsule"]
+    [app openURL:[self connectURLForVPN:vpn]
                   options:@{}
         completionHandler:^(BOOL success) {
-          if (!success) finish(@"Couldn't open LocalDevVPN. Connect it yourself, then try again.");
+          if (!success) finish(@"Couldn't open the VPN app. Connect it yourself, then try again.");
         }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(120 * NSEC_PER_SEC)), dispatch_get_main_queue(),
                    ^{ finish(notRouting); });
@@ -386,7 +426,8 @@ static BOOL gDebuggedAtLaunch;
     dispatch_after(
         dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kHelperTimeout * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
           if (isEnable && skDebuggerAttached()) return;
-          end(NO, @"The JIT helper did not answer in time. Check that LocalDevVPN is connected, then try again.");
+          end(NO, @"The JIT helper did not answer in time. Check that the loopback VPN is connected (in Clash Mi, with "
+                  @"the SKapsule profile), then try again.");
         });
 }
 
@@ -451,13 +492,12 @@ static BOOL gDebuggedAtLaunch;
                                });
                              }];
     };
-    // StikDebug reaches the debug service through the loopback VPN, so connect LocalDevVPN first, as the built-in
-    // method does.
+    // StikDebug reaches the debug service through the loopback VPN, so connect it first, as the built-in method does.
     if (skRouteIsVPN()) {
         openStikDebug();
         return;
     }
-    [self connectLocalDevVPNThen:^(NSString *_Nullable problem) {
+    [self connectLoopbackVPNThen:^(NSString *_Nullable problem) {
       if (problem) return failure(problem);
       openStikDebug();
     }];

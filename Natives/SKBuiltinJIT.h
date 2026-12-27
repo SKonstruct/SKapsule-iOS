@@ -33,6 +33,20 @@ typedef NS_ENUM(NSInteger, SKJITMethod) {
 + (BOOL)debuggedAtLaunch;
 + (void)noteLaunchState;
 
+/// The VPN app that points 10.7.0.1 back at this device: LocalDevVPN where it is installed (it left the App Store in
+/// 2026-12), else Clash Mi with SKapsule's profile.
+typedef NS_ENUM(NSInteger, SKLoopbackVPN) {
+    SKLoopbackVPNNone = 0,
+    SKLoopbackVPNLocalDevVPN,
+    SKLoopbackVPNClashMi,
+};
+@property (class, nonatomic, readonly) SKLoopbackVPN loopbackVPN;
+/// Traffic to the device's debug address leaves through a VPN right now (any VPN: which one cannot be told).
+@property (class, nonatomic, readonly) BOOL loopbackConnected;
++ (void)openLoopbackVPN;
+/// Clash Mi's own "add profile" page, filled in with SKapsule's loopback profile.
++ (void)addClashMiProfile;
+
 /// How the saved pairing file got here: @"onDevice", @"imported", or nil when there is none.
 + (nullable NSString *)pairingSource;
 
@@ -51,7 +65,7 @@ typedef NS_ENUM(NSInteger, SKJITMethod) {
 /// `source` is @"imported" or @"onDevice"; selects built-in JIT. Returns an error message, or nil.
 + (nullable NSString *)savePairingData:(NSData *)data source:(NSString *)source;
 
-/// Asks the helper to @"prepare" (check LocalDevVPN, mount the Developer Disk Image) or
+/// Asks the helper to @"prepare" (check the loopback VPN, mount the Developer Disk Image) or
 /// @"reset" (drop its cached disk image). Completion runs on the main queue.
 + (void)perform:(NSString *)operation completion:(void (^)(BOOL ok, NSString *message))completion;
 

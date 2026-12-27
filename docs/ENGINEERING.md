@@ -162,7 +162,7 @@ and the natives (`libjava`, `libjimage`, `libzip`, …) live in `jre25/lib`, `co
 ### Built-in JIT — `Natives/SKBuiltinJIT.m`, `Natives/JITHelper/`
 
 A process cannot debug itself, so the `SKJITHelper.appex` extension links StikJIT and
-attaches to the app's pid over the device's debug tunnel (LocalDevVPN + a pairing file),
+attaches to the app's pid over the device's debug tunnel (a loopback VPN + a pairing file),
 running `skapsule-jit.js` passed inline. The app starts it through the private
 `NSExtension` API (`com.apple.ar.viewer` extension point, the same route pziOS uses). Its
 debugger attaches like StikDebug's, so readiness is still `isJITEnabled()`. The StikDebug
@@ -188,11 +188,16 @@ path passes the script inline too (`script-data`, base64url).
   plus the Local Network permission.
 - **Before a request, the route to 10.7.0.1 must leave by a VPN interface** (an unsent UDP
   connect, `SKBuiltinJIT.m`); otherwise the helper can only time out. When it does not, the app
-  opens LocalDevVPN (`localdevvpn://enable?scheme=skapsule`; the `skapsule` URL scheme and the
-  `localdevvpn` query scheme are in Info.plist), waits for the app to leave and return, polls up to
+  opens the loopback VPN app (`SKBuiltinJIT.loopbackVPN`), waits for the user to leave and return, polls up to
   10 s for the tunnel to route, then continues; 2 minutes without a return gives up. Failures get advice from
-  `SKJITAdvice.h` (pairing replaced, another VPN, LocalDevVPN off, cellular-only), covered by
-  `make test`. Cellular data alone breaks LocalDevVPN's loopback.
+  `SKJITAdvice.h` (pairing replaced, another VPN or profile, VPN off, cellular-only), covered by
+  `make test`. Cellular data alone breaks the loopback.
+- **Two loopback VPN apps**: LocalDevVPN when installed (`localdevvpn://enable?scheme=skapsule`, returns by itself), else
+  Clash Mi (`clashmi://connect`, no way back). LocalDevVPN left the App Store in 2026-12, so new users only get Clash Mi.
+  Clash Mi needs a profile with `tun.loopback-address: 10.7.0.1`: ours is `skapsule/loopback.yaml` in the website repo,
+  added with `clashmi://install-config`. **That URL is compiled into the app: never move or remove the file.** The app cannot
+  see whether Clash Mi kept or chose the profile, and a wrong one passes the route check, hence the advice texts. Not
+  yet run on a device with the helper.
 - **On-device pairing (iOS 27+)** (`SKJITPairing.m`, `Natives/RPPairing`, C interface
   `SKRPPairing.h`): iOS 27 lists `_remotepairing-pairable-host._tcp` services under Developer Mode
   and asks for a PIN the "computer" shows. The Rust library (idevice's `PairableHost`) listens
@@ -205,7 +210,7 @@ path passes the script inline too (`script-data`, base64url).
   new key under the same identifier, so only the newest pairing file works. A pairing stops after
   5 minutes. Notices of the Rust crates ship as `legal/LICENSES-rppairing-crates.txt`.
 - **JIT Setup is a bottom sheet** (`SKJITSetupViewController`): a navigation controller in a
-  medium/large sheet. The root lists the ways; each pushes a page (pair, import, LocalDevVPN, enable,
+  medium/large sheet. The root lists the ways; each pushes a page (pair, import, loopback VPN, enable,
   StikDebug, TrollStore, jailbreak). Pages rebuild from state on every change (pairing notifications,
   a 1 s `isJITEnabled` poll), so there is no per-view bookkeeping. TrollStore and jailbreak exist only
   where `canGrantOwnJIT` (before iOS 26): from the TXM on, a debugger must stay and answer the VM.
@@ -455,7 +460,7 @@ out of the device build):
   game's Mac-only path; not compared with a device log.
 
 The simulator is a testbed for boot, UI, input and layout. It is **not** one for what depends on the
-device: the StikJIT attach, `SKJITHelper.appex`, pairing and LocalDevVPN, the SIGTRAP guard and the
+device: the StikJIT attach, `SKJITHelper.appex`, pairing and the loopback VPN, the SIGTRAP guard and the
 `brk #0x69` path (TXM), jetsam and memory pressure, thermal throttling, Metal/gl4es performance, or Game
 Mode. Call a result "sim-only" when it rests on a simulator accommodation. The repo's `.claude/skills/`
 carry the simulator-driving skills (`skapsule-simulator` says how they apply here).

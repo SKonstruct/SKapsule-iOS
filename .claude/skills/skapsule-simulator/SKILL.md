@@ -15,7 +15,7 @@ Read `docs/ENGINEERING.md` ▸ Simulator first.
   apply: the app is not an Xcode build here.
 - **JIT works in the simulator** (verified on iOS 27.0): the macOS kernel grants executable memory, so
   the VM maps its code cache with no debugger. `isJITEnabled()` is forced YES there, and TXM, StikJIT,
-  `SKJITHelper.appex`, pairing, LocalDevVPN, jetsam and thermal behaviour are device-only.
+  `SKJITHelper.appex`, pairing, the loopback VPN, jetsam and thermal behaviour are device-only.
 - **Label simulator results "sim-only"** when they rest on a simulator accommodation (the list is in
   `docs/ENGINEERING.md`).
 - Driving the UI: `run.sh` already taps Launch through `idb`. For other screens use `ios-simulator-skill`

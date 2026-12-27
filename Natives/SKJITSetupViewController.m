@@ -137,6 +137,7 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
 @property (nonatomic, strong) UIView *actionBar;
 @property (nonatomic, strong) NSTimer *poll;
 @property (nonatomic) BOOL lastJIT;
+@property (nonatomic) NSInteger lastVPN;
 @property (nonatomic) BOOL busy, prepared;
 @property (nonatomic, copy) NSString *status, *error;
 @end
@@ -242,13 +243,16 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
                                                name:SKJITPairingDidChange
                                              object:nil];
     self.lastJIT = isJITEnabled(NO);
+    self.lastVPN = [self vpnState];
     __weak typeof(self) weakSelf = self;
     self.poll = [NSTimer scheduledTimerWithTimeInterval:1
                                                 repeats:YES
                                                   block:^(NSTimer *t) {
                                                     BOOL on = isJITEnabled(NO);
-                                                    if (on == weakSelf.lastJIT) return;
+                                                    NSInteger vpn = [weakSelf vpnState];
+                                                    if (on == weakSelf.lastJIT && vpn == weakSelf.lastVPN) return;
                                                     weakSelf.lastJIT = on;
+                                                    weakSelf.lastVPN = vpn;
                                                     if (on) weakSelf.busy = NO;
                                                     [weakSelf reload];
                                                   }];
@@ -260,6 +264,11 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     [NSNotificationCenter.defaultCenter removeObserver:self];
     [self.poll invalidate];
     self.poll = nil;
+}
+
+/// Installed app and connection, watched on the VPN page only: both change while the user is in another app.
+- (NSInteger)vpnState {
+    return self.page == SKJITPageConnect ? SKBuiltinJIT.loopbackVPN * 2 + SKBuiltinJIT.loopbackConnected : 0;
 }
 
 - (void)reload {
@@ -519,15 +528,9 @@ static NSAttributedString *SKStepText(NSString *text, UIColor *color) {
     [UIApplication.sharedApplication openURL:[NSURL URLWithString:url] options:@{} completionHandler:nil];
 }
 
-static BOOL SKLocalDevVPNInstalled(void) {
-    return [UIApplication.sharedApplication canOpenURL:[NSURL URLWithString:@"localdevvpn://"]];
-}
-
-/// LocalDevVPN switches the VPN on and returns here; without it installed, the App Store page.
-- (void)openLocalDevVPN {
-    [self openURLString:SKLocalDevVPNInstalled() ? @"localdevvpn://enable?scheme=skapsule"
-                                                 : @"https://apps.apple.com/us/app/localdevvpn/id6755608044"];
-}
+static NSString *const kClashMiStoreURL = @"https://apps.apple.com/app/id6744321968";
+/// Set when the add-profile link was opened; whether Clash Mi kept the profile cannot be told.
+static NSString *const kProfileAddedKey = @"jit_clashmi_profile_added";
 
 - (NSString *)methodSummary {
     switch (SKBuiltinJIT.resolvedMethod) {
@@ -737,6 +740,9 @@ static BOOL SKLocalDevVPNInstalled(void) {
 - (void)buildImport {
     NSString *device = SKDeviceKind();
     BOOL have = [SKBuiltinJIT.pairingSource isEqualToString:@"imported"];
+    NSString *makeFile =
+        @"On a computer, open **iloader**, select this device and choose **Manage Pairing File**, then **Export** "
+        @"(iloader calls it not recommended; that is fine here).";
     [self
         addHeader:@"doc.badge.plus"
             title:@"Use a pairing file"
@@ -744,7 +750,7 @@ static BOOL SKLocalDevVPNInstalled(void) {
                       stringWithFormat:@"A pairing file made on a computer lets SKapsule talk to this %@ the same way.",
                                        device]];
     [self addSteps:@[
-        @[@"On a computer, make this device's pairing file with the **StikDebug pairing-file guide**.", @(have)],
+        @[makeFile, @(have)],
         @[[NSString stringWithFormat:@"Save it to Files, or AirDrop it to this %@.", device], @(have)],
         @[@"Tap **Choose pairing file** and pick it.", @(have)],
     ]];
@@ -760,11 +766,9 @@ static BOOL SKLocalDevVPNInstalled(void) {
     } else {
         [self primary:@"Choose pairing file" symbol:@"folder" handler:^{ [weakSelf choosePairingFile]; }];
     }
-    [self plain:@"Open the pairing-file guide"
+    [self plain:@"Get iloader (on a computer)"
         destructive:NO
-            handler:^{
-              [weakSelf openURLString:@"https://github.com/StikDebug/StikDebug-Guide/blob/main/pairing_file.md"];
-            }];
+            handler:^{ [weakSelf openURLString:@"https://iloader.app"]; }];
 }
 
 - (void)choosePairingFile {
@@ -784,26 +788,59 @@ static BOOL SKLocalDevVPNInstalled(void) {
     [self reload];
 }
 
-#pragma mark - LocalDevVPN
+#pragma mark - Loopback VPN
 
 - (void)buildConnect {
     NSString *device = SKDeviceKind();
+    SKLoopbackVPN vpn = SKBuiltinJIT.loopbackVPN;
+    BOOL connected = SKBuiltinJIT.loopbackConnected;
+    BOOL profileAdded = [NSUserDefaults.standardUserDefaults boolForKey:kProfileAddedKey];
     [self addHeader:@"network.badge.shield.half.filled"
-              title:@"Connect LocalDevVPN"
-           subtitle:[NSString
-                        stringWithFormat:@"SKapsule's helper reaches this %@'s debugging service through a local VPN. "
-                                         @"Nothing leaves your %@.",
-                                         device, device]];
-    [self addSteps:@[
-        @[@"Install **LocalDevVPN** from the App Store.", @(SKLocalDevVPNInstalled())],
-        @[@"Tap **Connect LocalDevVPN**. It switches the VPN on and comes straight back to SKapsule.", @NO],
-        @[@"Leave it connected whenever you turn JIT on.", @NO],
-    ]];
+              title:@"Connect the VPN"
+           subtitle:[NSString stringWithFormat:
+                                  @"SKapsule's helper reaches iOS through a VPN that points back at this %@. No server "
+                                  @"is involved, and your other traffic goes out as usual.",
+                                  device]];
     __weak typeof(self) weakSelf = self;
-    [self primary:SKLocalDevVPNInstalled() ? @"Connect LocalDevVPN" : @"Get LocalDevVPN"
-           symbol:nil
-          handler:^{ [weakSelf openLocalDevVPN]; }];
-    [self plain:@"It's connected" destructive:NO handler:^{ [weakSelf push:SKJITPageEnable]; }];
+    if (vpn == SKLoopbackVPNLocalDevVPN) {
+        [self addSteps:@[
+            @[@"Tap **Connect LocalDevVPN**. It switches the VPN on and comes straight back to SKapsule.", @(connected)],
+            @[@"Leave it connected whenever you turn JIT on.", @NO],
+        ]];
+    } else {
+        BOOL installed = vpn == SKLoopbackVPNClashMi;
+        NSString *profile = @"Tap **Add SKapsule's profile**, confirm it in Clash Mi and choose **SKapsule** "
+                            @"as the profile. Once is enough.";
+        NSString *connect = @"Tap **Connect Clash Mi**. If it stays off, turn it on there. Allow the VPN when iOS "
+                            @"asks, then come back to SKapsule.";
+        [self addSteps:@[
+            @[@"Install **Clash Mi**, a free app, from the App Store.", @(installed)],
+            @[profile, @(connected || (installed && profileAdded))],
+            @[connect, @(connected)],
+            @[@"Leave it connected whenever you turn JIT on. Only one VPN can be on at a time.", @NO],
+        ]];
+    }
+    if (connected) [self addOutcome:@"A VPN is connected. If it is a different one, turn it off first." ok:YES];
+
+    void (^addProfile)(void) = ^{
+      [NSUserDefaults.standardUserDefaults setBool:YES forKey:kProfileAddedKey];
+      [SKBuiltinJIT addClashMiProfile];
+      [weakSelf reload];
+    };
+    if (connected) {
+        [self primary:@"Continue" symbol:nil handler:^{ [weakSelf push:SKJITPageEnable]; }];
+    } else if (vpn == SKLoopbackVPNNone) {
+        [self primary:@"Get Clash Mi" symbol:nil handler:^{ [weakSelf openURLString:kClashMiStoreURL]; }];
+    } else if (vpn == SKLoopbackVPNClashMi && !profileAdded) {
+        [self primary:@"Add SKapsule's profile" symbol:nil handler:addProfile];
+    } else {
+        [self primary:vpn == SKLoopbackVPNClashMi ? @"Connect Clash Mi" : @"Connect LocalDevVPN"
+               symbol:nil
+              handler:^{ [SKBuiltinJIT openLoopbackVPN]; }];
+    }
+    if (vpn == SKLoopbackVPNClashMi && (connected || profileAdded)) {
+        [self plain:@"Add SKapsule's profile again" destructive:NO handler:addProfile];
+    }
 }
 
 #pragma mark - Enable
@@ -815,7 +852,7 @@ static BOOL SKLocalDevVPNInstalled(void) {
            subtitle:@"The first check downloads and mounts Apple's Developer Disk Image, which can take a minute."];
     [self addSteps:@[
         @[
-            @"Tap **Check setup**. SKapsule checks LocalDevVPN and prepares the Developer Disk Image.",
+            @"Tap **Check setup**. SKapsule checks the VPN and prepares the Developer Disk Image.",
             @(self.prepared || attached)
         ],
         @[@"Tap **Enable JIT**. The helper attaches and the game can start.", @(attached)],
@@ -841,7 +878,13 @@ static BOOL SKLocalDevVPNInstalled(void) {
                     }];
         }
         if (problem != SKJITProblemNone)
-            [self plain:@"Connect LocalDevVPN" destructive:NO handler:^{ [weakSelf openLocalDevVPN]; }];
+            [self plain:@"Back to the VPN step"
+                destructive:NO
+                    handler:^{
+                      UINavigationController *nav = weakSelf.navigationController;
+                      [nav popToRootViewControllerAnimated:NO];
+                      [(SKJITSetupViewController *)nav.viewControllers.firstObject push:SKJITPageConnect];
+                    }];
     } else if (self.status) {
         [self addOutcome:self.status ok:YES];
     }
@@ -864,7 +907,7 @@ static BOOL SKLocalDevVPNInstalled(void) {
 - (void)checkSetup {
     self.busy = YES;
     self.error = nil;
-    self.status = @"Checking LocalDevVPN and the Developer Disk Image…";
+    self.status = @"Checking the VPN and the Developer Disk Image…";
     [self reload];
     [SKBuiltinJIT perform:@"prepare"
                completion:^(BOOL ok, NSString *message) {
@@ -920,7 +963,7 @@ static BOOL SKLocalDevVPNInstalled(void) {
     [self addSteps:@[
         @[@"Install **StikDebug**.", @(SKBuiltinJIT.stikDebugInstalled)],
         @[[NSString stringWithFormat:@"Import this %@'s pairing file into StikDebug.", device], @NO],
-        @[@"Install and connect **LocalDevVPN**.", @(SKLocalDevVPNInstalled())],
+        @[@"Connect the loopback VPN StikDebug sets up (**Clash Mi**).", @(SKBuiltinJIT.loopbackConnected)],
         @[@"Whenever the game starts, SKapsule opens StikDebug, which attaches and comes back.", @NO],
     ]];
     __weak typeof(self) weakSelf = self;

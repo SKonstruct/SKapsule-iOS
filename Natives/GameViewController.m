@@ -1389,8 +1389,8 @@ static BOOL skJITReady(void) {
                          message:
                              SKBuiltinJIT.selected
                                  ? NSLocalizedString(
-                                       @"Spiral Knights needs JIT. SKapsule is enabling it now (LocalDevVPN must be "
-                                       @"connected); the game continues automatically.",
+                                       @"Spiral Knights needs JIT. SKapsule is enabling it now. If your VPN app opens, "
+                                       @"connect it and come back; the game continues automatically.",
                                        nil)
                                  : NSLocalizedString(
                                        @"Spiral Knights needs JIT. Approve the request in StikDebug and the game "

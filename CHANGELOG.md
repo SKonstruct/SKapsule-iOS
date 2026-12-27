@@ -12,6 +12,8 @@ version: the Release workflow publishes that section as the release notes.
 
 ### Changed
 
+- **JIT Setup now works with Clash Mi**, a free app in the App Store. LocalDevVPN is no longer available there, so new players could not finish the setup. JIT Setup adds the profile and connects it for you to confirm; if you have LocalDevVPN, nothing changes.
+- **Clearer help for JIT**: the pairing file steps use iloader, and SKapsule says so when an install lost its JIT helper.
 - **The first download shows the time left**, and so does unpacking the game, which used to say nothing for minutes.
 - **The game now shows its real lighting and materials**: compatibility mode is turned off and render effects on, once. Render quality starts at Low, and one you chose yourself stays. If something looks wrong or runs slowly, change them back in the game's options; your choice then stays.
 - **The game's "cull transients" option is on** unless you turned it off yourself.

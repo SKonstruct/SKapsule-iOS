@@ -8,15 +8,16 @@ NS_ASSUME_NONNULL_BEGIN
  * What to tell the user when built-in JIT cannot reach this device's debug service. The
  * helper's own errors are a library's wording ("early eof", "connection reset"); the cause
  * is almost always one of three things the user can fix. Pure functions so `make test`
- * can cover them. The route rule: LocalDevVPN's tunnel is a VPN interface, and nothing else carries 10.7.0.1.
+ * can cover them. The route rule: the loopback VPN (LocalDevVPN, or Clash Mi with SKapsule's
+ * profile) is a VPN interface, and nothing else carries 10.7.0.1.
  */
 typedef NS_ENUM(NSInteger, SKJITConnectionProblem) {
     SKJITProblemNone = 0,
-    /// Nothing answered at LocalDevVPN's address: it is off, not routing, or on cellular data.
+    /// Nothing answered at the loopback address: the VPN is off, not routing, or on cellular data.
     SKJITProblemUnreachable,
     /// The device closed the connection: it no longer accepts this pairing file.
     SKJITProblemPairing,
-    /// The connection opened but the service never spoke: another VPN is carrying the traffic.
+    /// The connection opened but the service never spoke: another VPN, or another Clash Mi profile, has the traffic.
     SKJITProblemOtherVPN,
 };
 
@@ -38,19 +39,20 @@ static inline SKJITConnectionProblem SKJITProblemFromMessage(NSString *helperMes
     return SKJITProblemNone;
 }
 
-/// `cellularOnly`: cellular data is the only network up, which breaks LocalDevVPN's loopback.
+/// `cellularOnly`: cellular data is the only network up, which breaks the loopback.
 static inline NSString *_Nullable SKJITAdviceForProblem(SKJITConnectionProblem problem, BOOL cellularOnly) {
     switch (problem) {
         case SKJITProblemPairing:
             return @"The device no longer accepts this pairing file (each new pairing replaces the last). "
                    @"Import a fresh one in JIT Setup.";
         case SKJITProblemOtherVPN:
-            return @"Another VPN seems to be carrying the traffic. Turn it off and connect LocalDevVPN.";
+            return @"Another VPN or profile seems to be carrying the traffic. Turn it off and connect the loopback VPN "
+                   @"(in Clash Mi, choose the SKapsule profile).";
         case SKJITProblemUnreachable:
             return cellularOnly
-                       ? @"LocalDevVPN's loopback does not work over cellular data. Connect to Wi-Fi, or connect "
-                         @"LocalDevVPN and then turn on Airplane Mode."
-                       : @"Connect LocalDevVPN, then try again.";
+                       ? @"The loopback VPN does not work over cellular data. Connect to Wi-Fi, or connect the VPN and "
+                         @"then turn on Airplane Mode."
+                       : @"Connect the loopback VPN (in Clash Mi, with the SKapsule profile), then try again.";
         case SKJITProblemNone:
             break;
     }

@@ -167,7 +167,7 @@
 
 "Spiral Knights needs JIT. Approve the request in StikDebug and the game continues automatically." = "Spiral Knights wymaga JIT. Zatwierdź żądanie w StikDebug, a gra wznowi się automatycznie.";
 
-"Spiral Knights needs JIT. SKapsule is enabling it now (LocalDevVPN must be connected); the game continues automatically." = "Spiral Knights wymaga JIT. SKapsule włącza go teraz (LocalDevVPN musi być połączony); gra wznowi się automatycznie.";
+"Spiral Knights needs JIT. SKapsule is enabling it now. If your VPN app opens, connect it and come back; the game continues automatically." = "Spiral Knights wymaga JIT. SKapsule włącza go teraz. Jeśli otworzy się aplikacja VPN, połącz ją i wróć tutaj; gra wznowi się automatycznie.";
 
 "Starting Java runtime…" = "Uruchamianie środowiska Java…";
 

@@ -49,62 +49,141 @@ The Android version is [SKapsule](https://github.com/SKonstruct/SKapsule).
 
 ## Installing
 
-**From a source (AltStore, SideStore and other stores that take AltStore sources).** Add
-this source URL in your store, then install SKapsule from it and get updates automatically:
+SKapsule isn't in the App Store, so you install ("sideload") it with your own Apple ID. A free one is
+enough. Pick the way that fits you:
 
-```
-https://raw.githubusercontent.com/SirDank/sources/main/apps.json
-```
+| You have | Use | Good to know |
+| --- | --- | --- |
+| A Windows, Mac or Linux computer you can use **once** | [**SideStore**](#sidestore-recommended) (recommended) | Installs, updates and renews apps on the device itself afterwards |
+| A Windows PC or Mac that is **often on at home** | [**AltStore Classic**](#altstore-classic) | Renews apps over your Wi-Fi, with no VPN |
+| A Windows PC or Mac, and you want **no store app** | [**Sideloadly**](#sideloadly) | Installs one file; updates are by hand |
+| **No computer**, and iOS 27 or later | [**BariStore**](#baristore-no-computer) | Works on the device alone; the newest of the four |
 
-**Manually.** Download `SKapsule.ipa` from
-[Releases](https://github.com/SKonstruct/SKapsule-iOS/releases) and install it with your
-store, Xcode or a signing service.
+All four are free. Download them only from the sites linked here.
 
-The install must keep the `get-task-allow` entitlement, because that is what lets a
-debugger attach and enable JIT. Sideloading with your own Apple ID keeps it, and so can
-signing services. If SKapsule reports **"This install lacks get-task-allow"**, reinstall
-with a method that keeps it.
+**What a free Apple ID allows** (Apple's rules, the same in every tool):
 
-On a free Apple ID, SKapsule uses two of your three app IDs: one for the app and one for
-its built-in JIT helper.
+- Apps run for **7 days**, then need a refresh. Refreshing keeps your game and settings. An expired app only stops
+  opening: refresh it and carry on.
+- **3 sideloaded apps** at a time. SKapsule is one; SideStore or AltStore itself is another.
+- **10 App IDs** a week. SKapsule uses two: the app and its JIT helper.
 
-A `SKapsule-TrollStore.tipa` is also built, which keeps the entitlements TrollStore preserves so
-it can enable JIT without a debugger app (see [Enabling JIT](#enabling-jit)). It has not been tested.
+A paid Apple Developer account raises the 7 days to a year.
+
+> **Keep the app extensions.** If the tool asks about SKapsule's app extensions, choose **Keep**. The extension is the
+> JIT helper, and without it SKapsule can't turn on JIT by itself.
+
+### SideStore (recommended)
+
+You need the computer and a cable once.
+
+1. On the computer, install [iloader](https://iloader.app). On Windows, install
+   [iTunes](https://www.apple.com/itunes/download/win64) first.
+2. Connect the device, unlock it and tap **Trust**. In iloader sign in with your Apple ID, select the device and choose
+   **Install SideStore (Stable)**.
+3. Below iOS 27, also make the pairing file for JIT while the cable is in: **Manage Pairing File** → **Export**, then
+   send `pairingFile.plist` to the device (AirDrop, iCloud Drive or mail to yourself). On iOS 27 or later you don't need it.
+4. On the device, [allow the app and turn on Developer Mode](#after-installing), then finish
+   [SideStore's own setup](https://docs.sidestore.io/docs/installation/install). It uses a small VPN app to refresh.
+5. In SideStore, add this source under **Sources**, then install SKapsule from it:
+
+   ```
+   https://raw.githubusercontent.com/SirDank/sources/main/apps.json
+   ```
+
+6. Open SideStore every few days and refresh. Its VPN must be on for that.
+
+If SideStore won't sign in, install SKapsule straight from iloader: download `SKapsule.ipa` from
+[Releases](https://github.com/SKonstruct/SKapsule-iOS/releases/latest) and choose **Import IPA**. You then repeat that
+every 7 days.
+
+### AltStore Classic
+
+1. Install AltServer and AltStore with the official guide for
+   [Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows) or
+   [Mac](https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos).
+2. In AltStore, add the source above and install SKapsule from it.
+3. Leave AltServer running. AltStore refreshes when the device and the computer are on the same Wi-Fi.
+
+You need AltStore **Classic**. AltStore PAL is a different store and can't install SKapsule.
+
+### Sideloadly
+
+1. Install [Sideloadly](https://sideloadly.io) and download `SKapsule.ipa` from
+   [Releases](https://github.com/SKonstruct/SKapsule-iOS/releases/latest).
+2. Connect the device, drop the file into Sideloadly, enter your Apple ID and start.
+3. Turn on automatic refresh, so the computer renews SKapsule when it sees the device.
+
+For an update, sideload the new file over the old one with the same Apple ID.
+
+### BariStore (no computer)
+
+[BariStore](https://barismd.github.io/BariStore/) runs inside the free app a-Shell and takes none of your three app
+slots. Follow its page, add the source above and install SKapsule. Below iOS 27 it still needs a pairing file made once
+on a computer. It is a young project, and we haven't tested SKapsule with it.
+
+### After installing
+
+1. **Allow the app:** Settings → General → VPN & Device Management → your Apple ID → **Trust** (or **Allow**).
+2. **Turn on Developer Mode:** Settings → Privacy & Security → Developer Mode, at the bottom. The device restarts.
+   The entry appears once a sideloaded app is installed.
+3. Open SKapsule and [turn on JIT](#enabling-jit).
+
+### What doesn't work
+
+- **"Free certificate" signers and websites** that need no Apple ID. They share company certificates, which Apple revokes
+  without warning, and those installs lose `get-task-allow`, the permission JIT needs. The game would be unplayably slow.
+- **LiveContainer.** Built-in JIT is unavailable inside it.
+
+With your own paid certificate, any signer works as long as you use a **development** profile. If SKapsule says **"This
+install lacks get-task-allow"**, the install was signed the wrong way: reinstall it with one of the four above.
+
+A `SKapsule-TrollStore.tipa` is also built for devices TrollStore supports (see
+[TrollStore](#trollstore-and-jailbreaks-before-ios-26)). It has not been tested.
 
 ## Enabling JIT
 
-Open **JIT Setup** in the sidebar (or tap the **Enable JIT** pill when nothing is set up yet).
-It opens a sheet with the ways to get JIT; tap one for its steps. You only need one.
-**Automatic** (the default) uses the StikDebug app when it is installed and the built-in method
-otherwise; picking a way pins it, and **Choose automatically** undoes that.
+JIT lets the game run at full speed, and iOS turns it off again whenever SKapsule closes. You set it up once; after that
+**Enable JIT** or **Launch** does the rest.
 
-### Built-in (no other app needed)
+Open **JIT Setup** in the sidebar (or tap the **Enable JIT** pill when nothing is set up yet) and pick one way.
+**Automatic** (the default) uses the StikDebug app when it is installed and the built-in method otherwise; picking a way
+pins it, and **Choose automatically** undoes that.
 
-Pick **Pair on this iPhone** (iOS 27 or later) or **Use a pairing file**, then:
+### Built-in (recommended)
 
-1. Turn on **Developer Mode**: Settings → Privacy & Security → Developer Mode.
-2. **Pair.** On iOS 27 tap **Start pairing**, then in Settings → Privacy & Security → Developer
-   Mode tap **Pair with SKapsule** and enter the code the sheet shows (also sent as a
-   notification). Otherwise import a pairing file: the one StikDebug uses, or one made with
-   `idevice_pair` on a computer. A file left at `Documents/pairingFile.plist` is picked up too.
-3. Install **LocalDevVPN**. SKapsule opens it to connect when it isn't, and carries on when you
-   come back; you can also connect it yourself first.
-4. Tap **Check setup**, then **Enable JIT**. The first time, SKapsule downloads and mounts the
-   Developer Disk Image, which takes a while. It then stays mounted until the device restarts.
+**1. Pair, once.** Turn on Wi-Fi and Developer Mode first.
 
-iOS asks for **Local Network** access the first time: SKapsule uses it to find your device's
-debug service on iOS 26 and later, and to pair with itself on iOS 27.
+- **iOS 27 or later:** choose **Pair on this iPhone** and tap **Start pairing**. Then open Settings → Privacy & Security →
+  Developer Mode, tap **Pair with SKapsule** and enter the code SKapsule shows (also sent as a notification).
+- **Below iOS 27:** choose **Use a pairing file** and pick the `pairingFile.plist` you exported from
+  [iloader](https://iloader.app) on a computer. iloader marks Export as not recommended; it is fine here.
 
-If you have no Wi-Fi, turn on cellular data, connect LocalDevVPN, then turn on Airplane Mode
-before returning to the app. If preparing keeps failing, restart the device or use **Reset
-Developer Disk Image** on the Enable page.
+**2. Connect the VPN.** SKapsule reaches iOS through a VPN app that points back at your own device. No server is involved.
 
-The pairing file is a credential for your whole device, so SKapsule keeps it where the Files
-app can't reach it. Built-in JIT is unavailable inside LiveContainer.
+- Install [**Clash Mi**](https://apps.apple.com/app/id6744321968), a free app, from the App Store.
+- In JIT Setup tap **Add SKapsule's profile**, confirm it in Clash Mi and choose it. By hand: in Clash Mi choose **Add
+  Profile Link** and enter `https://skonstruct.github.io/skapsule/loopback.yaml`.
+- Connect in Clash Mi, allow the VPN when iOS asks, and return to SKapsule.
+
+If you already have **LocalDevVPN**, keep using it: SKapsule prefers it, and it comes back by itself. It is no longer in
+the App Store for new users. iOS runs one VPN at a time, so switch if SideStore uses another one to refresh.
+
+**3. Turn it on.** Tap **Check setup**, then **Enable JIT**. The first time, SKapsule downloads and mounts Apple's Developer
+Disk Image, which takes a while. It stays mounted until the device restarts.
+
+iOS asks for **Local Network** access the first time: SKapsule uses it to find your device's debug service on iOS 26 and
+later, and to pair with itself on iOS 27.
+
+Use Wi-Fi. Without it, connect the VPN on cellular data, then turn on Airplane Mode before returning to SKapsule. If
+preparing keeps failing, restart the device or use **Reset Developer Disk Image** on the Enable page.
+
+The pairing file is a credential for your whole device, so SKapsule keeps it where the Files app can't reach it. Don't
+share yours.
 
 ### StikDebug
 
-Install [StikDebug](https://github.com/StikDebug/StikDebug) and set it up, then tap **Enable
+Already using [StikDebug](https://github.com/StikDebug/StikDebug)? Keep it paired and its VPN connected, then tap **Enable
 JIT** in SKapsule. SKapsule hands StikDebug its JIT script in the same request, so there is
 nothing to import.
 
@@ -181,7 +260,11 @@ moments after closing it.
 
 | Problem | What to do |
 | --- | --- |
-| "Couldn't enable JIT" | The message gives the reason. For built-in JIT it is usually LocalDevVPN not connected, a missing pairing file, or the Developer Disk Image failing to mount. |
+| "Couldn't enable JIT" | The message gives the reason. For built-in JIT it is usually the VPN not connected (in Clash Mi, check that the SKapsule profile is chosen), a missing pairing file, or the Developer Disk Image failing to mount. |
+| JIT worked before and now fails | Connect the VPN again. After an iOS update, a reset or a changed passcode, pair again or make a new pairing file. |
+| iloader, SideStore or AltStore says your Apple ID is wrong (-20970, -29004, 503) | Usually not your password: Apple changed its sign-in. Update the tool, wait a little and try again, and don't retry many times in a row. |
+| SKapsule no longer opens, or "Unable to Verify App" | The 7 days ran out, or the device was offline. Refresh SKapsule in your store. Don't delete it: that removes the game too. |
+| "This install lost SKapsule's JIT helper" | The app extensions were removed while installing. Reinstall and choose **Keep App Extensions**. |
 | The JIT pill never turns green | With StikDebug, update it or assign the script by hand (see [StikDebug](#stikdebug)). |
 | "This install lacks get-task-allow" | Reinstall with a method that keeps the entitlement (see [Installing](#installing)). |
 | The game runs but is unplayably slow | It launched without JIT. |

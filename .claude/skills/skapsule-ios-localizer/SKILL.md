@@ -60,7 +60,7 @@ Work one language at a time. The key is often a short label with no context: fin
 ## Translation rules
 
 - **Never translate**: `SKapsule`, `SKradle`, `Spiral Knights`, `Steam`, `Steam Guard`, `Java`, `Discord`, `StikDebug`,
-  `LocalDevVPN`, `skapsule-jit.js`, `Tortodrone`, `Silverweave`, `Knight Launcher`, `Flamingo`, `Crucible`, `SirDank`,
+  `LocalDevVPN`, `Clash Mi`, `skapsule-jit.js`, `Tortodrone`, `Silverweave`, `Knight Launcher`, `Flamingo`, `Crucible`, `SirDank`,
   `Minecraft-style`, file and format names (`.json`, `.zip`, `.js`, `IPA`, `JAR`), URLs, version numbers.
 - **Game terms** follow the official Spiral Knights localisation when there is one (`Crystal Energy`, `Mist Energy`,
   `Clockworks`, `Haven`, `Heat`, `Arsenal`, `Crowns`, `Depths`, `Vana`); otherwise keep the English term.

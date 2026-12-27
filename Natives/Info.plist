@@ -67,12 +67,13 @@
 			<key>UIImageRespectsSafeAreaInsets</key>
 			<false/>
 		</dict>
-		<!-- Lets the Automatic JIT method see whether the StikDebug app is installed, and JIT setup whether LocalDevVPN is. -->
+		<!-- Lets the Automatic JIT method see whether the StikDebug app is installed, and JIT setup which loopback VPN app is. -->
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>stikdebug</string>
 			<string>stikjit</string>
 			<string>localdevvpn</string>
+			<string>clashmi</string>
 		</array>
 		<!-- LocalDevVPN returns here after it connects (localdevvpn://enable?scheme=skapsule). -->
 		<key>CFBundleURLTypes</key>

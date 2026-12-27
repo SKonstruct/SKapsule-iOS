@@ -15,7 +15,7 @@ typedef NS_ENUM(NSInteger, SKJITPage) {
 
 /// The JIT walkthrough, in a bottom sheet: pick a way in, follow its numbered steps, end with
 /// JIT on. Pairing on this device (iOS 27) and a pairing file both lead to built-in JIT and share
-/// the last two steps (LocalDevVPN, then enabling); StikDebug, TrollStore and a jailbreak each have
+/// the last two steps (the loopback VPN, then enabling); StikDebug, TrollStore and a jailbreak each have
 /// one short page. Pages push inside the sheet's own navigation controller.
 @interface SKJITSetupViewController : UIViewController
 

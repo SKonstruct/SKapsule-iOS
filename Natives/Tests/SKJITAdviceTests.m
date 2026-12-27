@@ -25,6 +25,9 @@ int main(void) {
         NSString *cellular = SKJITAdviceForProblem(SKJITProblemUnreachable, YES);
         NSString *plain = SKJITAdviceForProblem(SKJITProblemUnreachable, NO);
         CHECK([cellular containsString:@"cellular"] && ![plain containsString:@"cellular"], "cellular advice differs");
+        CHECK([plain containsString:@"Clash Mi"] &&
+                  [SKJITAdviceForProblem(SKJITProblemOtherVPN, NO) containsString:@"profile"],
+              "the advice names the VPN app and its profile");
 
         NSString *unchanged = SKJITMessageWithAdvice(@"Something else", NO);
         CHECK([unchanged isEqualToString:@"Something else"], "unknown messages pass through");

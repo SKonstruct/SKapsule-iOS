@@ -167,7 +167,7 @@
 
 "Spiral Knights needs JIT. Approve the request in StikDebug and the game continues automatically." = "تحتاج Spiral Knights إلى JIT. وافق على الطلب في StikDebug وستستأنف اللعبة تلقائيًا.";
 
-"Spiral Knights needs JIT. SKapsule is enabling it now (LocalDevVPN must be connected); the game continues automatically." = "تحتاج Spiral Knights إلى JIT. يعمل SKapsule على تمكينه الآن (يجب اتصال LocalDevVPN)؛ وستستأنف اللعبة تلقائيًا.";
+"Spiral Knights needs JIT. SKapsule is enabling it now. If your VPN app opens, connect it and come back; the game continues automatically." = "تحتاج Spiral Knights إلى JIT. يعمل SKapsule على تمكينه الآن. إذا فُتح تطبيق VPN، فاتصل به ثم عُد إلى هنا؛ وستستأنف اللعبة تلقائيًا.";
 
 "Starting Java runtime…" = "جارٍ بدء تشغيل بيئة Java…";
 
