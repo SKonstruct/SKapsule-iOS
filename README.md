@@ -57,7 +57,7 @@ enough. Pick the way that fits you:
 | A Windows, Mac or Linux computer you can use **once** | [**SideStore**](#sidestore-recommended) (recommended) | Installs, updates and renews apps on the device itself afterwards |
 | A Windows PC or Mac that is **often on at home** | [**AltStore Classic**](#altstore-classic) | Renews apps over your Wi-Fi, with no VPN |
 | A Windows PC or Mac, and you want **no store app** | [**Sideloadly**](#sideloadly) | Installs one file; updates are by hand |
-| **No computer**, and iOS 27 or later | [**BariStore**](#baristore-no-computer) | Works on the device alone; the newest of the four |
+| **No computer**, and iOS 27 or later | [**SideInstaller**](#sideinstaller-no-computer) | Puts SideStore on the device from the device itself |
 
 All four are free. Download them only from the sites linked here.
 
@@ -116,11 +116,25 @@ You need AltStore **Classic**. AltStore PAL is a different store and can't insta
 
 For an update, sideload the new file over the old one with the same Apple ID.
 
-### BariStore (no computer)
+### SideInstaller (no computer)
 
-[BariStore](https://barismd.github.io/BariStore/) runs inside the free app a-Shell and takes none of your three app
-slots. Follow its page, add the source above and install SKapsule. Below iOS 27 it still needs a pairing file made once
-on a computer. It is a young project, and we haven't tested SKapsule with it.
+[SideInstaller](https://github.com/FrizzleM/SideInstaller) puts SideStore on the device without a computer. You need iOS 27
+or later and Wi-Fi.
+
+1. From the App Store, install [a-Shell mini](https://apps.apple.com/app/id1543537943) and
+   [WireGuard](https://apps.apple.com/app/id1441195209), both free.
+2. Open [sideinstaller.net/install.html](https://sideinstaller.net/install.html) in Safari on the device and follow steps 1
+   to 3: add its Loopback file to WireGuard, turn it on and paste one line into a-Shell mini.
+3. The page that opens in a-Shell pairs the device and asks for your Apple ID. Pick **SideStore** there and install it.
+4. Continue with steps 4 to 6 of [SideStore](#sidestore-recommended).
+
+Skip the **Legacy** certificates and the certificates for sale on that site: you don't need them. Use only the official
+site and repository, because fakes exist.
+
+[BariStore](https://barismd.github.io/BariStore/) is a newer alternative that also runs in a-Shell: a store of its own that
+takes none of your three app slots. Add the source above in it and install SKapsule.
+
+We haven't tested SKapsule with either.
 
 ### After installing
 

@@ -15,7 +15,7 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 
 ## Sideloading and the loopback VPN (as of 2026-12-27)
 - LocalDevVPN left the App Store about 2026-12-09. StikDebug and BariStore moved to Clash Mi with a small profile; so did we (rules in `docs/ENGINEERING.md`). Not run on a phone with our helper yet.
-- The README recommends SideStore (through iloader), AltStore Classic, Sideloadly, and BariStore for no computer. Left out on purpose: Esign (closed source, shared certificates, loses `get-task-allow`), ForgeSign (small, needs signing itself), SignTools (self-hosted server), BuildBox (developer tool), Feather (needs a paid certificate), Impactor (archived).
+- The README recommends SideStore (through iloader), AltStore Classic, Sideloadly, and SideInstaller for no computer (its a-Shell tool siboot installs SideStore with the player's own Apple ID; its site also offers shared company certificates and sells others, which we tell players to skip), with BariStore as the newer alternative. Left out on purpose: Esign (closed source, shared certificates, loses `get-task-allow`), ForgeSign (small, needs signing itself), SignTools (self-hosted server), BuildBox (developer tool), Feather (needs a paid certificate), Impactor (archived).
 - Apple changes its sign-in often (-20970, -29004, 503): check the tools' issue lists before blaming SKapsule.
 - iloader does not know SKapsule, so players export the pairing file. A pull request there would add a **Place** button.
 - Simulator check of JIT Setup without a helper: attach lldb and present `+[SKJITSetupViewController sheetStartingAt:]`; a stand-in app that claims `clashmi://` shows the other states.
