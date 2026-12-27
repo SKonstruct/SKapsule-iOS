@@ -16,7 +16,7 @@ static NSString *const SKGamePrefsDefaults = @"<?xml version=\"1.0\" encoding=\"
                                              @"  <entry key=\"cull_transients_prod\" value=\"true\"/>\n"
                                              @"  <entry key=\"interface_gain\" value=\"1.0\"/>\n"
                                              @"  <entry key=\"render_effects\" value=\"true\"/>\n"
-                                             @"  <entry key=\"render_quality\" value=\"HIGH\"/>\n"
+                                             @"  <entry key=\"render_quality\" value=\"LOW\"/>\n"
                                              @"</map>\n";
 
 static inline NSString *SKGamePrefsWithEntry(NSString *text, NSString *key, NSString *value) {
@@ -30,9 +30,11 @@ static inline NSString *SKGamePrefsMigrated(NSString *text, BOOL setGraphics) {
     // A missing key leaves Auto Target at the game's default (on).
     if ([text rangeOfString:@"key=\"auto_target\""].location == NSNotFound)
         text = SKGamePrefsWithEntry(text, @"auto_target", @"false");
+    // Off by the game's default.
+    if ([text rangeOfString:@"key=\"cull_transients_prod\""].location == NSNotFound)
+        text = SKGamePrefsWithEntry(text, @"cull_transients_prod", @"true");
     if (!setGraphics) return text;
-    for (NSArray<NSString *> *item in
-         @[@[@"compatibility_mode", @"false"], @[@"render_effects", @"true"], @[@"render_quality", @"HIGH"]]) {
+    for (NSArray<NSString *> *item in @[@[@"compatibility_mode", @"false"], @[@"render_effects", @"true"]]) {
         NSString *pattern = [NSString stringWithFormat:@"(<entry\\s+key=\"%@\"\\s+value=\")[^\"]*(\")", item[0]];
         if ([text rangeOfString:pattern options:NSRegularExpressionSearch].location == NSNotFound)
             text = SKGamePrefsWithEntry(text, item[0], item[1]);
@@ -42,6 +44,9 @@ static inline NSString *SKGamePrefsMigrated(NSString *text, BOOL setGraphics) {
                                                       options:NSRegularExpressionSearch
                                                         range:NSMakeRange(0, text.length)];
     }
+    // A quality the player already has stays.
+    if ([text rangeOfString:@"key=\"render_quality\""].location == NSNotFound)
+        text = SKGamePrefsWithEntry(text, @"render_quality", @"LOW");
     return text;
 }
 

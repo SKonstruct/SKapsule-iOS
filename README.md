@@ -25,7 +25,7 @@ The Android version is [SKapsule](https://github.com/SKonstruct/SKapsule).
 | **Play** | The real desktop client on iPhone and iPad, on iOS or iPadOS 17.4 and later. Sign in with **Web**, or with **Steam** by QR code, the Steam app, or your username and password. |
 | **Controls** | On-screen touch controls, Bluetooth controllers and keyboards, and mice and trackpads on iPad. **Edit Controls** moves, resizes and hides every control. Keep named presets, or export and import a layout as a file that also works on [SKapsule for Android](https://github.com/SKonstruct/SKapsule). |
 | **JIT** | Required for a playable speed. SKapsule can enable it itself, or through StikDebug (see [Enabling JIT](#enabling-jit)). |
-| **Graphics** | A resolution slider, **Sharpening**, **Sharp HUD**, **Shader effects** (ambient occlusion, bloom, colour grading) and an FPS counter; the settings are on the editor's Settings page (**Graphics Settings** in the sidebar opens it). |
+| **Graphics** | A resolution slider, **Sharpening**, **Sharp HUD**, **Shader effects** (experimental: ambient occlusion, bloom, colour grading) and an FPS counter; the settings are on the editor's Settings page (**Graphics Settings** in the sidebar opens it). |
 | **Languages** | English, Arabic, German, Spanish, Estonian, French, Italian, Japanese, Polish, Brazilian Portuguese, Russian and Simplified and Traditional Chinese. See [Translating](#translating). |
 
 ## Contents
@@ -147,9 +147,9 @@ Bluetooth controllers and keyboards are supported, and so are mice and trackpads
 **Graphics.** The settings panel (⚙ in game) also has **Show FPS counter** (on by default),
 **Sharpening** (0 to 100%, off by default) and **Sharp HUD** (off by default). **Unlock lower resolutions** lets Resolution go down to 30% (60% otherwise); the game's UI needs Sharp HUD below about 578 px of surface height. Sharpening
 and Sharp HUD draw the game off-screen first; Sharp HUD needs Resolution below 100% and draws the HUD at
-the screen's full resolution, so the HUD comes out smaller. **Shader effects** (on by default)
-add ambient occlusion, bloom and colour grading to the 3D scene, never the HUD; **Shader quality** goes from Low to Ultra:
-Medium (the default) adds shadows and lamp light, High bounced light, Ultra floor reflections. They need OpenGL ES 3.
+the screen's full resolution, so the HUD comes out smaller. **Shader effects** (experimental, off by default)
+add ambient occlusion, bloom and colour grading to the 3D scene, never the HUD; **Shader quality** goes from Low (the default) to Ultra:
+Medium adds shadows and lamp light, High bounced light, Ultra floor reflections. They need OpenGL ES 3.
 
 **Mods.** The **Mods** page in the sidebar lists every mod (`.zip`, `.jar`, `.modpack`) with its picture, author, size, type
 and warnings. Switch mods on or off, search and filter, select several (long-press) to enable, disable or remove, and add files

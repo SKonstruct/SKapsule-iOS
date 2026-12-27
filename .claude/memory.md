@@ -9,6 +9,7 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 ## JIT on iOS 26 (as of 2026-11)
 - Bundles the JDK-25 JIT JRE (server build, `MirrorMappedCodeCache`). On TXM devices (A17+) JIT needs a debugger (StikJIT) running `assets/UniversalJIT26.js`, which services the VM's `brk #0x69` (`BreakGetJITMapping`) codegen syscall; plain JIT-enable is not enough.
 - Pieces: exported `DeviceHasTXM()` and the `XNU_HAS_TXM` env (`utils.m`, `JavaLauncher.m`) so libjvm takes the TXM path; the script is staged into the app Documents for the user to import and assign in StikJIT; libjli `main()` re-entry is forwarded into `JLI_Launch` (`main.m`); a wait-for-JIT gate in `GameViewController`; a home-screen JIT pill in `LauncherViewController`; `-XX:+MirrorMappedCodeCache` on iOS 26+.
+- `skInstallJITTrapGuard` must never skip `brk #0x69` (SKAPSULE-IOS-3: SIGBUS in `call_stub`, the mapping is not executable). It repeats it every second until a debugger answers (2026-12-27; checked on macOS with lldb, not on a phone).
 - Xcode's lldb cannot run the script, so it always crashes at `BreakGetJITMapping`: launch through StikJIT with the script assigned.
 - Repackage a new JIT JRE under a `jre25/` prefix and graft `include/` headers from the previous one.
 
@@ -32,8 +33,8 @@ Durable facts and gotchas that the code, README and CHANGELOG do not carry. Conc
 - `sim-run` resumes the account's last expedition.
 
 ## Shader effects (skgfx mobile) (as of 2026-11-29)
-- On by default since 2.2.0 (owner decision 2026-12-25; a saved choice is kept). The switch and the quality slider are in the settings dialog of the touch controls (`SKTouchControlOverlay`), not the side menu (360 pt wide, clear of the Dynamic Island); greyed out in Low Power Mode. A past "black blobs" bug came from the effect chain writing the graded picture back into the scene while the game does not redraw every pixel each frame; the fix snapshots the raw scene before the write-back and restores it after present. ES3 depth-stencil textures use sized `GL_DEPTH24_STENCIL8`; mediump broke the grade, keep highp. Not measured on a real GPU.
-- Compatibility mode off, `render_effects` on and `render_quality` HIGH are set once per install (`SKGamePrefs.h`, marker `.skapsule-graphics-set`; owner decision 2026-12-25), and the shader quality starts at Medium. Not measured on a phone.
+- Off by default and labelled experimental (owner decision 2026-12-25, reversing the same day's "on by default"; a saved choice is kept). The switch and the quality slider are in the settings dialog of the touch controls (`SKTouchControlOverlay`), not the side menu (360 pt wide, clear of the Dynamic Island); greyed out in Low Power Mode. A past "black blobs" bug came from the effect chain writing the graded picture back into the scene while the game does not redraw every pixel each frame; the fix snapshots the raw scene before the write-back and restores it after present. ES3 depth-stencil textures use sized `GL_DEPTH24_STENCIL8`; mediump broke the grade, keep highp. Not measured on a real GPU.
+- Compatibility mode off and `render_effects` on are set once per install (`SKGamePrefs.h`, marker `.skapsule-graphics-set`; owner decision 2026-12-25). `render_quality` starts at LOW and is never changed for a returning player (owner decision 2026-12-26). Shader effects start off, and the shader quality starts at Low. Not measured on a phone.
 - Medium, High and Ultra with shadows, lamp light and reflections ran in the simulator's live Arcade, switched in the settings dialog, no shader errors (0 to 2 fps on its software renderer).
 
 ## Mods page (as of 2026-12-15)

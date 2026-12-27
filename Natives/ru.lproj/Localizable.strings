@@ -275,7 +275,7 @@
 "Sharp HUD" = "Четкий интерфейс";
 "Unlock lower resolutions" = "Разблокировать низкие разрешения";
 
-"Shader effects" = "Шейдерные эффекты";
+"Shader effects (experimental)" = "Шейдерные эффекты (эксперим.)";
 "Shader quality" = "Качество шейдеров";
 "Low" = "Низкое";
 "Medium" = "Среднее";

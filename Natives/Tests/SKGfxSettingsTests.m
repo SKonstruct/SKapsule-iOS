@@ -24,15 +24,15 @@ int main(void) {
 
         NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
         [defaults removeObjectForKey:@"gfx_shader_effects"];
-        CHECK(SKGfxShaderEffects(), "the shader effects start on");
-        SKGfxSetShaderEffects(NO);
-        CHECK(!SKGfxShaderEffects(), "and stay off once switched off");
+        CHECK(!SKGfxShaderEffects(), "the shader effects start off");
+        SKGfxSetShaderEffects(YES);
+        CHECK(SKGfxShaderEffects(), "and stay on once switched on");
         [defaults removeObjectForKey:@"gfx_shader_effects"];
 
         [defaults removeObjectForKey:@"gfx_fx_quality"];
-        CHECK(SKGfxFxQuality() == 1, "the shader quality starts at medium");
-        SKGfxSetFxQuality(0);
-        CHECK(SKGfxFxQuality() == 0, "low can be chosen");
+        CHECK(SKGfxFxQuality() == 0, "the shader quality starts at low");
+        SKGfxSetFxQuality(1);
+        CHECK(SKGfxFxQuality() == 1, "medium can be chosen");
         SKGfxSetFxQuality(2);
         CHECK(SKGfxFxQuality() == 2, "and is kept");
         [defaults setInteger:9 forKey:@"gfx_fx_quality"];

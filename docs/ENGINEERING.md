@@ -231,10 +231,13 @@ script) turns the pill green and the launch proceeds into `brk #0x69` with nobod
 it: the process dies instantly, with no `hs_err`, a 0-byte vmlog, and a log that stops after
 `[JIT26] Requesting N MB for JIT mapping`. There is no reliable in-process check, so the gate
 is unchanged. `skInstallJITTrapGuard` (a SIGTRAP handler for the exact `brk #0x69` word, which a
-servicing debugger never lets reach it) skips the instruction with x0 = 0, logs it and lets the
-game screen say why; HotSpot then falls back to a plain `mmap`, which TXM refuses (how the VM fails
-after that is unverified on a device). The next launch also detects it (`SKPreviousRunDiedOnJITTrap`: that request line
-without the following `[JIT26] mapping at RW=…, RX=…`) and says so in an alert.
+servicing debugger never lets reach it) holds the VM's thread and repeats the instruction every
+second, while the game screen says why; once a debugger with the script attaches, the boot goes on.
+Never skip the instruction: with x0 = 0 HotSpot falls back to a plain `mmap`, which succeeds but is
+not executable, so the first stub is a SIGBUS in `call_stub` (Sentry SKAPSULE-IOS-3). Checked on
+macOS with lldb answering a later repeat; not yet on a device. A run that died without the guard's
+log line (`SKPreviousRunDiedOnJITTrap`: the request line without `[JIT26] mapping at RW=…, RX=…`)
+gets an alert at the next launch.
 
 `assets/skapsule-jit.js` sets `detachAfterFirstBr = true`, so the script services exactly one
 trap. A second executable reservation later in a session would hit the same dead trap;
@@ -274,7 +277,7 @@ settings are in `SKGfxSettings.h` (Android: `GfxSettings.kt`), tested by `make t
   thermals, in-world Sharp HUD (needs a login), a device run at all. The simulator's login scene shows opaque
   black shards with or without this pass (same with the pre-merge gl4es), so that is the simulator, not a regression.
 
-#### Shader effects (`skgfx_set_fx`, "Shader effects" switch in the settings dialog, on by default)
+#### Shader effects (`skgfx_set_fx`, "Shader effects" switch in the settings dialog, experimental, off by default)
 
 Quality 0 (Low): ambient occlusion (6 samples, half size, a third from 1000 lines up, depth-aware 5-tap blur), a quarter-size bloom and a grade, all in `skgfx.c`
 (GLSL ES 1.00). Needs ES 3 or `OES_depth_texture` + `OES_packed_depth_stencil`; otherwise it logs "shader effects off"
@@ -395,9 +398,9 @@ Expect ~2-3x slower. Diagnostic only.
 
 Prepared before each start by `SKGamePrefs.h`, matching Android's `PrefsInstaller`: a fresh install gets
 `anonymous_logon=false`, `auto_target=false`, `compatibility_mode=false`, `cull_transients_prod=true`,
-`render_effects=true`, `render_quality=HIGH`. An existing file keeps the player's choices, except that these three graphics
-keys are set once (the marker `.skapsule-graphics-set`, one folder above it): every install up to 2.1.3 started in
-compatibility mode at LOW.
+`render_effects=true`, `render_quality=LOW`. An existing file keeps the player's choices, the quality included, except that
+`compatibility_mode` and `render_effects` are set once (the marker `.skapsule-graphics-set`, one folder above it): every
+install up to 2.1.3 started in compatibility mode. `auto_target` and `cull_transients_prod` are added wherever they are missing.
 
 The file lands at `.userPrefs/.java/.userPrefs/projectx/prefs.xml` under the private home (the JDK's
 `FileSystemPreferences` appends `.java/.userPrefs` itself).

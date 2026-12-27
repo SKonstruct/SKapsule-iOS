@@ -27,3 +27,4 @@ xcode-log.txt
 
 # Claude Code: personal overrides stay local
 .claude/settings.local.json
+/.claude/skills/ios-simulator-skill/scripts/common/__pycache__

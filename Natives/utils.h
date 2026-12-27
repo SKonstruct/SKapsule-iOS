@@ -29,10 +29,11 @@ BOOL DeviceHasJITFlags(JITFlags flags);
 BOOL DeviceHasTXM(void);
 BOOL JIT26IsLikelyDebuggerKeepAttached(void);
 /// SIGTRAP handler for the JVM's `brk #0x69` JIT request. A servicing debugger's Mach exception port takes the trap
-/// first; without one the kernel would kill the process silently, so skip the instruction with x0 = 0 (the JVM then
-/// fails its mapping, loudly) and record it. Other traps keep their default.
+/// first; without one the kernel would kill the process silently, so hold the JVM's thread and ask again every second
+/// until one answers. Other traps keep their default.
 void skInstallJITTrapGuard(void);
-BOOL skJITTrapWasSkipped(void);
+/// Grows while the JVM waits for its JIT memory.
+int skJITTrapsUnansweredCount(void);
 NSURL *skJITEnableURL(void);
 NSString *skStageJITScriptToDocuments(void);
 

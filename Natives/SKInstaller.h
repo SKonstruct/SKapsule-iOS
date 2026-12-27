@@ -8,6 +8,8 @@ static NSString *const SKRsrcRebuildingMarker = @".rsrc_rebuilding";
 @interface SKInstaller : NSObject
 + (BOOL)isInstalled;
 + (BOOL)installWithProgress:(void (^)(NSString *status))progress;
+/// Whether the last failed install only lacked a connection: the user's network, not a defect.
++ (BOOL)failedOffline;
 
 /// Copies any bundled jar that differs from its staged copy. Cheap; call every launch
 /// so an app update replaces jars even when the version marker has not moved.

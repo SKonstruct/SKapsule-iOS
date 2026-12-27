@@ -167,18 +167,18 @@ NSString *skStageJITScriptToDocuments(void) {
     return dst;
 }
 
-static atomic_int skJITTrapSkipped;
+static atomic_int skJITTrapsUnanswered;
 
 static void skJITTrapHandler(int sig, siginfo_t *info, void *context) {
     static const uint32_t kBrk0x69 = 0xD4200D20;  // brk #0x69, BreakGetJITMapping in libjvm
     ucontext_t *uc = context;
     uint64_t pc = uc->uc_mcontext->__ss.__pc;
     if ((pc & 3) == 0 && *(const uint32_t *)(uintptr_t)pc == kBrk0x69) {
-        uc->uc_mcontext->__ss.__pc = pc + 4;
-        uc->uc_mcontext->__ss.__x[0] = 0;
-        atomic_store(&skJITTrapSkipped, 1);
-        static const char msg[] = "[JIT26] brk #0x69 was not serviced by a debugger; skipping it\n";
-        write(STDERR_FILENO, msg, sizeof(msg) - 1);
+        // The registers stay as they are, so returning asks again: a debugger with the script may be there by then.
+        // Never skip it: the VM's own mapping then succeeds without being executable, and its first stub is a SIGBUS.
+        static const char msg[] = "[JIT26] brk #0x69 was not serviced by a debugger; asking again every second\n";
+        if (atomic_fetch_add(&skJITTrapsUnanswered, 1) == 0) write(STDERR_FILENO, msg, sizeof(msg) - 1);
+        usleep(1000 * 1000);
         return;
     }
     // Not ours: put the default back so the instruction traps again and crashes with a report.
@@ -193,7 +193,7 @@ void skInstallJITTrapGuard(void) {
     sigaction(SIGTRAP, &sa, NULL);
 }
 
-BOOL skJITTrapWasSkipped(void) { return atomic_load(&skJITTrapSkipped) != 0; }
+int skJITTrapsUnansweredCount(void) { return atomic_load(&skJITTrapsUnanswered); }
 
 BOOL skDebuggerAttached(void) {
     uint32_t flags = 0;

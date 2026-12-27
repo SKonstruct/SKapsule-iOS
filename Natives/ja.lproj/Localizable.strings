@@ -275,7 +275,7 @@
 "Sharp HUD" = "シャープHUD";
 "Unlock lower resolutions" = "低い解像度を解放";
 
-"Shader effects" = "シェーダー効果";
+"Shader effects (experimental)" = "シェーダー効果 (実験的機能)";
 "Shader quality" = "シェーダー品質";
 "Low" = "低";
 "Medium" = "中";

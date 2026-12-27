@@ -939,7 +939,11 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
 }
 
 - (UIView *)rowWithLabel:(NSString *)text control:(UIView *)control {
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[[self panelLabel:text], control]];
+    UILabel *label = [self panelLabel:text];
+    label.adjustsFontSizeToFitWidth = YES;  // some translations are wider than the panel leaves beside a switch
+    label.minimumScaleFactor = 0.75;
+    [label setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[label, control]];
     row.axis = UILayoutConstraintAxisHorizontal;
     row.distribution = UIStackViewDistributionFill;
     row.spacing = 12;
@@ -1171,7 +1175,7 @@ static BOOL SKInCombat(void) { return [SKNativeBridge combatState] != 0; }
         [self rowWithLabel:NSLocalizedString(@"Avoid screen edges", nil) control:_avoidEdgesSwitch],
         [self rowWithLabel:NSLocalizedString(@"Unlock lower resolutions", nil) control:_unlockSwitch],
         [self rowWithLabel:NSLocalizedString(@"Sharp HUD", nil) control:_hudSwitch],
-        [self rowWithLabel:NSLocalizedString(@"Shader effects", nil) control:_fxSwitch],
+        [self rowWithLabel:NSLocalizedString(@"Shader effects (experimental)", nil) control:_fxSwitch],
         [self sliderBlockWithLabel:_opacityLabel slider:_opacitySlider reset:@selector(onOpacityReset)],
         [self sliderBlockWithLabel:_resolutionLabel slider:_resolutionSlider reset:@selector(onResolutionReset)],
         [self sliderBlockWithLabel:_sharpenLabel slider:_sharpenSlider reset:@selector(onSharpenReset)],

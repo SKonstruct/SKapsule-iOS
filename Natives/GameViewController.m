@@ -1503,9 +1503,7 @@ static BOOL skJITReady(void) {
               @{@"exit_code": @(ret).stringValue});
       }
       dispatch_async(dispatch_get_main_queue(), ^{
-        // The JIT message is the cause; the exit code is only its aftermath.
-        if (!skJITTrapWasSkipped())
-            self.bootStatus.text = [NSString stringWithFormat:NSLocalizedString(@"JVM exited (code %d)", nil), ret];
+        self.bootStatus.text = [NSString stringWithFormat:NSLocalizedString(@"JVM exited (code %d)", nil), ret];
         [self.spinner stopAnimating];
         [SKEventMusic stop];
         [self endPortraitSignInPhase];
@@ -1858,9 +1856,11 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
     [self startBootWatchdog];
 }
 
-/// Unanswered JIT request (skInstallJITTrapGuard): the JVM cannot map its code cache and will fail.
+/// Unanswered JIT request (skInstallJITTrapGuard): the JVM waits, and goes on by itself once JIT is enabled properly.
 - (void)watchForUnservicedJITTrap {
     __weak typeof(self) weakSelf = self;
+    __block int seen = 0;
+    __block int quietTicks = 0;  // ticks, not time: a suspended app must not look like an answered one
     [NSTimer scheduledTimerWithTimeInterval:0.5
                                     repeats:YES
                                       block:^(NSTimer *timer) {
@@ -1869,8 +1869,20 @@ static const CGFloat kChromeKeyboardX = 0.3563f;
                                             [timer invalidate];
                                             return;
                                         }
-                                        if (!skJITTrapWasSkipped()) return;
-                                        [timer invalidate];
+                                        int unanswered = skJITTrapsUnansweredCount();
+                                        if (unanswered == seen) {
+                                            if (seen == 0 || ++quietTicks < 6) return;
+                                            [timer invalidate];
+                                            self.bootStatus.text =
+                                                NSLocalizedString(@"Launching Spiral Knights…", nil);
+                                            [self.spinner startAnimating];
+                                            [self startBootWatchdog];
+                                            return;
+                                        }
+                                        BOOL first = seen == 0;
+                                        seen = unanswered;
+                                        quietTicks = 0;
+                                        if (!first) return;
                                         [self.bootWatchdog invalidate];
                                         self.bootStatus.text = NSLocalizedString(
                                             @"JIT was not enabled: the game asked for its JIT memory and "

@@ -275,7 +275,7 @@
 "Sharp HUD" = "清晰HUD";
 "Unlock lower resolutions" = "解锁更低分辨率";
 
-"Shader effects" = "着色器特效";
+"Shader effects (experimental)" = "着色器特效（实验性）";
 "Shader quality" = "着色器质量";
 "Low" = "低";
 "Medium" = "中";

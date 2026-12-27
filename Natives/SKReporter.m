@@ -398,6 +398,8 @@ BOOL SKPreviousRunDiedOnJITTrap(void) {
     if (requested.location == NSNotFound) return NO;
     NSRange mapped = [text rangeOfString:@"[JIT26] mapping at" options:NSBackwardsSearch];
     if (mapped.location != NSNotFound && mapped.location > requested.location) return NO;
+    // The guard held the JVM and the game screen said why: no need to say it again, and nothing to report.
+    if ([text rangeOfString:@"[JIT26] brk #0x69 was not serviced"].location != NSNotFound) return NO;
 
     // Once per occurrence: keyed on the log's mtime so a relaunch does not re-report
     // the same dead run.

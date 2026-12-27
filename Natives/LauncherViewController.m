@@ -195,7 +195,7 @@ static const CGFloat kTitleGap = 10;
     ]];
 
     NSString *verStr = @CONFIG_VERSION;
-    titleLabel.text = [NSString stringWithFormat:@"SKapsule v%@", verStr];
+    titleLabel.text = [NSString stringWithFormat:@"SKapsule-iOS v%@", verStr];
 
     self.subtitleLabel = [[UILabel alloc] init];
     self.subtitleLabel.text = NSLocalizedString(@"Spiral Knights for iOS", nil);
@@ -1669,7 +1669,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
                           return;
                       }
                       if (cmp == 0) {
-                          self.titleLabel.text = [NSString stringWithFormat:@"SKapsule v%s", CONFIG_VERSION];
+                          self.titleLabel.text = [NSString stringWithFormat:@"SKapsule-iOS v%s", CONFIG_VERSION];
                           self.titleLabel.textColor = UIColor.whiteColor;
                           [self
                               showAlertWithTitle:NSLocalizedString(@"Up to Date", nil)
@@ -1708,7 +1708,7 @@ static int SKCompareVersions(NSString *a, NSString *b) {
 
     int cmp = SKCompareVersions(@CONFIG_VERSION, remote);
     if (cmp > 0) {
-        self.titleLabel.text = [NSString stringWithFormat:@"SKapsule v%s-dev", CONFIG_VERSION];
+        self.titleLabel.text = [NSString stringWithFormat:@"SKapsule-iOS v%s-dev", CONFIG_VERSION];
         self.titleLabel.textColor = [UIColor colorWithRed:0.95 green:0.75 blue:0.23 alpha:1.0];
         self.updateButton.hidden = YES;
         return;
@@ -2272,7 +2272,8 @@ static int SKCompareVersions(NSString *a, NSString *b) {
         } else {
             self.setupStatus.text =
                 NSLocalizedString(@"Setup failed. Check your internet connection and relaunch.", nil);
-            SKReportFailure(@"runtime_install_failed", @"SKInstaller reported failure", nil);
+            if (!SKInstaller.failedOffline)
+                SKReportFailure(@"runtime_install_failed", @"SKInstaller reported failure", nil);
         }
       });
     });

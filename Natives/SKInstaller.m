@@ -1,6 +1,7 @@
 #import "SKInstaller.h"
 #import "SKZipUtils.h"
 #import "config.h"
+#include <stdatomic.h>
 
 #define fm NSFileManager.defaultManager
 #define SK_MANIFEST_URL @"https://gamemedia2.spiralknights.com/spiral/latest/getdown.txt"
@@ -233,6 +234,12 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
     }
 }
 
+static atomic_bool skManifestOffline;
+
++ (BOOL)failedOffline {
+    return atomic_load(&skManifestOffline);
+}
+
 + (BOOL)downloadManifest:(NSString *)destPath {
     NSURL *url = [NSURL URLWithString:SK_MANIFEST_URL];
     NSURLRequest *request = [NSURLRequest requestWithURL:url
@@ -256,6 +263,7 @@ static const unsigned long long kContentCompareLimit = 1024 * 1024;
                                       }];
     [task resume];
     dispatch_semaphore_wait(sem, DISPATCH_TIME_FOREVER);
+    atomic_store(&skManifestOffline, [resultError.domain isEqualToString:NSURLErrorDomain]);
 
     if (resultError || statusCode < 200 || statusCode >= 300) {
         NSLog(@"[SKInstaller] Manifest download failed: %@ (HTTP %ld)", resultError.localizedDescription,

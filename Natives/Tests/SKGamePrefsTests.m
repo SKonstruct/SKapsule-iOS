@@ -24,24 +24,32 @@ static BOOL has(NSString *text, NSString *key, NSString *value) {
 
 int main(void) {
     @autoreleasepool {
-        NSString *volume = entry(@"music_volume", @"0.5"), *target = entry(@"auto_target", @"true");
+        NSString *volume = entry(@"music_volume", @"0.5"), *target = entry(@"auto_target", @"true"),
+                 *noCull = entry(@"cull_transients_prod", @"false");
         NSString * (^graphics)(NSString *, NSString *, NSString *) =
             ^(NSString *compat, NSString *effects, NSString *quality) {
               return prefs([@[
-                  target, entry(@"compatibility_mode", compat), entry(@"render_effects", effects),
+                  target, noCull, entry(@"compatibility_mode", compat), entry(@"render_effects", effects),
                   entry(@"render_quality", quality)
               ] componentsJoinedByString:@""]);
             };
-        NSString *old = graphics(@"true", @"false", @"LOW"), *set = graphics(@"false", @"true", @"HIGH");
+        NSString *old = graphics(@"true", @"false", @"LOW"), *set = graphics(@"false", @"true", @"LOW");
         BOOL (^isSet)(NSString *) = ^BOOL(NSString *text) {
           return has(text, @"compatibility_mode", @"false") && has(text, @"render_effects", @"true") &&
-                 has(text, @"render_quality", @"HIGH");
+                 has(text, @"render_quality", @"LOW");
         };
         CHECK([SKGamePrefsMigrated(old, YES) isEqualToString:set], "the graphics are set, nothing else changes");
         CHECK([SKGamePrefsMigrated(old, NO) isEqualToString:old], "and are left alone afterwards");
+        CHECK([SKGamePrefsMigrated(graphics(@"true", @"false", @"HIGH"), YES)
+                  isEqualToString:graphics(@"false", @"true", @"HIGH")],
+              "the quality a player chose stays");
         NSString *added = SKGamePrefsMigrated(prefs(volume), YES);
-        CHECK(isSet(added) && has(added, @"auto_target", @"false") && [added containsString:volume],
+        CHECK(isSet(added) && has(added, @"auto_target", @"false") &&
+                  has(added, @"cull_transients_prod", @"true") && [added containsString:volume],
               "missing keys are added");
+        CHECK([SKGamePrefsMigrated(prefs(target), NO)
+                  isEqualToString:prefs([target stringByAppendingString:entry(@"cull_transients_prod", @"true")])],
+              "cull transients is added after the graphics were set too");
         CHECK([SKGamePrefsMigrated(@"<map", YES) isEqualToString:@"<map"], "a damaged file stays as it is");
 
         NSFileManager *files = NSFileManager.defaultManager;
